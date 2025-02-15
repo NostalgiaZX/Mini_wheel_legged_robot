@@ -51,7 +51,7 @@ extern RefereeComm referee;
 extern BoardComm board_comm;
 
 #if ROBOT_NATIONAL_SILVER
-const WheelLeggedChassis::Parameter rmuc_final_parameter = {
+const WheelLeggedChassis::Parameter chassis_param = {
     9.8,
 
     0.06,
@@ -64,14 +64,14 @@ const WheelLeggedChassis::Parameter rmuc_final_parameter = {
     {0.21, 0.25, 0.0945, 0.1125, 0.1155, 0.064, 0.f},
     {47.4859884598 / 1000, 5.47 / 1000, 41.5895910739 / 1000,
      (210. - 17.1844672395) / 1000, 148. / 1000}};
-const WheelLeggedChassis::JointMotorOffset rmuc_final_offset = {
+const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
     47.45f - (40.8f), 47.45f - (96.8f), 108.13f - (138.9f), 108.13f - (-47.5f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
-    rmuc_final_parameter, WheelLeggedChassis::LegType::SIMILAR,
+    chassis_param, WheelLeggedChassis::LegType::SIMILAR,
     WheelLeggedChassis::HipType::SLIP_RING,
-    WheelLeggedChassis::SpringType::MPA9, rmuc_final_offset};
+    WheelLeggedChassis::SpringType::MPA9, chassis_joint_offset};
 #elif ROBOT_NATIONAL_BLACK
-const WheelLeggedChassis::Parameter rmuc_final_parameter = {
+const WheelLeggedChassis::Parameter chassis_param = {
     9.8,
 
     0.06,
@@ -84,15 +84,15 @@ const WheelLeggedChassis::Parameter rmuc_final_parameter = {
     {0.21, 0.25, 0.0945, 0.1125, 0.1155, 0.064, 0.f},
     {47.4859884598 / 1000, 5.47 / 1000, 41.5895910739 / 1000,
      (210. - 17.1844672395) / 1000, 148. / 1000}};
-const WheelLeggedChassis::JointMotorOffset rmuc_final_offset = {
+const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
     47.45f - (-178.5f), 47.45f - (-28.05f), 108.13f - (-135.02f),
     108.13f - (-171.35f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
-    rmuc_final_parameter, WheelLeggedChassis::LegType::SIMILAR,
+    chassis_param, WheelLeggedChassis::LegType::SIMILAR,
     WheelLeggedChassis::HipType::SLIP_RING,
-    WheelLeggedChassis::SpringType::MPA9, rmuc_final_offset};
+    WheelLeggedChassis::SpringType::MPA9, chassis_joint_offset};
 #elif ROBOT_LEAGUE_HERO
-const WheelLeggedChassis::Parameter rmul_hero_parameter = {
+const WheelLeggedChassis::Parameter chassis_param = {
     9.8,
 
     0.06,
@@ -105,13 +105,13 @@ const WheelLeggedChassis::Parameter rmul_hero_parameter = {
     {0.21, 0.25, 0.0945, 0.1125, 0.1155, 0.064, 0.f},
     {47.4859884598 / 1000, 5.47 / 1000, 41.5895910739 / 1000,
      (210. - 17.1844672395) / 1000, 148. / 1000}};  // todo
-const WheelLeggedChassis::JointMotorOffset rmul_hero_offset = {
+const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
     47.45f - (-178.5f), 47.45f - (-28.05f), 108.13f - (-135.02f),
     108.13f - (-171.35f)};  // todo
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
-    rmul_hero_parameter, WheelLeggedChassis::LegType::SIMILAR,
+    chassis_param, WheelLeggedChassis::LegType::SIMILAR,
     WheelLeggedChassis::HipType::SLIP_RING,
-    WheelLeggedChassis::SpringType::MPA9, rmul_hero_offset};
+    WheelLeggedChassis::SpringType::MPA9, chassis_joint_offset};
 #endif
 
 WheelLeggedChassis chassis(kMechanicalDesign, &wheel_l, &wheel_r, &hip_l,
