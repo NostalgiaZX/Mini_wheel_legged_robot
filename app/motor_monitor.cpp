@@ -64,6 +64,34 @@ Motor GMP(Motor::GM6020_CURRENT, 1,
 
 // DJI Motor id config, M3508/M2006: 1~8, GM6020: 5~11
 // DJI电机ID配置，M3508，M2006可配置范围为1~8，GM6020可配置范围为5~11
+#if ROBOT_LEAGUE_HERO
+Motor* can1_dji_motor[11] = {
+    nullptr,  // id:1
+    nullptr,  // id:2
+    nullptr,  // id:3
+    nullptr,  // id:4
+    &FRICL,   // id:5
+    &GMP,     // id:6
+    &GMY,     // id:7
+    &FRICR,   // id:8
+    nullptr,  // id:9
+    nullptr,  // id:10
+    nullptr   // id:11
+};
+Motor* can2_dji_motor[11] = {
+    nullptr,   // id:1
+    nullptr,   // id:2
+    nullptr,   // id:3
+    nullptr,   // id:4
+    nullptr,   // id:5
+    &wheel_r,  // id:6
+    &wheel_l,  // id:7
+    nullptr,   // id:8
+    nullptr,   // id:9
+    nullptr,   // id:10
+    nullptr    // id:11
+};
+#else
 Motor* can1_dji_motor[11] = {
     nullptr,  // id:1
     nullptr,  // id:2
@@ -90,6 +118,7 @@ Motor* can2_dji_motor[11] = {
     nullptr,   // id:10
     nullptr    // id:11
 };
+#endif
 
 DJIMotorDriver dji_motor_driver(can1_dji_motor, can2_dji_motor);
 

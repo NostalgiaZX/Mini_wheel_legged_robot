@@ -21,8 +21,8 @@ const float pitch_zero_ecd = 241.655273f;
 const float yaw_zero_ecd = 61.74f;
 const float pitch_zero_ecd = 154.f;
 #elif ROBOT_LEAGUE_HERO
-const float yaw_zero_ecd = 0.f;    // todo
-const float pitch_zero_ecd = 0.f;  // todo
+const float yaw_zero_ecd = -96.1962891f;
+const float pitch_zero_ecd = -110.786133;
 #endif
 
 // Speed limit for initialization(dps). 云台初始化限速(dps)
