@@ -58,9 +58,7 @@ void canTxMonitor(void) {
   if (HAL_GetTick() % 2 == 0) {
     mit_motor_driver[0].canTxMsg();  // can2, id: 0x001
     mit_motor_driver[1].canTxMsg();  // can2, id: 0x002
-#if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK
-    //lk_motor_driver[0].canTxMsg();  // can1, id: 0x146
-#endif
+    lk_motor_driver[0].canTxMsg();   // can1, id: 0x146
   } else {
     mit_motor_driver[2].canTxMsg();  // can2, id: 0x003
     mit_motor_driver[3].canTxMsg();  // can2, id: 0x004

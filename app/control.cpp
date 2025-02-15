@@ -91,6 +91,27 @@ const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     rmuc_final_parameter, WheelLeggedChassis::LegType::SIMILAR,
     WheelLeggedChassis::HipType::SLIP_RING,
     WheelLeggedChassis::SpringType::MPA9, rmuc_final_offset};
+#elif ROBOT_LEAGUE_HERO
+const WheelLeggedChassis::Parameter rmul_hero_parameter = {
+    9.8,
+
+    0.06,
+    0.225,
+    0.0367,
+    14.4,
+    1.571,
+    0.420,
+
+    {0.21, 0.25, 0.0945, 0.1125, 0.1155, 0.064, 0.f},
+    {47.4859884598 / 1000, 5.47 / 1000, 41.5895910739 / 1000,
+     (210. - 17.1844672395) / 1000, 148. / 1000}};  // todo
+const WheelLeggedChassis::JointMotorOffset rmul_hero_offset = {
+    47.45f - (-178.5f), 47.45f - (-28.05f), 108.13f - (-135.02f),
+    108.13f - (-171.35f)};  // todo
+const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
+    rmul_hero_parameter, WheelLeggedChassis::LegType::SIMILAR,
+    WheelLeggedChassis::HipType::SLIP_RING,
+    WheelLeggedChassis::SpringType::MPA9, rmul_hero_offset};
 #endif
 
 WheelLeggedChassis chassis(kMechanicalDesign, &wheel_l, &wheel_r, &hip_l,
@@ -460,9 +481,10 @@ void robotControl(void) {
         (float)math::deadBand(rc.channel_.r_col, -10, 10) * remote::x_K,
         -(float)math::deadBand(rc.channel_.r_row, -10, 10) * remote::x_K,
         SpinningTop::OFF);
-    chassis.SetTarget(target_velocity,
-                      target_yaw_velocity + math::deg2rad(gimbal.gm_yaw_->realSpeed()),
-                      chassis_error);
+    chassis.SetTarget(
+        target_velocity,
+        target_yaw_velocity + math::deg2rad(gimbal.gm_yaw_->realSpeed()),
+        chassis_error);
 #else
     chassis.SetTarget(
         (float)math::deadBand(rc.channel_.r_col, -10, 10) * remote::x_K, 0.f,

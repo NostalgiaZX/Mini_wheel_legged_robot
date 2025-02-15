@@ -21,6 +21,8 @@ const float stir_step_angle = 360.f / 10.f;
 float stir_zero_ecd = 217.729614;
 #elif ROBOT_NATIONAL_BLACK
 float stir_zero_ecd = -3.f;
+#elif ROBOT_LEAGUE_HERO
+float stir_zero_ecd = 0.f;  // todo
 #endif
 
 const float heat_17mm_bullet = 10;
