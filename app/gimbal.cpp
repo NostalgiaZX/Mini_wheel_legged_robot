@@ -15,7 +15,7 @@
 
 // Encoder value of zero point. 零点编码器值
 #if ROBOT_NATIONAL_SILVER
-const float yaw_zero_ecd = 201.401367f;
+const float yaw_zero_ecd = 133.330078f;
 const float pitch_zero_ecd = 241.655273f;
 #elif ROBOT_NATIONAL_BLACK
 const float yaw_zero_ecd = 61.74f;
