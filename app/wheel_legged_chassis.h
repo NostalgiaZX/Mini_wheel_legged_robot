@@ -43,7 +43,7 @@ class WheelLeggedChassis {
   };
   enum class LegType { SIMILAR, SIMPLIFIED };
   enum class HipType { DIRECT, SLIP_RING };
-  enum class SpringType { NO_SPRING, MPA9, MPA12 };
+  enum class SpringType { NO_SPRING, MPA9, MPA12, MPA15 };
   enum class Displacement { NO_CONTROL, CONTROL };
   enum class SlopeMode { OFF, ON };
   enum class FlyMode { OFF, ON };
