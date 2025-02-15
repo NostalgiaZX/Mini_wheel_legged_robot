@@ -26,10 +26,6 @@ class WheelLeggedChassis {
     struct LegParameter {
       float A;
       float B;
-      float a;
-      float b;
-      float c;
-      float d;
       float gamma;
     } leg;
 
@@ -77,7 +73,6 @@ class WheelLeggedChassis {
     float knee_r;
   };
   struct MechanicalDesign {
-    Parameter parameter;
     LegType leg_type;
     HipType hip_type;
     SpringType spring_type;

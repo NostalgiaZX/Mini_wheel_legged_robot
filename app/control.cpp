@@ -51,65 +51,26 @@ extern RefereeComm referee;
 extern BoardComm board_comm;
 
 #if ROBOT_NATIONAL_SILVER
-const WheelLeggedChassis::Parameter chassis_param = {
-    9.8,
-
-    0.06,
-    0.225,
-    0.0367,
-    14.4,
-    1.571,
-    0.420,
-
-    {0.21, 0.25, 0.0945, 0.1125, 0.1155, 0.064, 0.f},
-    {47.4859884598 / 1000, 5.47 / 1000, 41.5895910739 / 1000,
-     (210. - 17.1844672395) / 1000, 148. / 1000}};
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
     47.45f - (40.8f), 47.45f - (96.8f), 108.13f - (138.9f), 108.13f - (-47.5f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
-    chassis_param, WheelLeggedChassis::LegType::SIMILAR,
+    WheelLeggedChassis::LegType::SIMILAR,
     WheelLeggedChassis::HipType::SLIP_RING,
     WheelLeggedChassis::SpringType::MPA9, chassis_joint_offset};
 #elif ROBOT_NATIONAL_BLACK
-const WheelLeggedChassis::Parameter chassis_param = {
-    9.8,
-
-    0.06,
-    0.225,
-    0.0367,
-    14.4,
-    1.571,
-    0.420,
-
-    {0.21, 0.25, 0.0945, 0.1125, 0.1155, 0.064, 0.f},
-    {47.4859884598 / 1000, 5.47 / 1000, 41.5895910739 / 1000,
-     (210. - 17.1844672395) / 1000, 148. / 1000}};
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
     47.45f - (-178.5f), 47.45f - (-28.05f), 108.13f - (-135.02f),
     108.13f - (-171.35f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
-    chassis_param, WheelLeggedChassis::LegType::SIMILAR,
+    WheelLeggedChassis::LegType::SIMILAR,
     WheelLeggedChassis::HipType::SLIP_RING,
     WheelLeggedChassis::SpringType::MPA9, chassis_joint_offset};
 #elif ROBOT_LEAGUE_HERO
-const WheelLeggedChassis::Parameter chassis_param = {
-    9.8,
-
-    0.06,
-    0.225,
-    0.0367,
-    14.4,
-    1.571,
-    0.420,
-
-    {0.21, 0.25, 0.0945, 0.1125, 0.1155, 0.064, 0.f},
-    {47.4859884598 / 1000, 5.47 / 1000, 41.5895910739 / 1000,
-     (210. - 17.1844672395) / 1000, 148. / 1000}};  // todo
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
     47.45f - (-178.5f), 47.45f - (-28.05f), 108.13f - (-135.02f),
     108.13f - (-171.35f)};  // todo
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
-    chassis_param, WheelLeggedChassis::LegType::SIMILAR,
+    WheelLeggedChassis::LegType::SIMILAR,
     WheelLeggedChassis::HipType::SLIP_RING,
     WheelLeggedChassis::SpringType::MPA9, chassis_joint_offset};
 #endif

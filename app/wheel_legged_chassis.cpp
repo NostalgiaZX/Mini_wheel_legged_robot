@@ -21,7 +21,7 @@ WheelLeggedChassis::WheelLeggedChassis(MechanicalDesign mechanical_design,
                                        Motor* knee_l, Motor* knee_r,
                                        IMU* body_imu, CapComm* cap_comm,
                                        RefereeComm* referee_comm)
-    : p_(mechanical_design.parameter),
+    : p_(chassis_param::parameter),
       leg_type_(mechanical_design.leg_type),
       hip_type_(mechanical_design.hip_type),
       spring_type_(mechanical_design.spring_type),
