@@ -25,6 +25,7 @@
 #include "base/referee_comm/referee_comm.h"
 #include "base/remote/remote.h"
 #include "base/remote/wfly.h"
+#include "base/imu/imu_comm.h"
 #ifdef RF206S
 extern WFLY rc;
 #endif
@@ -36,6 +37,7 @@ extern RefereeComm referee;
 extern CapComm ultra_cap;
 extern SerialStudio serial_tool;
 extern BoardComm board_comm;
+extern ImuComm imu_comm;
 
 // CAN receive callback
 // CAN接收回调
@@ -50,6 +52,9 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef* hcan) {
   }
   if (board_comm.canRxMsgCheck(hcan, rx_header)) {
     board_comm.canRxMsgCallback(hcan, rx_header, rx_data);
+  }
+  if (imu_comm.canRxMsgCheck(hcan, rx_header)) {
+    imu_comm.canRxMsgCallback(hcan, rx_header, rx_data);
   }
 }
 

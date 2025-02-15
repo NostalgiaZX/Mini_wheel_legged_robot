@@ -23,6 +23,7 @@
 #include "app/serial_tool.h"
 #include "base/cap_comm/cap_comm.h"
 #include "base/cv_comm/cv_comm.h"
+#include "base/imu/imu_comm.h"
 #include "base/referee_comm/referee_comm.h"
 #include "base/referee_comm/referee_ui.h"
 #include "base/remote/remote.h"
@@ -63,6 +64,7 @@ SerialStudio serial_tool;
 
 CapComm ultra_cap(&hcan1);
 BoardComm board_comm(&hcan1);
+ImuComm imu_comm(&hcan2);
 
 /* FreeRTOS tasks-----------------------------------------------------------*/
 osThreadId controlTaskHandle;
