@@ -1,0 +1,277 @@
+/**
+ ******************************************************************************
+ * @file    gimbal.cpp/h
+ * @brief   Gimbal control. 云台控制
+ ******************************************************************************
+ * Copyright (c) 2023 Team JiaoLong-SJTU
+ * All rights reserved.
+ ******************************************************************************
+ */
+
+#include "app/gimbal.h"
+#include "app/_robot_switch.h"
+#include "app/imu_monitor.h"
+#include "base/common/math.h"
+
+// Encoder value of zero point. 零点编码器值
+#if ROBOT_NATIONAL_SILVER
+const float yaw_zero_ecd = 201.401367f;
+const float pitch_zero_ecd = 241.655273f;
+#elif ROBOT_NATIONAL_BLACK
+const float yaw_zero_ecd = 61.74f;
+const float pitch_zero_ecd = 154.f;
+#endif
+
+// Speed limit for initialization(dps). 云台初始化限速(dps)
+const float gimbal_init_speed_max = 180;
+const float gimbal_speed_max = 1800;
+// Gimbal init finish threshold. 云台初始化完成角度阈值
+const float gimbal_init_angle_thres = 5;
+// Gimbal block condition. 云台堵转判据
+const float gimbal_block_intensity = 29000;  // GM6020
+const float gimbal_block_speed_thres = 9;    // dps
+
+// Gimbal angle limit 云台角度限位
+// const float yaw_min = -60;
+// const float yaw_max = 60;
+const float pitch_min = -32;
+const float pitch_max = 24;
+
+Gimbal::Gimbal(Motor* gm_yaw, Motor* gm_pitch, IMU* imu)
+    : gm_yaw_(gm_yaw),
+      gm_pitch_(gm_pitch),
+      imu_(imu),
+      gimbal_yaw_outmax_(30000),
+      gimbal_pitch_outmax_(30000) {
+  init_status_.yaw_finish = false;
+  init_status_.pitch_finish = false;
+  // limit_.yaw_min = yaw_min;
+  // limit_.yaw_max = yaw_max;
+  limit_.pitch_min = pitch_min;
+  limit_.pitch_max = pitch_max;
+  setMode(ENCODER_MODE);
+}
+
+// Initialize gimbal, reset init flag
+// 云台初始化，重置回正标记
+void Gimbal::init(void) {
+  Reset();
+
+  init_status_.yaw_finish = false;
+  init_status_.pitch_finish = false;
+
+  // 初始化过程中设置目标角度为0，反馈角度为编码器单圈角度
+  gm_yaw_->motor_data_.angle = math::degNormalize180(
+      (gm_yaw_->motor_data_.ecd_angle - yaw_zero_ecd) / gm_yaw_->ratio_);
+  gm_yaw_->resetFeedbackAngle(gm_yaw_->motor_data_.angle);
+  gm_pitch_->motor_data_.angle = math::degNormalize180(
+      (gm_pitch_->motor_data_.ecd_angle - pitch_zero_ecd) / gm_pitch_->ratio_);
+  gm_pitch_->resetFeedbackAngle(gm_pitch_->motor_data_.angle);
+  // 这里最好要通过imu角度解算世界坐标yaw和当前yaw转轴的关系，但是双板只传wzWorld，而且加个负号也能用
+  // pitch转过90度后机身yaw轴正方向与imu世界坐标下yaw轴正方向相反
+  if (!need_full_init_) {
+    if (!(board_imu.roll() >= -90.f && board_imu.roll() <= 90.f)) {
+      gm_yaw_->resetFeedbackSpeed(-imu_->wzWorld());
+    }
+  }
+
+  if (need_full_init_) {
+    ref_.yaw = kYawInitTarget;
+    ref_.pitch = 0;
+  } else {
+    if (math::degNormalize180(gm_yaw_->motor_data_.angle) < 67.5 &&
+        math::degNormalize180(gm_yaw_->motor_data_.angle) > -110) {
+      ref_.yaw = kYawInitTarget;
+    } else {
+      ref_.yaw = math::degNormalize180(kYawInitTarget + 180);
+    }
+    ref_.pitch = limit_.pitch_min;
+  }
+  // 针对单圈角度下ref和fdb跨180度线的情况
+  ref_.yaw = math::loopLimit(ref_.yaw, gm_yaw_->motor_data_.angle - 180,
+                             gm_yaw_->motor_data_.angle + 180);
+}
+
+// Set gimbal angle and speed
+// 设置云台角度&速度(deg, dps)
+void Gimbal::setAngleSpeed(const float& yaw, const float& pitch,
+                           const float& yaw_speed, const float& pitch_speed) {
+  if (math::isNanOrInf(&yaw) || math::isNanOrInf(&pitch) ||
+      math::isNanOrInf(&yaw_speed) || math::isNanOrInf(&pitch_speed)) {
+    return;
+  }
+  // 如果没有NaN或Inf，才去设置目标状态
+  ref_.yaw = yaw;
+  ref_.pitch = math::limit(pitch,
+                           gm_pitch_->control_data_.fdb_angle -
+                               gm_pitch_->motor_data_.angle + limit_.pitch_min,
+                           gm_pitch_->control_data_.fdb_angle -
+                               gm_pitch_->motor_data_.angle + limit_.pitch_max);
+  ref_.yaw_speed = yaw_speed;
+  ref_.pitch_speed = pitch_speed;
+}
+
+// Set gimbal angle
+// 设置云台角度(deg)
+void Gimbal::setAngle(const float& yaw, const float& pitch) {
+  setAngleSpeed(yaw, pitch, 0, 0);
+}
+
+// Add gimbal angle
+// 设置云台角度增量(deg)
+void Gimbal::addAngle(const float& d_yaw, const float& d_pitch) {
+  // 设置目标状态
+  ref_.yaw += d_yaw;
+  ref_.pitch = math::limit(ref_.pitch + d_pitch,
+                           gm_pitch_->control_data_.fdb_angle -
+                               gm_pitch_->motor_data_.angle + limit_.pitch_min,
+                           gm_pitch_->control_data_.fdb_angle -
+                               gm_pitch_->motor_data_.angle + limit_.pitch_max);
+}
+
+// Set gimbal mode(imu)
+// 设置云台模式(imu反馈或编码器反馈)
+void Gimbal::setMode(GimbalFdbMode_e mode) {
+  if (mode_ != mode && mode == IMU_MODE) {
+    gm_yaw_->setFdbSrc(&imu_->yaw(), &imu_->wzWorld());
+    gm_pitch_->setFdbSrc(&imu_->pitch(), &imu_->wySensor());
+  } else if (mode_ != mode && mode == ENCODER_MODE) {
+    gm_yaw_->setFdbSrc(&gm_yaw_->motor_data_.angle, &imu_->wzWorld());
+    gm_pitch_->setFdbSrc(&gm_pitch_->motor_data_.angle, &imu_->wySensor());
+  }
+  mode_ = mode;
+}
+
+// Send target status to motor and update feedback
+// 设置电机目标状态，更新反馈数据
+void Gimbal::handle(void) {
+  blockHandle();
+
+  // 云台初始化慢速回正
+  if (!init_status_.yaw_finish) {  // yaw初始化未完成
+                                   // 判断复位是否完成
+    init_status_.yaw_finish =
+        gm_yaw_->connect_.check() &&
+        (fabs(math::degNormalize180(gm_yaw_->motor_data_.angle - ref_.yaw)) <
+         gimbal_init_angle_thres) &&
+        need_full_init_;
+    if (init_status_.yaw_finish) {
+      // 检测到初始化完成，速度限制恢复正常
+      gm_yaw_->ppid_.out_max_ = gimbal_speed_max;
+    } else {
+      // 设置初始化速度限制
+      gm_yaw_->ppid_.out_max_ = gimbal_init_speed_max;
+    }
+  }
+  if (!init_status_.pitch_finish) {  // pitch初始化未完成
+    // 判断复位是否完成
+    init_status_.pitch_finish = gm_pitch_->connect_.check() &&
+                                (fabs(gm_pitch_->motor_data_.angle -
+                                      ref_.pitch) < gimbal_init_angle_thres) &&
+                                need_full_init_;
+    if (init_status_.pitch_finish) {
+      // 检测到初始化完成，速度限制恢复正常
+      gm_pitch_->ppid_.out_max_ = gimbal_speed_max;
+    } else {
+      // 设置初始化速度限制
+      gm_pitch_->ppid_.out_max_ = gimbal_init_speed_max;
+    }
+  }
+
+  uint32_t connect_tick =
+      gm_yaw_->connect_.connect_tick_ > gm_pitch_->connect_.connect_tick_
+          ? gm_yaw_->connect_.connect_tick_
+          : gm_pitch_->connect_.connect_tick_;
+  // 云台电机离线处理
+  if (HAL_GetTick() - connect_tick < 100) {
+    init();
+  }
+
+  // 读取电机控制反馈
+  fdb_.yaw = gm_yaw_->control_data_.fdb_angle;
+  fdb_.pitch = gm_pitch_->control_data_.fdb_angle;
+  fdb_.yaw_speed = gm_yaw_->control_data_.fdb_speed;
+  fdb_.pitch_speed = gm_pitch_->control_data_.fdb_speed;
+
+  // 设置电机控制目标角度 & 角速度前馈 & 力矩前馈(补偿)
+  gm_yaw_->setAngleSpeed(ref_.yaw, ref_.yaw_speed,
+                         -15.f * board_imu.wzSensor());
+  gm_pitch_->setAngleSpeed(ref_.pitch, ref_.pitch_speed,
+                           pitchCompensate(fdb_.pitch));
+}
+
+// pitch轴力矩补偿(作为力矩前馈输入)
+float Gimbal::pitchCompensate(const float& pitch) {
+  pitch_compensate_ = -81.71f * pitch - 608.6f;
+  return pitch_compensate_;
+}
+
+void Gimbal::blockHandle() {
+  if (!block_state_) {
+    if ((fabs(gm_yaw_->intensity_float_) > gimbal_block_intensity &&
+         fabs(gm_yaw_->motor_data_.rotate_speed) < gimbal_block_speed_thres) ||
+        (fabs(gm_pitch_->intensity_float_) > gimbal_block_intensity &&
+         fabs(gm_pitch_->motor_data_.rotate_speed) <
+             gimbal_block_speed_thres)) {
+      ++over_torque_time_;
+    } else {
+      over_torque_time_ = 0;
+    }
+    if (over_torque_time_ >= over_torque_time_limit_) {
+      over_torque_time_ = over_torque_time_limit_;
+      block_state_ = true;
+    } else {
+      block_state_ = false;
+    }
+    if (initFinish()) {
+      Reset();
+    }
+  } else {
+    Stop();
+    over_torque_time_ = 0;
+    ++block_time_;
+    if (block_time_ >= block_time_limit_) {
+      block_time_ = block_time_limit_;
+      if (fabs(gm_yaw_->motor_data_.rotate_speed) > gimbal_block_speed_thres ||
+          fabs(gm_pitch_->motor_data_.rotate_speed) >
+              gimbal_block_speed_thres) {
+        block_time_ = 0;
+        block_state_ = false;
+      }
+    }
+  }
+}
+
+bool Gimbal::inSafeRange() {
+  //  return gm_yaw_->connect_.check() &&
+  //         (fabs(math::degNormalize180(gm_yaw_->motor_data_.angle - ref_.yaw))
+  //         <
+  //          yawInitSafeRange);
+  return gm_yaw_->connect_.check() &&
+         !((math::degNormalize180(gm_yaw_->motor_data_.angle) < 116 &&
+            math::degNormalize180(gm_yaw_->motor_data_.angle) > 19) ||
+           (math::degNormalize180(gm_yaw_->motor_data_.angle) < -62 &&
+            math::degNormalize180(gm_yaw_->motor_data_.angle) > -158));
+}
+
+bool Gimbal::isUWBInRightInterfereRange() {
+  return gm_yaw_->connect_.check() &&
+         math::degNormalize180(gm_yaw_->motor_data_.angle) < 116 &&
+         math::degNormalize180(gm_yaw_->motor_data_.angle) > 19;
+}
+
+bool Gimbal::isUWBInLeftInterfereRange() {
+  return gm_yaw_->connect_.check() &&
+         math::degNormalize180(gm_yaw_->motor_data_.angle) < -62 &&
+         math::degNormalize180(gm_yaw_->motor_data_.angle) > -158;
+}
+
+void Gimbal::Stop() {
+  gm_yaw_->spid_.out_max_ = 0;
+  gm_pitch_->spid_.out_max_ = 0;
+}
+
+void Gimbal::Reset() {
+  gm_yaw_->spid_.out_max_ = gimbal_yaw_outmax_;
+  gm_pitch_->spid_.out_max_ = gimbal_pitch_outmax_;
+}

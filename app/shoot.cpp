@@ -1,0 +1,255 @@
+/**
+ ******************************************************************************
+ * @file    shoot.cpp/h
+ * @brief   Shoot control. 发射控制
+ ******************************************************************************
+ * Copyright (c) 2023 Team JiaoLong-SJTU
+ * All rights reserved.
+ ******************************************************************************
+ */
+
+#include "app/shoot.h"
+#include "app/_robot_switch.h"
+#include "base/common/math.h"
+#include "base/referee_comm/referee_comm.h"
+
+extern RefereeComm referee;
+
+const float stir_step_angle = 360.f / 10.f;
+
+#if ROBOT_NATIONAL_SILVER
+float stir_zero_ecd = 217.729614;
+#elif ROBOT_NATIONAL_BLACK
+float stir_zero_ecd = -3.f;
+#endif
+
+const float heat_17mm_bullet = 10;
+
+const float stir_block_current = 900;
+const float stir_block_angle = 8 * stir_step_angle;
+const uint16_t stir_block_time = 200;
+
+Shoot::Shoot(Motor* fric_l, Motor* fric_r, Motor* stir)
+    : fric_l_(fric_l),
+      fric_r_(fric_r),
+      stir_(stir),
+      fric_state_(false),
+      block_state_(false),
+      heat_state_(true),
+      burst_mode_(false),
+      speed_limit_(30),
+      heat_limit_(200),
+      cooling_rate_(10),
+      cd_(40) {}
+
+// 发射一发弹丸(发射-true，未发射-false)
+bool Shoot::shootOneBullet(void) {
+  if (shoot_state_) {
+    stir_->targetAngle() -= stir_step_angle;
+    last_tick_ = HAL_GetTick();
+    calc_heat_ += heat_17mm_bullet;
+  }
+  return shoot_state_;
+}
+
+// 重置拨盘角度
+void Shoot::initStir(void) {
+  stir_->motor_data_.angle = stir_->motor_data_.ecd_angle * -1.f;
+  stir_->resetFeedbackAngle(stir_->motor_data_.ecd_angle * -1.f);
+  stir_->targetAngle() = math::loopLimit(
+      stir_zero_ecd * -1.f, stir_->realAngle() - stir_step_angle * 0.9f,
+      stir_->realAngle() + stir_step_angle * 0.1f);
+}
+
+// 发射数据处理
+void Shoot::handle(void) {
+  if (HAL_GetTick() - stir_->connect_.connect_tick_ < 100) {
+    initStir();
+  }
+
+  static float last_bullet = 0.f;
+  if (fabs(last_bullet - getBulletSpeed()) > 1e-5f) {
+    new_bullet_ = true;
+    last_bullet = getBulletSpeed();
+  }
+  if (referee.connect_.check()) {
+    // 连接裁判系统(未连接裁判系统可在control中调用setShootParam设置不同模式的射击参数)
+    setShootParam(referee.robot_status_.shooter_barrel_heat_limit,
+                  referee.robot_status_.shooter_barrel_cooling_value);
+  }
+  if (referee.game_status_.game_progress == 3) {
+    bullet_count_ = 0;
+  }
+  if (new_bullet_) {
+    BulletSpeedHandle();
+    new_bullet_ = false;
+    bullet_count_++;
+  }
+  speedHandle();
+  if (manual_calibration) {
+    block_state_ = false;
+    StirCalibrationHandle();
+  } else {
+    stir_cali_block_count_ = 0;
+    blockHandle();
+    heatHandle();
+  }
+  // 判断是否可发射(摩擦轮开 & 未卡弹 & 下一发不会超热量 & 发射未cd)
+  shoot_state_ = fric_state_ && !block_state_ && heat_state_ &&
+                 HAL_GetTick() - last_tick_ > cd_ && !manual_calibration;
+}
+
+void Shoot::BulletSpeedHandle() {
+  if (getBulletSpeed() > speed_limit_ - 8.0f &&
+      getBulletSpeed() < speed_limit_ + 8.0f) {
+    speed_record[record_count++] = getBulletSpeed();
+  }
+  if (record_count == 5) {
+    float average_speed = (speed_record[0] + speed_record[1] + speed_record[2] +
+                           speed_record[3] + speed_record[4]) /
+                          5.0f;
+    if (average_speed > adaptation_target) {
+      fric_speed_offset += math::limit(
+          decelerate_kp * (adaptation_target - average_speed), -800, 0);
+    } else {
+      fric_speed_offset += math::limit(
+          accelerate_kp * (adaptation_target - average_speed), 0, 800);
+    }
+    record_count = 0;
+  }
+  fric_speed_offset = math::limit(fric_speed_offset, -5000.0f, 5000.0f);
+}
+
+// 设置射击参数
+void Shoot::setShootParam(const float& heat_limit, const float& cooling_rate) {
+  heat_limit_ = heat_limit;
+  cooling_rate_ = cooling_rate;
+}
+
+// 射击速度
+float Shoot::getBulletSpeed(void) {
+  if (referee.connect_.check() && referee.shoot_data_.initial_speed != 0) {
+    bullet_speed_ =
+        math::limitMin(referee.shoot_data_.initial_speed, speed_limit_ * 0.8f);
+  } else {
+    bullet_speed_ = speed_limit_ - 1.0f;  // todo弹速估计
+  }
+  return bullet_speed_;
+}
+
+// 射速处理
+void Shoot::speedHandle(void) {
+  if (!fric_state_) {
+    // 摩擦轮关闭
+    fric_l_->setSpeed(0);
+    fric_r_->setSpeed(0);
+  } else {
+    // 摩擦轮开启
+    // 根据射速上限计算摩擦轮转速(dps)
+    fric_speed_ = 41000.f + fric_speed_offset;
+    fric_l_->setSpeed(-fric_speed_);
+    fric_r_->setSpeed(fric_speed_ + fric_diff_);
+  }
+}
+
+// 卡弹处理
+void Shoot::blockHandle(void) {
+  if (!block_state_) {
+    if (stir_->motor_data_.current / math::sign(stir_->ratio_) <
+        -stir_block_current) {
+      over_torque_tick++;
+    } else {
+      over_torque_tick = 0;
+    }
+
+    if ((stir_->motor_data_.current / math::sign(stir_->ratio_) <
+             -stir_block_current &&
+         (stir_->targetAngle() - stir_->realAngle()) < -stir_block_angle) ||
+        over_torque_tick > stir_block_time) {
+      // 检测到卡弹
+      block_state_ = true;
+      block_tick_ = HAL_GetTick();
+      over_torque_tick = 0;
+      stir_->targetAngle() =
+          math::loopLimit(stir_->targetAngle(), stir_->realAngle(),
+                          stir_->realAngle() + stir_step_angle);
+    }
+  } else if (HAL_GetTick() - block_tick_ > 100) {
+    // 从卡弹状态下恢复
+    block_state_ = false;
+  }
+}
+
+// 热量处理(裁判系统通信热量实时性不够，需自行计算保证不超热量)
+void Shoot::heatHandle(void) {
+  if (referee.connect_.check() && HAL_GetTick() - last_tick_ > 1000) {
+    // 距离上次发射大于200ms，用裁判系统数据更新计算热量 //
+    // 裁判系统实际延迟较大，增大更新间隔
+    calc_heat_ = referee.power_heat_data_.shooter_17mm_1_barrel_heat;
+  }
+  calc_heat_ = math::limitMin(calc_heat_ - cooling_rate_ * 1e-3f, 0);
+  // 判断下一发是否会超热量
+  if (heat_limit_ - calc_heat_ > 2.f * heat_17mm_bullet || burst_mode_) {
+    heat_state_ = true;
+  } else {
+    heat_state_ = false;
+  }
+}
+
+// 输入舵机指针
+Gate::Gate(uint16_t close_pwm, uint16_t open_pwm, ServoZX361D* servo)
+    : servo_(servo),
+      state_(Gate::COMPLIANCE),
+      close_pwm_(close_pwm),
+      open_pwm_(open_pwm) {}
+
+// 舵机初始化，设置为被动模式
+void Gate::init(void) {
+  servo_->init();
+  state_ = Gate::COMPLIANCE;
+}
+
+// 设置舱门状态
+void Gate::set(const Gate::State_e& state) {
+  if (state == Gate::COMPLIANCE) {
+    if (servo_->setMode(ServoZX361D::COMPLIANCE)) {
+      state_ = state;
+    }
+  } else if (state == Gate::CLOSE) {
+    if (servo_->getMode() != ServoZX361D::NORMAL) {
+      servo_->setMode(ServoZX361D::NORMAL);
+    } else {
+      if (servo_->setPwmTime(close_pwm_, 10)) {
+        state_ = state;
+      }
+    }
+  } else if (state == Gate::OPEN) {
+    if (servo_->getMode() != ServoZX361D::NORMAL) {
+      servo_->setMode(ServoZX361D::NORMAL);
+    } else {
+      if (servo_->setPwmTime(open_pwm_, 10)) {
+        state_ = state;
+      }
+    }
+  }
+}
+
+void Shoot::StirCalibrationHandle() {
+  stir_->targetAngle() = stir_->realAngle() + stir_step_angle;
+  // 超时退出，不进行校准
+  if (HAL_GetTick() - manual_calibration_tick > 3000) {
+    manual_calibration = false;
+    return;
+  }
+  // 速度小于阈值、扭矩大于阈值、堵转时间大于阈值
+  if (fabs(stir_->realSpeed()) < 50 && stir_->intensity_float_ < -900) {
+    stir_cali_block_count_++;
+    if (stir_cali_block_count_ > 500) {
+      stir_zero_ecd = stir_->motor_data_.ecd_angle;
+      initStir();
+      manual_calibration = false;
+    }
+  } else {
+    stir_cali_block_count_ = 0;
+  }
+}

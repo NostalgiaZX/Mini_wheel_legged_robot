@@ -1,0 +1,2473 @@
+/**
+******************************************************************************
+* @file    balanced_chassis.cpp/h
+* @brief   Balanced chassis. 平衡底盘
+* @author  Tianzhe Yang
+******************************************************************************
+* Copyright (c) 2025 Team JiaoLong-SJTU
+* All rights reserved.
+******************************************************************************
+*/
+
+#include "app/_robot_switch.h"
+#include "app/motor_monitor.h"
+#include "base/common/math.h"
+
+#include CHASSIS_PARAMETER_PATH
+
+WheelLeggedChassis::WheelLeggedChassis(MechanicalDesign mechanical_design,
+                                       Motor* wheel_l, Motor* wheel_r,
+                                       Motor* hip_l, Motor* hip_r,
+                                       Motor* knee_l, Motor* knee_r,
+                                       IMU* body_imu, CapComm* cap_comm,
+                                       RefereeComm* referee_comm)
+    : p_(mechanical_design.parameter),
+      leg_type_(mechanical_design.leg_type),
+      hip_type_(mechanical_design.hip_type),
+      spring_type_(mechanical_design.spring_type),
+      joint_motor_offset_(mechanical_design.joint_motor_offset),
+      wheel_l_(wheel_l),
+      wheel_r_(wheel_r),
+      hip_l_(hip_l),
+      hip_r_(hip_r),
+      knee_l_(knee_l),
+      knee_r_(knee_r),
+      body_imu_(body_imu),
+      cap_comm_(cap_comm),
+      referee_comm_(referee_comm),
+      velocity_max_filter(1e-2, 3),
+      yaw_velocity_max_filter(1e-2, 3) {
+  power_limit_.chassis_power_fdb_filter.setK(5e-2);
+}
+
+void WheelLeggedChassis::Initialize() {
+  // Initialize FSMs
+  work_mode_ = WorkMode::STOP;
+  startup_state_ = StartupState::ROTATE;
+  chassis_mode_ = ChassisMode::NORMAL;
+
+  // Initialize modes
+  displacement_mode_ = Displacement::NO_CONTROL;
+  slope_mode_ = SlopeMode::OFF;
+  fly_mode_ = FlyMode::OFF;
+  tall_mode_ = TallMode::OFF;
+
+  // Initialize leg control
+  target_height_ = 0.15f;
+
+  // Initialize motor control
+  wheel_l_->method_ = Motor::TORQUE;
+  wheel_r_->method_ = Motor::TORQUE;
+  knee_l_->method_ = Motor::TORQUE;
+  knee_r_->method_ = Motor::TORQUE;
+  hip_l_->method_ = Motor::TORQUE;
+  hip_r_->method_ = Motor::TORQUE;
+  wheel_l_->targetTorque() = 0.f;
+  wheel_r_->targetTorque() = 0.f;
+  knee_l_->targetTorque() = 0.f;
+  knee_r_->targetTorque() = 0.f;
+  hip_l_->targetTorque() = 0.f;
+  hip_r_->targetTorque() = 0.f;
+
+  // Initialize chassis kinematics target
+  reference_.velocity = 0.0f;
+  reference_.yaw_velocity = 0.0f;
+
+  // Initialize power limit
+  power_mode_ = PowerMode::ECONOMY;
+  power_limit_.chassis_power_fdb = 0.f;
+  power_limit_.motor_power_fdb_l = 0.f;
+  power_limit_.motor_power_fdb_r = 0.f;
+  power_limit_.ref_power_limit = 0.f;
+  power_limit_.extra_power_limit = 0.f;
+
+  // Initialize PIDs
+  leg_length_controller_.reset();
+  leg_length_controller_l_.reset();
+  leg_length_controller_r_.reset();
+  roll_position_controller_.reset();
+  roll_velocity_controller_.reset();
+  wheel_slip_controller_.reset();
+  leg_angle_difference_limit_.reset();
+
+  // Initialize filters
+  theta_ll_ddot_ = theta_lr_ddot_ = 0.f;
+  s_ddot_ = 0.f;
+  a_x_imu_ = a_x_wheel_ = 0.f;
+}
+
+// Return true if the angle error is within threshold
+bool IfInRange(float feedback, float target, float threshold) {
+  return (fabs(feedback - target) < threshold);
+}
+
+void WheelLeggedChassis::StartupController() {
+  float rotate_speed = 4.f;
+  if (race_mode_ == RaceMode::ON) {
+    rotate_speed = 8.f;
+  }
+
+  if (startup_state_ == StartupState::ROTATE) {
+    F_v_l_ = F_v_r_ = 0.f;
+
+    if (x_.theta_ll > math::deg2rad(50.f) ||
+        x_.theta_ll < math::deg2rad(-120.f)) {
+      u_.T_hl = RotateLeftLeg(rotate_speed);
+    } else {
+      u_.T_hl = 0.f;
+    }
+    if (x_.theta_lr > math::deg2rad(50.f) ||
+        x_.theta_lr < math::deg2rad(-120.f)) {
+      u_.T_hr = RotateRightLeg(rotate_speed);
+    } else {
+      u_.T_hr = 0.f;
+    }
+  } else if (startup_state_ == StartupState::ADJUST_LEG_ANGLE) {
+    SupportForce(SupportForceMode::STARTUP);
+    if (hip_l_->realAngle() > 0.f && hip_r_->realAngle() > 0.f &&
+        hip_type_ == HipType::DIRECT) {
+      u_.T_hl = math::limit(-20.f * x_.theta_ll, -30.f, 30.f);
+
+      // Thigh pole vault
+      if (hip_l_->realAngle() > 0 && hip_l_->realAngle() < 35.f) {
+        u_.T_hl -= p_.m_b * p_.g / 2.f * p_.leg.A *
+                   sinf(math::deg2rad(hip_l_->realAngle()));
+      }
+
+      u_.T_hr = 0.f;
+    } else {
+      u_.T_hl = math::limit(-30.f * x_.theta_ll, -50.f, 50.f);
+      u_.T_hr = math::limit(-30.f * x_.theta_lr, -50.f, 50.f);
+
+      // Thigh pole vault
+      if (hip_l_->realAngle() > 0 && hip_l_->realAngle() < 35.f) {
+        u_.T_hl -= p_.m_b * p_.g / 2.f * p_.leg.A *
+                   sinf(math::deg2rad(hip_l_->realAngle()));
+      }
+      if (hip_r_->realAngle() > 0 && hip_r_->realAngle() < 35.f) {
+        u_.T_hr -= p_.m_b * p_.g / 2.f * p_.leg.A *
+                   sinf(math::deg2rad(hip_r_->realAngle()));
+      }
+    }
+  } else if (startup_state_ == StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG) {
+    // BACK_ROTATE_LEG
+    F_v_l_ = F_v_r_ = 0.f;
+
+    if (theta_ll_abs_ > math::deg2rad(-1.f) ||
+        theta_ll_abs_ < math::deg2rad(rotate_leg_criticality_.pitch_back)) {
+      u_.T_hl = RotateLeftLeg(rotate_speed);
+    } else {
+      u_.T_hl = 0.f;
+    }
+    if (theta_lr_abs_ > math::deg2rad(-1.f) ||
+        theta_lr_abs_ < math::deg2rad(rotate_leg_criticality_.pitch_back)) {
+      u_.T_hr = RotateRightLeg(rotate_speed);
+    } else {
+      u_.T_hr = 0.f;
+    }
+  } else if (startup_state_ == StartupState::PITCH_OVERTURNED_BACK_TURN_BODY) {
+    // BACK_TURN_BODY
+    F_v_l_ = F_v_r_ = 0.f;
+    u_.T_hl = TurnPitch();
+    u_.T_hr = TurnPitch();
+  } else if (startup_state_ ==
+             StartupState::PITCH_OVERTURNED_FRONT_ROTATE_LEG) {
+    // FRONT_ROTATE_LEG
+    F_v_l_ = F_v_r_ = 0.f;
+
+    if (theta_ll_abs_ < math::deg2rad(-1.f) ||
+        theta_ll_abs_ > math::deg2rad(rotate_leg_criticality_.pitch_front)) {
+      u_.T_hl = RotateLeftLeg(-rotate_speed);
+    } else {
+      u_.T_hl = 0.f;
+    }
+    if (theta_lr_abs_ < math::deg2rad(-1.f) ||
+        theta_lr_abs_ > math::deg2rad(rotate_leg_criticality_.pitch_front)) {
+      u_.T_hr = RotateRightLeg(-rotate_speed);
+    } else {
+      u_.T_hr = 0.f;
+    }
+  } else if (startup_state_ == StartupState::PITCH_OVERTURNED_FRONT_TURN_BODY) {
+    // FRONT_TURN_BODY
+    F_v_l_ = F_v_r_ = 0.f;
+    u_.T_hl = -TurnPitch();
+    u_.T_hr = -TurnPitch();
+    // roll added
+  } else if (startup_state_ ==
+             StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG) {
+    // BACK_AND_RIGHT_ROTATE_LEG
+    F_v_l_ = F_v_r_ = 0.f;
+    u_.T_hl = 0.f;
+    u_.T_hr = RotateRightLeg(rotate_speed);
+  } else if (startup_state_ ==
+             StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_TURN_BODY) {
+    // BACK_AND_RIGHT_TURN_BODY
+    F_v_l_ = F_v_r_ = 0.f;
+    u_.T_hl = 0.f;
+    u_.T_hr = TurnRoll();
+  } else if (startup_state_ ==
+             StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG) {
+    // BACK_AND_LEFT_ROTATE_LEG
+    F_v_l_ = F_v_r_ = 0.f;
+    u_.T_hr = 0.f;
+    u_.T_hl = RotateLeftLeg(rotate_speed);
+  } else if (startup_state_ ==
+             StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_TURN_BODY) {
+    // BACK_AND_LEFT_TURN_BODY
+    F_v_l_ = F_v_r_ = 0.f;
+    u_.T_hr = 0.f;
+    u_.T_hl = TurnRoll();
+  } else if (startup_state_ ==
+             StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_ROTATE_LEG) {
+    // FRONT_AND_RIGHT_ROTATE_LEG
+    F_v_l_ = F_v_r_ = 0.f;
+    u_.T_hl = 0.f;
+    u_.T_hr = RotateRightLeg(-rotate_speed);
+  } else if (startup_state_ ==
+             StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_TURN_BODY) {
+    // FRONT_AND_RIGHT_TURN_BODY
+    F_v_l_ = F_v_r_ = 0.f;
+    u_.T_hl = 0.f;
+    u_.T_hr = -TurnRoll();
+  } else if (startup_state_ ==
+             StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG) {
+    // FRONT_AND_LEFT_ROTATE_LEG
+    F_v_l_ = F_v_r_ = 0.f;
+    u_.T_hr = 0;
+    u_.T_hl = RotateLeftLeg(-rotate_speed);
+  } else if (startup_state_ ==
+             StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY) {
+    // FRONT_AND_LEFT_TURN_BODY
+    F_v_l_ = F_v_r_ = 0.f;
+    u_.T_hr = 0.f;
+    u_.T_hl = -TurnRoll();
+  } else {  // if (startup_state_ == StartupState::PITCH_RECOVERED) {
+    F_v_l_ = F_v_r_ = 0.f;
+    u_.T_hl = 0;
+    u_.T_hr = 0;
+  }
+
+  VirtualModelControl();
+  motor_torque_.wheel_left = 0.f;
+  motor_torque_.wheel_right = 0.f;
+}
+
+float WheelLeggedChassis::TurnRoll() {
+  float k_Th = 1.2;
+  float offset_Th = 2.0f;
+  if (largest_torque_flag_) {
+    k_Th = 2.5f;
+    offset_Th = 6.f;
+  } else if (larger_torque_flag_) {
+    k_Th = 1.5f;
+    offset_Th = 4.f;
+  }
+  if (fabs(absolute_pose_.roll) > recover_criticality_.roll_angle &&
+      fabs(x_.theta_lr_dot) < 0.85) {
+    return p_.m_b * p_.g * mech_recover_para_.gravity_arm_roll_ *
+               cosf(math::deg2rad(90 - fabs(absolute_pose_.roll))) /
+               cosf(mech_recover_para_.axis_included_angle_) * k_Th +
+           offset_Th;
+  } else {
+    return 0.f;
+  }
+}
+
+float WheelLeggedChassis::TurnPitch() {
+  float k_Th = 1.5;
+  float offset_Th = 5.0f;
+  if (largest_torque_flag_) {
+    k_Th = 2.5f;
+    offset_Th = 11.f;
+  } else if (larger_torque_flag_) {
+    k_Th = 1.8f;
+    offset_Th = 8.f;
+  }
+  if (fabs(absolute_pose_.pitch) > turn_over_criticality_.pitch_angle &&
+      (mech_recover_para_.bottom_arm_angle_ +
+           fabs(math::deg2rad(absolute_pose_.pitch)) - PI / 2.0f >
+       0) &&
+      fabs(x_.theta_ll_dot) < 0.85 && fabs(x_.theta_lr_dot) < 0.85) {
+    return p_.m_b * p_.g * mech_recover_para_.gravity_arm_pitch_ *
+               sinf(mech_recover_para_.bottom_arm_angle_ +
+                    fabs(math::deg2rad(absolute_pose_.pitch)) - PI / 2.0f) /
+               2.0f * k_Th +
+           offset_Th;
+  } else {
+    return 0;
+  }
+}
+
+float WheelLeggedChassis::RotateLeftLeg(const float& rotate_speed) {
+  return math::limit(-7.f * (x_.theta_ll_dot - rotate_speed), -40.f, 40.f);
+}
+
+float WheelLeggedChassis::RotateRightLeg(const float& rotate_speed) {
+  return math::limit(-7.f * (x_.theta_lr_dot - rotate_speed), -40.f, 40.f);
+}
+
+void WheelLeggedChassis::Handle() {
+  // Main loop frequency check
+  if (loop_count_ == 0) {
+    loop_count_start_tick_ = HAL_GetTick();
+  }
+  loop_count_++;
+  if (HAL_GetTick() - loop_count_start_tick_ >= 499) {
+    last_500ms_count_ = loop_count_;
+    loop_count_ = 0;
+  }
+  MotorOffset();
+  Observer();
+  JumpFSM();
+  Reference();
+  if (startup_state_ == StartupState::STARTUP_FINISHED) {
+    Controller();
+    WheelTorqueController();  // Wheel slip control
+  } else {
+    StartupController();
+  }
+  StartupFSM();
+  SetMotor();
+
+  work_mode_ = WorkMode::WORKING;
+}
+
+void WheelLeggedChassis::MotorOffset() {
+  hip_l_->resetFeedbackAngle(math::degNormalize180(hip_l_->motor_data_.angle +
+                                                   joint_motor_offset_.hip_l));
+  hip_r_->resetFeedbackAngle(math::degNormalize180(hip_r_->motor_data_.angle +
+                                                   joint_motor_offset_.hip_r));
+  knee_l_->resetFeedbackAngle(math::degNormalize180(
+      knee_l_->motor_data_.angle + joint_motor_offset_.knee_l));
+  knee_r_->resetFeedbackAngle(math::degNormalize180(
+      knee_r_->motor_data_.angle + joint_motor_offset_.knee_r));
+}
+
+void WheelLeggedChassis::Observer() {
+  float hip_l_rad = math::deg2rad(hip_l_->realAngle());
+  float hip_r_rad = math::deg2rad(hip_r_->realAngle());
+  float hip_l_radps = math::dps2radps(hip_l_->realSpeed());
+  float hip_r_radps = math::dps2radps(hip_r_->realSpeed());
+  float knee_l_rad = math::deg2rad(knee_l_->realAngle());
+  float knee_r_rad = math::deg2rad(knee_r_->realAngle());
+  float knee_l_radps = math::dps2radps(knee_l_->realSpeed());
+  float knee_r_radps = math::dps2radps(knee_r_->realSpeed());
+  float wheel_l_rad = math::deg2rad(wheel_l_->realAngle());
+  float wheel_r_rad = math::deg2rad(wheel_r_->realAngle());
+  float wheel_l_radps = math::dps2radps(wheel_l_->realSpeed());
+  float wheel_r_radps = math::dps2radps(wheel_r_->realSpeed());
+
+  // Calculate leg length and its derivative
+  if (leg_type_ == LegType::SIMILAR) {
+    // Knee motor angle must lead hip motor angle
+    // Or the angular bisector may be in the opposite direction
+    float knee_l_rad_use =
+        knee_l_rad < hip_l_rad ? knee_l_rad + 2 * PI : knee_l_rad;
+    float knee_r_rad_use =
+        knee_r_rad < hip_r_rad ? knee_r_rad + 2 * PI : knee_r_rad;
+    l_.phi_2_l = (knee_l_rad_use - hip_l_rad) / 2;
+    l_.phi_2_r = (knee_r_rad_use - hip_r_rad) / 2;
+    l_.phi_2_l_dot = (knee_l_radps - hip_l_radps) / 2;
+    l_.phi_2_r_dot = (knee_r_radps - hip_r_radps) / 2;
+    l_.l_l = Phi2ToLegLength(l_.phi_2_l);
+    l_.l_r = Phi2ToLegLength(l_.phi_2_r);
+    l_.l_l_dot = Phi2ToLegLengthDot(l_.phi_2_l, l_.phi_2_l_dot);
+    l_.l_r_dot = Phi2ToLegLengthDot(l_.phi_2_r, l_.phi_2_r_dot);
+  } else if (leg_type_ == LegType::SIMPLIFIED) {
+    // Hip motor angle must lead knee motor angle
+    // Or the angular bisector may be in the opposite direction
+    float knee_l_rad_use =
+        knee_l_rad > hip_l_rad ? knee_l_rad - 2 * PI : knee_l_rad;
+    float knee_r_rad_use =
+        knee_r_rad > hip_r_rad ? knee_r_rad - 2 * PI : knee_r_rad;
+    l_.phi_1_l = p_.leg.gamma - (PI - hip_l_rad + knee_l_rad_use);
+    l_.phi_1_r = p_.leg.gamma - (PI - hip_r_rad + knee_r_rad_use);
+    float phi_1_l_dot = hip_l_radps - knee_l_radps;
+    float phi_1_r_dot = hip_r_radps - knee_r_radps;
+    l_.l_l = Phi1ToLegLength(l_.phi_1_l);
+    l_.l_r = Phi1ToLegLength(l_.phi_1_r);
+    l_.l_l_dot = Phi1ToLegLengthDot(l_.phi_1_l, phi_1_l_dot);
+    l_.l_r_dot = Phi1ToLegLengthDot(l_.phi_1_r, phi_1_r_dot);
+    l_.phi_2_l = LegLengthToPhi2(l_.l_l);
+    l_.phi_2_r = LegLengthToPhi2(l_.l_r);
+    l_.phi_2_l_dot = LegLengthToPhi2Dot(l_.l_l, l_.l_l_dot);
+    l_.phi_2_r_dot = LegLengthToPhi2Dot(l_.l_r, l_.l_r_dot);
+  }
+
+  // Sensor feedback to state vector
+  float last_theta_ll_dot = x_.theta_ll_dot;
+  float last_theta_lr_dot = x_.theta_lr_dot;
+  float last_s_dot = x_.s_dot;
+
+  x_.s = -p_.R_w / 2 * (wheel_l_rad + wheel_r_rad);
+  x_.s_dot = -p_.R_w / 2 * (wheel_l_radps + wheel_r_radps);
+  x_.phi = math::deg2rad(body_imu_->yaw());
+  x_.phi_dot = math::deg2rad(body_imu_->wzSensor());
+  x_.theta_b = math::deg2rad(body_imu_->pitch());
+  x_.theta_b_dot = math::deg2rad(body_imu_->wySensor());
+  if (leg_type_ == LegType::SIMILAR) {
+    // Knee motor angle must lead hip motor angle
+    // Or the angular bisector may be in the opposite direction
+    float knee_l_rad_use =
+        knee_l_rad < hip_l_rad ? knee_l_rad + 2 * PI : knee_l_rad;
+    float knee_r_rad_use =
+        knee_r_rad < hip_r_rad ? knee_r_rad + 2 * PI : knee_r_rad;
+    x_.theta_ll =
+        math::radNormalizePI((hip_l_rad + knee_l_rad_use) / 2.f + x_.theta_b);
+    x_.theta_ll_dot = (hip_l_radps + knee_l_radps) / 2.f + x_.theta_b_dot;
+    x_.theta_lr =
+        math::radNormalizePI((hip_r_rad + knee_r_rad_use) / 2.f + x_.theta_b);
+    x_.theta_lr_dot = (hip_r_radps + knee_r_radps) / 2.f + x_.theta_b_dot;
+  } else if (leg_type_ == LegType::SIMPLIFIED) {
+    x_.theta_ll = math::radNormalizePI(l_.phi_2_l + hip_l_rad + x_.theta_b);
+    x_.theta_ll_dot = l_.phi_2_l_dot + hip_l_radps + x_.theta_b_dot;
+    x_.theta_lr = math::radNormalizePI(l_.phi_2_r + hip_r_rad + x_.theta_b);
+    x_.theta_lr_dot = l_.phi_2_r_dot + hip_r_radps + x_.theta_b_dot;
+  }
+
+  absolute_pose_.yaw = body_imu_->yaw();
+  if (body_imu_->roll() >= -90.f && body_imu_->roll() <= 90.f) {
+    absolute_pose_.roll = body_imu_->roll();
+    absolute_pose_.pitch = body_imu_->pitch();
+  } else {  // 需要翻转
+    absolute_pose_.roll = math::loopLimit(body_imu_->roll(), -90.f, 90.f);
+    if (body_imu_->pitch() > 0.f)
+      absolute_pose_.pitch = 180.f - body_imu_->pitch();
+    else
+      absolute_pose_.pitch = -180.f - body_imu_->pitch();
+  }
+
+  theta_ll_abs_ = math::radNormalizePI(l_.phi_2_l + hip_l_rad +
+                                       math::deg2rad(absolute_pose_.pitch));
+  theta_lr_abs_ = math::radNormalizePI(l_.phi_2_r + hip_r_rad +
+                                       math::deg2rad(absolute_pose_.pitch));
+
+  l_.l_l_ddot = l_l_ddot_calculator_.update(l_.l_l_dot);
+  l_.l_r_ddot = l_r_ddot_calculator_.update(l_.l_r_dot);
+
+  l_.psi = math::deg2rad(body_imu_->roll());
+  l_.psi_dot = math::dps2radps(body_imu_->wxSensor());
+  l_.height = (l_.l_l * cosf(x_.theta_ll) + l_.l_r * cosf(x_.theta_lr)) / 2.f;
+
+  // Calculate x-axis acceleration of the body
+  theta_ll_ddot_ = 0.99f * theta_ll_ddot_ +
+                   0.01f * (x_.theta_ll_dot - last_theta_ll_dot) * 1e3f;
+  theta_lr_ddot_ = 0.99f * theta_lr_ddot_ +
+                   0.01f * (x_.theta_lr_dot - last_theta_lr_dot) * 1e3f;
+  s_ddot_ = 0.99f * s_ddot_ + 0.01f * (x_.s_dot - last_s_dot) * 1e3f;
+
+  // x-axis acceleration calculated from the wheel motor encoder feedback
+  a_x_wheel_ =
+      0.99f * a_x_wheel_ +
+      0.01f * (s_ddot_ -
+               (BodyAcceleration(l_.l_l, l_.l_l_dot, l_.l_l_ddot, x_.theta_ll,
+                                 x_.theta_ll_dot, theta_ll_ddot_) +
+                BodyAcceleration(l_.l_r, l_.l_r_dot, l_.l_r_ddot, x_.theta_lr,
+                                 x_.theta_lr_dot, theta_lr_ddot_)) /
+                   2);
+  // x-axis acceleration calculated from the body IMU feedback
+  a_x_imu_ =
+      0.99f * a_x_imu_ +
+      0.01f * (-body_imu_->axWorld() * cosf(math::deg2rad(body_imu_->yaw())) -
+               body_imu_->ayWorld() *
+                   cosf(PI / 2 - math::deg2rad(body_imu_->yaw())));
+
+  slip_factor_ = 1.f - math::limitMax(fabs(a_x_imu_ - a_x_wheel_) / 20.f, 1.f);
+
+  // Power mode Schmitt trigger
+  if (cap_comm_->rx_msg_.cap_voltage < 18000) {
+    if (referee_comm_->robot_status_.current_HP < 100) {
+      power_mode_ = PowerMode::MINIMUM;
+    } else {
+      power_mode_ = PowerMode::ECONOMY;
+    }
+  } else if (cap_comm_->rx_msg_.cap_voltage > 20000) {
+    power_mode_ = PowerMode::NORMAL;
+  }
+
+  // power limit feedback
+  power_limit_.cap_volt = cap_comm_->rx_msg_.cap_voltage;
+  if (referee_comm_->connect_.check()) {
+    if (referee_comm_->robot_status_.chassis_power_limit <= 0) {
+      // infinite power (unlimited)
+      power_limit_.referee_power_limit = 200;
+    } else {
+      power_limit_.referee_power_limit =
+          referee_comm_->robot_status_.chassis_power_limit;
+    }
+    power_limit_.referee_buffer = referee_comm_->power_heat_data_.buffer_energy;
+  } else {
+    power_limit_.referee_power_limit = 60;
+    power_limit_.referee_buffer = 10;
+  }
+}
+
+void WheelLeggedChassis::JumpFSM() {
+  if (chassis_mode_ == ChassisMode::NORMAL) {
+    return;
+  }
+  if (chassis_mode_ == ChassisMode::STEP_READY) {
+    if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f) {
+      chassis_mode_ = ChassisMode::STEP_HOLD;
+      step_hold_count_ = 0;
+    }
+  } else if (chassis_mode_ == ChassisMode::STEP_HOLD) {
+    step_hold_count_++;
+    if (step_hold_count_ > kStepHoldTime) {
+      chassis_mode_ = ChassisMode::NORMAL;
+    }
+  } else if (chassis_mode_ == ChassisMode::JUMP_SQUAT) {
+    if (l_.height < 0.18f) {
+      chassis_mode_ = ChassisMode::JUMP_JUMP;
+    }
+  } else if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
+    if (l_.height > 0.36f) {
+      chassis_mode_ = ChassisMode::JUMP_HOLD;
+      jump_hold_count_ = 0;
+    }
+  } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
+    jump_hold_count_++;
+    if (jump_hold_count_ > kJumpHoldTime) {
+      chassis_mode_ = ChassisMode::JUMP_LAND;
+      jump_land_count_ = 0;
+    }
+  } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
+    jump_land_count_++;
+    if (jump_land_count_ > kJumpLandTime) {
+      chassis_mode_ = ChassisMode::NORMAL;
+    }
+  }
+}
+
+bool WheelLeggedChassis::CheckMotorConnect() {
+  return hip_l_->connect_.check() && hip_r_->connect_.check() &&
+         knee_l_->connect_.check() && knee_r_->connect_.check() &&
+         wheel_l_->connect_.check() && wheel_r_->connect_.check();
+}
+
+void WheelLeggedChassis::Reference() {
+  CalculateKinematicLimit();
+
+  float target_velocity = math::limit(
+      math::limit(reference_.velocity, -kinematic_limit_.velocity_max,
+                  kinematic_limit_.velocity_max),
+      x_.s_dot - kinematic_limit_.acceleration_max,
+      x_.s_dot + kinematic_limit_.acceleration_max);
+
+  float w_max = 5.f;
+
+  // Limit the support force of the ground against the inner leg during turning
+  // to be positive. So that the robot will not flip over because of centrifugal
+  // force.
+  float eta = 0.4f;
+  float max_product =
+      (0.5f * p_.m_b * p_.g) * (2 * p_.R_l) /
+      (p_.m_b * (p_.l_c + l_.height) + eta * p_.m_l * l_.height * 2.f);
+  float k = 1.f;
+  float factor;
+  if (l_.height > 0.2f) {
+    factor = 25.f;
+  } else {
+    factor = 12.f;
+  }
+  if (fabs(x_.s_dot * reference_.delta_yaw * factor) > max_product) {
+    k = max_product / fabs(x_.s_dot * reference_.delta_yaw * factor);
+  }
+
+  x_d_.s = (displacement_mode_ == Displacement::CONTROL && slip_factor_ > 0.8f)
+               ? x_d_.s + target_velocity * 1e-3f
+               : x_.s;
+  x_d_.s_dot = target_velocity;
+  x_d_.phi =
+      x_.phi + math::limit(reference_.delta_yaw * 6.f * k, -w_max, w_max);
+  x_d_.phi_dot =
+      math::limit(reference_.yaw_velocity, -kinematic_limit_.yaw_velocity_max,
+                  kinematic_limit_.yaw_velocity_max);
+  x_d_.theta_ll = ReferenceLegAngle(l_.l_l);
+  x_d_.theta_ll_dot = 0.f;
+  x_d_.theta_lr = ReferenceLegAngle(l_.l_r);
+  x_d_.theta_lr_dot = 0.f;
+  x_d_.theta_b = 0.f;
+  x_d_.theta_b_dot = 0.f;
+
+  float l = target_height_;
+  if (startup_state_ != StartupState::STARTUP_FINISHED) {
+    l = 0.f;
+  } else if (chassis_mode_ == ChassisMode::STEP_READY &&
+             fabs(reference_.delta_yaw) < 1.6f) {
+    l = 0.30f;
+  } else if (chassis_mode_ == ChassisMode::STEP_HOLD) {
+    l = kLimit_.leg_length_min;
+  } else if (chassis_mode_ == ChassisMode::JUMP_SQUAT) {
+    l = 0.1f;
+  } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
+    l = 0.1f;
+  } else if (slope_mode_ == SlopeMode::ON) {
+    l = 0.29f;
+  } else if (fly_mode_ == FlyMode::ON) {
+    l = 0.27f;
+  } else if (tall_mode_ == TallMode::ON) {
+    l = 0.35f;
+  }
+
+  // Recover the leg as the angle of the body gets larger
+  // Linear recovery between kStartRecoveryAngle and kFullRecoveryAngle
+  if (chassis_mode_ == ChassisMode::NORMAL) {
+    // Recover the leg only when the robot is on the ground
+    // When the robot is in the air, legs need to be extended to prepare for
+    // landing
+    l -= math::limit((fabs(x_.theta_b) - kStartRecoveryAngle) /
+                         (kFullRecoveryAngle - kStartRecoveryAngle),
+                     0.f, 1.f) *
+         (target_height_ - kLimit_.leg_length_min);
+  }
+  l_d_.l_l = l_d_.l_r = l_d_.height = l;
+
+  l_d_.psi = kRollAngleOffset;
+}
+
+void WheelLeggedChassis::Controller() {
+  SimplifiedModel();
+  TorqueCompensation();
+  SupportForce(SupportForceMode::NORMAL);
+  VirtualModelControl();
+}
+
+void WheelLeggedChassis::SimplifiedModel() {
+  // K is a function of the lengths of legs
+  // Calculate K with the result of function fit in MATLAB
+  static Matrix_f32<4, 10> K;
+  K = chassis_fit::K00 + chassis_fit::K01 * l_.l_r + chassis_fit::K10 * l_.l_l +
+      chassis_fit::K02 * powf(l_.l_r, 2) +
+      chassis_fit::K11 * (l_.l_l * l_.l_r) + chassis_fit::K20 * powf(l_.l_l, 2);
+
+  // The robot will focus on keeping the legs straight when slipping to recover
+  // more quickly.
+  float f = slip_factor_ * 0.5f + 0.5f;
+
+  static Matrix_f32<4, 10> factor;
+  if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
+    float32_t factor_data[4][10] = {{0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
+                                    {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
+                                    {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
+                                    {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}};
+    factor = Matrix_f32<4, 10>(factor_data);
+  } else if (chassis_mode_ == ChassisMode::JUMP_HOLD ||
+             chassis_mode_ == ChassisMode::JUMP_LAND) {
+    float32_t factor_data[4][10] = {{0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
+                                    {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
+                                    {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
+                                    {0, 0, 0, 0, 1, 1, 1, 1, 0, 0}};
+    factor = Matrix_f32<4, 10>(factor_data);
+  } else {
+    float32_t factor_data[4][10] = {{f, f, f, f, 1, 1, 1, 1, f, f},
+                                    {f, f, f, f, 1, 1, 1, 1, f, f},
+                                    {f, f, f, f, 1, 1, 1, 1, f, f},
+                                    {f, f, f, f, 1, 1, 1, 1, f, f}};
+    factor = Matrix_f32<4, 10>(factor_data);
+  }
+
+  K = K.cwiseProduct(factor);
+
+  // Convert state from structure to Eigen vector type
+  static Matrix_f32<10, 1> x;
+  {
+    float32_t x_data[10][1] = {x_.s,          x_.s_dot,        x_.phi,
+                               x_.phi_dot,    x_.theta_ll,     x_.theta_ll_dot,
+                               x_.theta_lr,   x_.theta_lr_dot, x_.theta_b,
+                               x_.theta_b_dot};
+    x = Matrix_f32<10, 1>(x_data);
+  }
+
+  static Matrix_f32<10, 1> x_d;
+  {
+    float32_t x_d_data[10][1] = {
+        x_d_.s,        x_d_.s_dot,        x_d_.phi,      x_d_.phi_dot,
+        x_d_.theta_ll, x_d_.theta_ll_dot, x_d_.theta_lr, x_d_.theta_lr_dot,
+        x_d_.theta_b,  x_d_.theta_b_dot};
+    x_d = Matrix_f32<10, 1>(x_d_data);
+  }
+
+  static Matrix_f32<10, 1> x_delta;
+  x_delta = x_d - x;
+
+  static Matrix_f32<10, 1> x_factor;
+
+  static Matrix_f32<4, 1> u;
+
+  // Use bisection to obtain a coefficient which multiplies on the first four
+  // columns of the matrix (which are determined by user input) to limit the
+  // wheel motor torque output so that wheel slip can be avoided.
+  float left = 0.f;
+  float right = 1.f;
+  float k = 0.5f;
+
+  float eta = 0.4f;
+  float F_I = (p_.m_b * (p_.l_c + l_.height) + eta * p_.m_l * l_.height * 2.f) *
+              x_.s_dot * x_.phi_dot / (2 * p_.R_l);
+  F_I = math::limit(F_I, -0.5f * p_.m_b * p_.g, 0.5f * p_.m_b * p_.g);
+
+  for (uint8_t i = 0; i < 5; i++) {
+    k = (left + right) / 2.f;
+
+    // Multiply the coefficient on the first four columns
+    {
+      float32_t x_factor_data[10][1] = {k,   k,   k,   k,   1.f,
+                                        1.f, 1.f, 1.f, 1.f, 1.f};
+      x_factor = Matrix_f32<10, 1>(x_factor_data);
+    }
+
+    // Calculate u
+    // u = -K(x - x_d)
+    u = K * (x_delta.cwiseProduct(x_factor));
+
+    float t_l = u.at(0);
+    float t_r = u.at(1);
+
+    // One small trick here is that mu can be set a little higher than actual
+    // value. This makes the robot more flexible when turning. Although the
+    // wheel will slip a little bit but this can be tolerated.
+    float mu = 0.8f;
+    float f_l_max = mu * (0.5f * p_.m_b * p_.g - F_I);
+    float f_r_max = mu * (0.5f * p_.m_b * p_.g + F_I);
+
+    if (f_l_max < t_l / p_.R_w || f_r_max < t_r / p_.R_w) {
+      right = k;
+      continue;
+    }
+
+    float f_centripetal = sqrtf(powf(f_l_max, 2) - powf(t_l / p_.R_w, 2)) +
+                          sqrtf(powf(f_r_max, 2) - powf(t_r / p_.R_w, 2));
+    if (f_centripetal < p_.m_b * x_.s_dot * x_.phi_dot) {
+      right = k;
+    } else {
+      left = k;
+    }
+  }
+
+  friction_control_k_ = k;
+
+  // Save the result
+  u_.T_wl = u.at(0);
+  u_.T_wr = u.at(1);
+  u_.T_hl = u.at(2);
+  u_.T_hr = u.at(3);
+
+  // Wheel motor torques have been calculated
+  // Hip and knee motor torques need to be calculated by VMC (virtual model
+  // control)
+  motor_torque_.wheel_left = u_.T_wl;
+  motor_torque_.wheel_right = u_.T_wr;
+}
+
+void WheelLeggedChassis::TorqueCompensation() {
+  float hip = leg_angle_difference_limit_.calc(0.f, x_.theta_ll - x_.theta_lr) *
+              math::limit((l_.height - 0.3f) * 30.f, 0, 1);
+  u_.T_hl += hip;
+  u_.T_hr -= hip;
+}
+
+void WheelLeggedChassis::SupportForce(SupportForceMode support_force_mode) {
+  float F_psi = roll_velocity_controller_.calc(
+      roll_position_controller_.calc(l_d_.psi, l_.psi), l_.psi_dot);
+  float F_l = leg_length_controller_.calc(l_d_.height, (l_.l_l + l_.l_r) / 2.f);
+  float F_l_l = leg_length_controller_l_.calc(l_d_.l_l, l_.l_l);
+  float F_l_r = leg_length_controller_r_.calc(l_d_.l_r, l_.l_r);
+
+  // TODO: eta
+  float eta = 0.4f;
+  float F_g = (p_.m_b / 2 + eta * p_.m_l) * p_.g;
+  float F_I = (p_.m_b * (p_.l_c + l_.height) + eta * p_.m_l * l_.height * 2.f) *
+              x_.s_dot * x_.phi_dot / (2 * p_.R_l);
+  const float startup_force_max = 300.f;
+
+  if (support_force_mode == SupportForceMode::NORMAL) {
+    if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
+      F_v_l_ = -F_psi + F_g * 3.4f;
+      F_v_r_ = F_psi + F_g * 3.4f;
+    } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
+      F_v_l_ = F_l_l;
+      F_v_r_ = F_l_r;
+    } else {
+      F_v_l_ = -F_psi + F_l + F_g - F_I;
+      F_v_r_ = F_psi + F_l + F_g + F_I;
+    }
+  } else if (support_force_mode == SupportForceMode::STARTUP) {
+    F_v_l_ = math::limit(F_l_l, -startup_force_max, startup_force_max);
+    F_v_r_ = math::limit(F_l_r, -startup_force_max, startup_force_max);
+  }
+
+  F_v_l_ -= SpringEquivalentForce(l_.l_l, l_.phi_2_l);
+  F_v_r_ -= SpringEquivalentForce(l_.l_r, l_.phi_2_r);
+}
+
+Matrix_f32<2, 2> left_leg_jacobian1;
+Matrix_f32<2, 2> left_leg_jacobian2;
+void WheelLeggedChassis::VirtualModelControl() {
+  // p = [l, theta_li], l and theta_li are leg length and leg angle respectively
+  // q = [alpha, beta], alpha and beta are the angle of thigh and mirrored thigh
+  // with respect to the normal of the body respectively, representing the
+  // rotation angle of hip motor and knee motor
+  // Jacobian of p with respect to q
+  static Matrix_f32<2, 2> left_leg_jacobian;
+  {
+    float32_t left_leg_jacobian_data[2][2] = {
+        {SimilarPartialLHip(l_.phi_2_l), SimilarPartialLKnee(l_.phi_2_l)},
+        {SimilarPartialThetaHip(), SimilarPartialThetaKnee()}};
+    left_leg_jacobian = Matrix_f32<2, 2>(left_leg_jacobian_data);
+  }
+
+  static Matrix_f32<2, 2> right_leg_jacobian;
+  {
+    float32_t right_leg_jacobian_data[2][2] = {
+        {SimilarPartialLHip(l_.phi_2_r), SimilarPartialLKnee(l_.phi_2_r)},
+        {SimilarPartialThetaHip(), SimilarPartialThetaKnee()}};
+    right_leg_jacobian = Matrix_f32<2, 2>(right_leg_jacobian_data);
+  }
+
+  // Vector of virtual torque and support force
+  // v = [F_v, T_v]
+  static Matrix_f32<2, 1> virtual_left;
+  {
+    float32_t virtual_left_data[2][1] = {F_v_l_, u_.T_hl};
+    virtual_left = Matrix_f32<2, 1>(virtual_left_data);
+  }
+  static Matrix_f32<2, 1> virtual_right;
+  {
+    float32_t virtual_right_data[2][1] = {F_v_r_, u_.T_hr};
+    virtual_right = Matrix_f32<2, 1>(virtual_right_data);
+  }
+
+  // Vector of hip motor torque and wheel motor torque on either side
+  // T  = [T_h, T_k]
+  // T = J^T * v
+  static Matrix_f32<2, 1> torque_left;
+  torque_left = left_leg_jacobian.transpose() * virtual_left;
+  static Matrix_f32<2, 1> torque_right;
+  torque_right = right_leg_jacobian.transpose() * virtual_right;
+
+  // Save the result
+  motor_torque_.hip_left = torque_left.at(0);
+  motor_torque_.knee_left = torque_left.at(1);
+  motor_torque_.hip_right = torque_right.at(0);
+  motor_torque_.knee_right = torque_right.at(1);
+
+  // Calculate feedback virtual support force and torque of hip
+  // For ground support force calculation
+  static Matrix_f32<2, 1> torque_left_feedback;
+  {
+    float32_t torque_left_feedback_data[2][1] = {hip_l_->motor_data_.current,
+                                                 knee_l_->motor_data_.current};
+    torque_left_feedback = Matrix_f32<2, 1>(torque_left_feedback_data);
+  }
+  static Matrix_f32<2, 1> torque_right_feedback;
+  {
+    float32_t torque_right_feedback_data[2][1] = {hip_r_->motor_data_.current,
+                                                  knee_r_->motor_data_.current};
+    torque_right_feedback = Matrix_f32<2, 1>(torque_right_feedback_data);
+  }
+
+  // v = (J^(-1))^T * T
+  static Matrix_f32<2, 1> virtual_left_feedback;
+  virtual_left_feedback =
+      left_leg_jacobian.inverse().transpose() * torque_left_feedback;
+  static Matrix_f32<2, 1> virtual_right_feedback;
+  virtual_right_feedback =
+      right_leg_jacobian.inverse().transpose() * torque_right_feedback;
+
+  v_l_.F =
+      virtual_left_feedback.at(0) + SpringEquivalentForce(l_.l_l, l_.phi_2_l);
+  v_l_.T_h = virtual_left_feedback.at(1);
+  v_r_.F =
+      virtual_right_feedback.at(0) + SpringEquivalentForce(l_.l_r, l_.phi_2_r);
+  v_r_.T_h = virtual_right_feedback.at(1);
+}
+
+void WheelLeggedChassis::AddLegLength(float delta) {
+  target_height_ = math::limit(target_height_ + delta, kLimit_.leg_length_min,
+                               kLimit_.leg_length_max);
+}
+
+void WheelLeggedChassis::SetLegLength(
+    WheelLeggedChassis::LegLengthPreset leg_length) {
+  if (leg_length == LegLengthPreset::DEFAULT) {
+    target_height_ = 0.17f;
+  } else if (leg_length == LegLengthPreset::HIGHEST) {
+    target_height_ = kLimit_.leg_length_max;
+  } else if (leg_length == LegLengthPreset::LOWEST) {
+    target_height_ = kLimit_.leg_length_min;
+  } else if (leg_length == LegLengthPreset::TOP) {
+    target_height_ = 0.17f;
+  }
+}
+
+void WheelLeggedChassis::SetTarget(float velocity, float yaw_velocity,
+                                   float delta_yaw) {
+  reference_.velocity = velocity;
+  reference_.yaw_velocity = yaw_velocity;
+  reference_.delta_yaw = delta_yaw;
+}
+
+float WheelLeggedChassis::SimilarPartialLHip(float phi_2) {
+  return (p_.leg.A * sinf(phi_2) / 2 +
+          (powf(p_.leg.A, 2) * sinf(2 * phi_2)) /
+              (4 * sqrtf(powf(cosf(phi_2), 2) * powf(p_.leg.A, 2) -
+                         powf(p_.leg.A, 2) + powf(p_.leg.B, 2))));
+}
+
+float WheelLeggedChassis::SimilarPartialLKnee(float phi_2) {
+  return -(p_.leg.A * sinf(phi_2) / 2 +
+           (powf(p_.leg.A, 2) * sinf(2 * phi_2)) /
+               (4 * sqrtf(powf(cosf(phi_2), 2) * powf(p_.leg.A, 2) -
+                          powf(p_.leg.A, 2) + powf(p_.leg.B, 2))));
+}
+
+float WheelLeggedChassis::SimilarPartialThetaHip() {
+  return 0.5f;
+}
+
+float WheelLeggedChassis::SimilarPartialThetaKnee() {
+  return 0.5f;
+}
+
+float WheelLeggedChassis::SimplifiedPartialLHip(float phi_1) {
+  const float& A = p_.leg.A;
+  const float& B = p_.leg.B;
+  return (-A * B * sinf(phi_1 - PI)) /
+         (sqrtf(powf(A, 2) + powf(B, 2) + 2 * A * B * cosf(phi_1 - PI)));
+}
+
+float WheelLeggedChassis::SimplifiedPartialLKnee(float phi_1) {
+  const float& A = p_.leg.A;
+  const float& B = p_.leg.B;
+  return (A * B * sinf(phi_1 - PI)) /
+         (sqrtf(powf(A, 2) + powf(B, 2) + 2 * A * B * cosf(phi_1 - PI)));
+}
+
+float WheelLeggedChassis::SimplifiedPartialThetaHip(float phi_1) {
+  // 0.2m: 0.15625
+  if (phi_1 < 0.8) {  // l < 0.22m
+    return 0.15625f;
+  }
+  const float& A = p_.leg.A;
+  const float& B = p_.leg.B;
+  return (A * (A + B * cosf(phi_1 - PI))) /
+         (powf(A, 2) + 2 * A * B * cosf(phi_1 - PI) + powf(B, 2));
+}
+
+float WheelLeggedChassis::SimplifiedPartialThetaKnee(float phi_1) {
+  if (phi_1 < 0.8) {  // l < 0.22m
+    return 1.f - 0.15625f;
+  }
+  const float& A = p_.leg.A;
+  const float& B = p_.leg.B;
+  return (B * (A * cosf(phi_1 - PI) + B)) /
+         (powf(A, 2) + 2 * A * B * cosf(phi_1 - PI) + powf(B, 2));
+}
+
+void WheelLeggedChassis::SetMotor() {
+  if (work_mode_ == WorkMode::STOP || !CheckMotorConnect() ||
+      !GMY.connect_.check()) {
+    wheel_l_->targetTorque() = 0.f;
+    wheel_r_->targetTorque() = 0.f;
+    knee_l_->targetTorque() = 0.f;
+    knee_r_->targetTorque() = 0.f;
+    hip_l_->targetTorque() = 0.f;
+    hip_r_->targetTorque() = 0.f;
+  } else {
+    wheel_l_->targetTorque() = motor_torque_.wheel_left;
+    wheel_r_->targetTorque() = motor_torque_.wheel_right;
+    knee_l_->targetTorque() = motor_torque_.knee_left;
+    knee_r_->targetTorque() = motor_torque_.knee_right;
+    hip_l_->targetTorque() = motor_torque_.hip_left;
+    hip_r_->targetTorque() = motor_torque_.hip_right;
+  }
+}
+
+void WheelLeggedChassis::Predictor() {
+  static Matrix_f32<10, 1> x;
+  {
+    float32_t x_data[10][1] = {x_.s,          x_.s_dot,        x_.phi,
+                               x_.phi_dot,    x_.theta_ll,     x_.theta_ll_dot,
+                               x_.theta_lr,   x_.theta_lr_dot, x_.theta_b,
+                               x_.theta_b_dot};
+    x = Matrix_f32<10, 1>(x_data);
+  }
+
+  static Matrix_f32<4, 1> u;
+  {
+    float32_t u_data[4][1] = {u_.T_wl, u_.T_wr, u_.T_hl, u_.T_hr};
+    u = Matrix_f32<4, 1>(u_data);
+  }
+
+  static Matrix_f32<10, 10> A;
+  A = chassis_fit::A00 + chassis_fit::A10 * l_.l_l + chassis_fit::A01 * l_.l_r +
+      chassis_fit::A20 * powf(l_.l_l, 2) +
+      chassis_fit::A11 * (l_.l_l * l_.l_r) + chassis_fit::A02 * powf(l_.l_r, 2);
+  static Matrix_f32<10, 4> B;
+  B = chassis_fit::B00 + chassis_fit::B10 * l_.l_l + chassis_fit::B01 * l_.l_r +
+      chassis_fit::B20 * powf(l_.l_l, 2) +
+      chassis_fit::B11 * (l_.l_l * l_.l_r) + chassis_fit::B02 * powf(l_.l_r, 2);
+
+  static Matrix_f32<10, 1> x_dot;
+  x_dot = A * x + B * u;
+
+  x_dot_.s_dot = x_dot.at(0);
+  x_dot_.s_ddot = x_dot.at(1);
+  x_dot_.phi_dot = x_dot.at(2);
+  x_dot_.phi_ddot = x_dot.at(3);
+  x_dot_.theta_ll_dot = x_dot.at(4);
+  x_dot_.theta_ll_ddot = x_dot.at(5);
+  x_dot_.theta_lr_dot = x_dot.at(6);
+  x_dot_.theta_lr_ddot = x_dot.at(7);
+  x_dot_.theta_b_dot = x_dot.at(8);
+  x_dot_.theta_b_ddot = x_dot.at(9);
+
+  // x_hat = x + 0.001 * x_dot
+  // Predict the state in the next millisecond
+  x_hat_.s = x_.s + x_dot_.s_dot * 1e-3f;
+  x_hat_.s_dot = x_.s_dot + x_dot_.s_ddot * 1e-3f;
+  x_hat_.phi = x_.phi + x_dot_.phi_dot * 1e-3f;
+  x_hat_.phi_dot = x_.phi_dot + x_dot_.phi_ddot * 1e-3f;
+  x_hat_.theta_ll = x_.theta_ll + x_dot_.theta_ll_dot * 1e-3f;
+  x_hat_.theta_ll_dot = x_.theta_ll_dot + x_dot_.theta_ll_ddot * 1e-3f;
+  x_hat_.theta_lr = x_.theta_lr + x_dot_.theta_lr_dot * 1e-3f;
+  x_hat_.theta_lr_dot = x_.theta_lr_dot + x_dot_.theta_lr_ddot * 1e-3f;
+  x_hat_.theta_b = x_.theta_b + x_dot_.theta_b_dot * 1e-3f;
+  x_hat_.theta_b_dot = x_.theta_b_dot + x_dot_.theta_b_ddot * 1e-3f;
+
+  predictor_.wheel_speed_l = (x_hat_.phi_dot * p_.R_l - x_hat_.s_dot) / p_.R_w;
+  predictor_.wheel_speed_r = -(x_hat_.s_dot + x_hat_.phi_dot * p_.R_l) / p_.R_w;
+}
+
+void WheelLeggedChassis::WheelTorqueController() {
+  motor_torque_.wheel_left = math::limit(motor_torque_.wheel_left,
+                                         -16384.f / 3.7e3f, 16384.f / 3.7e3f);
+  motor_torque_.wheel_right = math::limit(motor_torque_.wheel_right,
+                                          -16384.f / 3.7e3f, 16384.f / 3.7e3f);
+
+  float acc_diff = a_x_imu_ - a_x_wheel_;
+  float offset = wheel_slip_controller_.calc(0.f, acc_diff);
+
+  // Slip control
+  motor_torque_.wheel_left += offset;
+  motor_torque_.wheel_right += offset;
+}
+
+void WheelLeggedChassis::GroundSupportForce() {
+  a_z_ = 0.9f * a_z_ + 0.1f * body_imu_->azWorld();
+  F_N_l_ = v_l_.F * cosf(x_.theta_ll) - v_l_.T_h * sinf(x_.theta_ll) / l_.l_l +
+           p_.m_w * (p_.g + a_z_ - l_.l_l_ddot * cosf(x_.theta_ll)) +
+           p_.m_l * (p_.g + a_z_ - l_.l_l_ddot * cosf(x_.theta_ll) * 0.5f);
+  F_N_r_ = v_r_.F * cosf(x_.theta_lr) - v_r_.T_h * sinf(x_.theta_lr) / l_.l_r +
+           p_.m_w * (p_.g + a_z_ - l_.l_r_ddot * cosf(x_.theta_lr)) +
+           p_.m_l * (p_.g + a_z_ - l_.l_r_ddot * cosf(x_.theta_lr) * 0.5f);
+
+  ground_factor_ = math::limit(
+      (F_N_l_ + F_N_r_) / ((p_.m_b + p_.m_l * 2.f) * p_.g), 0.f, 1.f);
+  ground_factor_l_ =
+      math::limit(F_N_l_ / ((p_.m_b * 0.5f + p_.m_l) * p_.g), 0.f, 1.f);
+  ground_factor_r_ =
+      math::limit(F_N_r_ / ((p_.m_b * 0.5f + p_.m_l) * p_.g), 0.f, 1.f);
+}
+
+float WheelLeggedChassis::Phi1ToLegLength(float phi_1) {
+  const float& A = p_.leg.A;
+  const float& B = p_.leg.B;
+  return sqrtf(powf(A, 2) + powf(B, 2) - 2 * A * B * cosf(phi_1));
+}
+
+float WheelLeggedChassis::Phi1ToLegLengthDot(float phi_1, float phi_1_dot) {
+  const float& A = p_.leg.A;
+  const float& B = p_.leg.B;
+  return (A * B * sinf(phi_1) * phi_1_dot) /
+         sqrtf(powf(A, 2) + powf(B, 2) - 2 * A * B * cosf(phi_1));
+}
+
+float WheelLeggedChassis::Phi2ToLegLength(float phi_2) {
+  return cosf(phi_2) * p_.leg.A +
+         sqrtf(powf(cosf(phi_2), 2) * powf(p_.leg.A, 2) - powf(p_.leg.A, 2) +
+               powf(p_.leg.B, 2));
+}
+
+float WheelLeggedChassis::Phi2ToLegLengthDot(float phi_2, float phi_2_dot) {
+  return -sinf(phi_2) * p_.leg.A * phi_2_dot -
+         (sinf(2 * phi_2) * phi_2_dot) /
+             (2 * sqrtf(powf(cosf(phi_2), 2) - p_.leg.A + p_.leg.B));
+}
+
+float WheelLeggedChassis::LegLengthToPhi2(float l) {
+  const float& A = p_.leg.A;
+  const float& B = p_.leg.B;
+  return acosf((powf(A, 2) + powf(l, 2) - powf(B, 2)) / (2 * A * l));
+}
+
+float WheelLeggedChassis::LegLengthToPhi2Dot(float l, float l_dot) {
+  const float& A = p_.leg.A;
+  const float& B = p_.leg.B;
+  return -((powf(l, 2) - powf(A, 2) + powf(B, 2)) * l_dot) /
+         (2 * A * powf(l, 2) *
+          sqrtf(1 - powf(((powf(A, 2) + powf(l, 2) - powf(B, 2)) / (2 * A * l)),
+                         2)));
+}
+
+float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
+#if ROBOT_NATIONAL_SILVER
+  return 5.473f * powf(leg_length, 3) - 6.322f * powf(leg_length, 2) +
+         2.531f * leg_length - 0.3902f;
+#elif ROBOT_NATIONAL_BLACK
+  return 5.473f * powf(leg_length, 3) - 6.322f * powf(leg_length, 2) +
+         2.531f * leg_length - 0.3902f - 0.05f;
+#endif
+}
+
+float WheelLeggedChassis::BodyAcceleration(float l, float l_dot, float l_ddot,
+                                           float theta, float theta_dot,
+                                           float theta_ddot) {
+  return (l_ddot * sinf(theta) + l_dot * cosf(theta) * theta_dot +
+          l_dot * cosf(theta) * theta_dot -
+          l * sinf(theta) * powf(theta_dot, 2) + l * cosf(theta) * theta_ddot);
+}
+
+bool WheelLeggedChassis::IfRotateNeeded() const {
+  return ((x_.theta_ll > math::deg2rad(50.f) ||
+           x_.theta_ll < math::deg2rad(-120.f)) &&
+          l_.l_l > 0.3f) ||
+         ((x_.theta_lr > math::deg2rad(50.f) ||
+           x_.theta_lr < math::deg2rad(-120.f)) &&
+          l_.l_r > 0.3f);
+}
+
+void WheelLeggedChassis::StartupFSM() {
+  if (startup_state_ == StartupState::ROTATE) {
+    if (!IfRotateNeeded() && fabs(x_.theta_ll_dot) < 0.1f &&
+        fabs(x_.theta_lr_dot) < 0.1f) {
+      startup_state_ = StartupState::ADJUST_LEG_ANGLE;
+    }
+
+    if (absolute_pose_.pitch > turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // BACK and LEFT
+        if (IfRotateNeededWhenPitchBackLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG;
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_TURN_BODY;
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // BACK and RIGHT
+        if (IfRotateNeededWhenPitchBackRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_TURN_BODY;
+        }
+      } else {
+        // BACK
+        if (IfRotateNeededWhenPitchBack()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG;
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_TURN_BODY;
+        }
+      }
+    } else if (absolute_pose_.pitch < -turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // FRONT and LEFT
+        if (IfRotateNeededWhenPitchFrontLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG;
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY;
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // FRONT and RIGHT
+        if (IfRotateNeededWhenPitchFrontRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_TURN_BODY;
+        }
+      } else {
+        // FRONT
+        if (IfRotateNeededWhenPitchFront()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_ROTATE_LEG;
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_TURN_BODY;
+        }
+      }
+    }
+
+  } else if (startup_state_ == StartupState::ADJUST_LEG_ANGLE) {
+    if (IfInRange(x_.theta_ll, 0.f, 0.8f) &&
+        IfInRange(x_.theta_lr, 0.f, 0.8f) && l_.l_l < 0.22f && l_.l_r < 0.22f) {
+      chassis_start_tick_ = HAL_GetTick();
+      startup_state_ = StartupState::STARTUP_FINISHED;
+    } else if (IfRotateNeeded()) {
+      startup_state_ = StartupState::ROTATE;
+    }
+
+    if (absolute_pose_.pitch > turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // BACK and LEFT
+        if (IfRotateNeededWhenPitchBackLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG;
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_TURN_BODY;
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // BACK and RIGHT
+        if (IfRotateNeededWhenPitchBackRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_TURN_BODY;
+        }
+      } else {
+        // BACK
+        if (IfRotateNeededWhenPitchBack()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG;
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_TURN_BODY;
+        }
+      }
+    } else if (absolute_pose_.pitch < -turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // FRONT and LEFT
+        if (IfRotateNeededWhenPitchFrontLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG;
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY;
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // FRONT and RIGHT
+        if (IfRotateNeededWhenPitchFrontRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_TURN_BODY;
+        }
+      } else {
+        // FRONT
+        if (IfRotateNeededWhenPitchFront()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_ROTATE_LEG;
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_TURN_BODY;
+        }
+      }
+    }
+
+  } else if (startup_state_ == StartupState::STARTUP_FINISHED) {
+    // If the leg is too far away from balance state, go back to startup mode
+    if ((fabs(x_.theta_ll) > kThetaLSafetyThreshold ||
+         fabs(x_.theta_lr) > kThetaLSafetyThreshold) &&
+        (HAL_GetTick() - chassis_start_tick_) > 500) {
+      if (IfRotateNeeded()) {
+        startup_state_ = StartupState::ROTATE;
+      } else {
+        startup_state_ = StartupState::ADJUST_LEG_ANGLE;
+      }
+    }
+
+    if (absolute_pose_.pitch > turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // BACK and LEFT
+        if (IfRotateNeededWhenPitchBackLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG;
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_TURN_BODY;
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // BACK and RIGHT
+        if (IfRotateNeededWhenPitchBackRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_TURN_BODY;
+        }
+      } else {
+        // BACK
+        if (IfRotateNeededWhenPitchBack()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG;
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_TURN_BODY;
+        }
+      }
+    } else if (absolute_pose_.pitch < -turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // FRONT and LEFT
+        if (IfRotateNeededWhenPitchFrontLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG;
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY;
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // FRONT and RIGHT
+        if (IfRotateNeededWhenPitchFrontRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_TURN_BODY;
+        }
+      } else {
+        // FRONT
+        if (IfRotateNeededWhenPitchFront()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_ROTATE_LEG;
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_TURN_BODY;
+        }
+      }
+    }
+
+  } else if (startup_state_ == StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG) {
+    if (absolute_pose_.pitch > turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // BACK and LEFT
+        if (IfRotateNeededWhenPitchBackLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // BACK and RIGHT
+        if (IfRotateNeededWhenPitchBackRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else {
+        // BACK: current state
+        if (work_mode_ == WorkMode::WORKING) {
+          ++rotate_tick_;
+        }
+        if (rotate_tick_ >= rotate_tick_limit_ ||
+            (!IfRotateNeededWhenPitchBack() && fabs(x_.theta_ll_dot) < 0.1f &&
+             fabs(x_.theta_lr_dot) < 0.1f)) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_TURN_BODY;
+        }
+      }
+    } else if (absolute_pose_.pitch < -turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // FRONT and LEFT
+        if (IfRotateNeededWhenPitchFrontLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // FRONT and RIGHT
+        if (IfRotateNeededWhenPitchFrontRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else {
+        // FRONT
+        if (IfRotateNeededWhenPitchFront()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_TURN_BODY;
+          RotateLegReset();
+        }
+      }
+    } else {
+      startup_state_ = StartupState::PITCH_RECOVERED;
+      RotateLegReset();
+    }
+
+  } else if (startup_state_ == StartupState::PITCH_OVERTURNED_BACK_TURN_BODY) {
+    if (absolute_pose_.pitch > turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // BACK and LEFT
+        if (IfRotateNeededWhenPitchBackLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // BACK and RIGHT
+        if (IfRotateNeededWhenPitchBackRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else {
+        // BACK: current state
+        if (work_mode_ == WorkMode::WORKING) {
+          ++turnover_tick_;
+        }
+        if (IfRotateNeededWhenPitchBack() &&
+            rotate_tick_ < rotate_tick_limit_) {
+          TurnOverReset();
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG;
+        } else if (turnover_tick_ >= largest_torque_tick_ &&
+                   race_mode_ == RaceMode::ON) {
+          largest_torque_flag_ = true;  // dangerous
+          turnover_tick_ = largest_torque_tick_;
+        } else if (turnover_tick_ >= larger_torque_tick_) {
+          larger_torque_flag_ = true;
+        }
+      }
+    } else if (absolute_pose_.pitch < -turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // FRONT and LEFT
+        if (IfRotateNeededWhenPitchFrontLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // FRONT and RIGHT
+        if (IfRotateNeededWhenPitchFrontRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else {
+        // FRONT
+        if (IfRotateNeededWhenPitchFront()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_TURN_BODY;
+          TurnOverReset();
+        }
+      }
+    } else {
+      startup_state_ = StartupState::PITCH_RECOVERED;
+      TurnOverReset();
+    }
+  } else if (startup_state_ ==
+             StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG) {
+    if (absolute_pose_.pitch > turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // BACK and LEFT
+        if (IfRotateNeededWhenPitchBackLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // BACK and RIGHT: current state
+        if (work_mode_ == WorkMode::WORKING) {
+          ++rotate_tick_;
+        }
+        if (rotate_tick_ >= rotate_tick_limit_ ||
+            (!IfRotateNeededWhenPitchBackRightOnGround() &&
+             fabs(x_.theta_lr_dot) < 0.1f)) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_TURN_BODY;
+        }
+      } else {
+        // BACK
+        if (IfRotateNeededWhenPitchBack()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_TURN_BODY;
+          RotateLegReset();
+        }
+      }
+    } else if (absolute_pose_.pitch < -turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // FRONT and LEFT
+        if (IfRotateNeededWhenPitchFrontLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // FRONT and RIGHT
+        if (IfRotateNeededWhenPitchFrontRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else {
+        // FRONT
+        if (IfRotateNeededWhenPitchFront()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_TURN_BODY;
+          RotateLegReset();
+        }
+      }
+    } else {
+      startup_state_ = StartupState::PITCH_RECOVERED;
+      RotateLegReset();
+    }
+
+  } else if (startup_state_ ==
+             StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_TURN_BODY) {
+    if (absolute_pose_.pitch > turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // BACK and LEFT
+        if (IfRotateNeededWhenPitchBackLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else if (absolute_pose_.roll >
+                 recover_criticality_.roll_angle) {  // condition is different
+        // BACK and RIGHT: current state
+        if (work_mode_ == WorkMode::WORKING) {
+          ++turnover_tick_;
+        }
+        if (IfRotateNeededWhenPitchBackRightOnGround() &&
+            rotate_tick_ < rotate_tick_limit_) {
+          TurnOverReset();
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+        } else if (turnover_tick_ >= largest_torque_tick_ &&
+                   race_mode_ == RaceMode::ON) {
+          largest_torque_flag_ = true;  // dangerous
+          turnover_tick_ = largest_torque_tick_;
+        } else if (turnover_tick_ >= larger_torque_tick_) {
+          larger_torque_flag_ = true;
+        }
+      } else {
+        // BACK
+        if (IfRotateNeededWhenPitchBack()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_TURN_BODY;
+          TurnOverReset();
+        }
+      }
+    } else if (absolute_pose_.pitch < -turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // FRONT and LEFT
+        if (IfRotateNeededWhenPitchFrontLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // FRONT and RIGHT
+        if (IfRotateNeededWhenPitchFrontRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else {
+        // FRONT
+        if (IfRotateNeededWhenPitchFront()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_TURN_BODY;
+          TurnOverReset();
+        }
+      }
+    } else {
+      startup_state_ = StartupState::PITCH_RECOVERED;
+      TurnOverReset();
+    }
+  } else if (startup_state_ ==
+             StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG) {
+    if (absolute_pose_.pitch > turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // BACK and LEFT: current state
+        if (work_mode_ == WorkMode::WORKING) {
+          ++rotate_tick_;
+        }
+        if (rotate_tick_ >= rotate_tick_limit_ ||
+            (!IfRotateNeededWhenPitchBackLeftOnGround() &&
+             fabs(x_.theta_ll_dot) < 0.1f)) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_TURN_BODY;
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // BACK and RIGHT
+        if (IfRotateNeededWhenPitchBackRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else {
+        // BACK
+        if (IfRotateNeededWhenPitchBack()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_TURN_BODY;
+          RotateLegReset();
+        }
+      }
+    } else if (absolute_pose_.pitch < -turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // FRONT and LEFT
+        if (IfRotateNeededWhenPitchFrontLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // FRONT and RIGHT
+        if (IfRotateNeededWhenPitchFrontRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else {
+        // FRONT
+        if (IfRotateNeededWhenPitchFront()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_TURN_BODY;
+          RotateLegReset();
+        }
+      }
+    } else {
+      startup_state_ = StartupState::PITCH_RECOVERED;
+      RotateLegReset();
+    }
+
+  } else if (startup_state_ ==
+             StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_TURN_BODY) {
+    if (absolute_pose_.pitch > turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll <
+          -recover_criticality_.roll_angle) {  // condition is different
+        // BACK and LEFT: current state
+        if (work_mode_ == WorkMode::WORKING) {
+          ++turnover_tick_;
+        }
+        if (IfRotateNeededWhenPitchBackLeftOnGround() &&
+            rotate_tick_ < rotate_tick_limit_) {
+          TurnOverReset();
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG;
+        } else if (turnover_tick_ >= largest_torque_tick_ &&
+                   race_mode_ == RaceMode::ON) {
+          largest_torque_flag_ = true;  // dangerous
+          turnover_tick_ = largest_torque_tick_;
+        } else if (turnover_tick_ >= larger_torque_tick_) {
+          larger_torque_flag_ = true;
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // BACK and RIGHT:
+        if (IfRotateNeededWhenPitchBackRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else {
+        // BACK
+        if (IfRotateNeededWhenPitchBack()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_TURN_BODY;
+          TurnOverReset();
+        }
+      }
+    } else if (absolute_pose_.pitch < -turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // FRONT and LEFT
+        if (IfRotateNeededWhenPitchFrontLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // FRONT and RIGHT
+        if (IfRotateNeededWhenPitchFrontRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else {
+        // FRONT
+        if (IfRotateNeededWhenPitchFront()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_TURN_BODY;
+          TurnOverReset();
+        }
+      }
+    } else {
+      startup_state_ = StartupState::PITCH_RECOVERED;
+      TurnOverReset();
+    }
+  } else if (startup_state_ ==
+             StartupState::PITCH_OVERTURNED_FRONT_ROTATE_LEG) {
+    if (absolute_pose_.pitch > turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // BACK and LEFT
+        if (IfRotateNeededWhenPitchBackLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // BACK and RIGHT
+        if (IfRotateNeededWhenPitchBackRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else {
+        // BACK
+        if (IfRotateNeededWhenPitchBack()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_TURN_BODY;
+          RotateLegReset();
+        }
+      }
+    } else if (absolute_pose_.pitch < -turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // FRONT and LEFT
+        if (IfRotateNeededWhenPitchFrontLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // FRONT and RIGHT
+        if (IfRotateNeededWhenPitchFrontRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else {
+        // FRONT: current state
+        if (work_mode_ == WorkMode::WORKING) {
+          ++rotate_tick_;
+        }
+        if (rotate_tick_ >= rotate_tick_limit_ ||
+            (!IfRotateNeededWhenPitchFront() && fabs(x_.theta_ll_dot) < 0.1f &&
+             fabs(x_.theta_lr_dot) < 0.1f)) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_TURN_BODY;
+        }
+      }
+    } else {
+      startup_state_ = StartupState::PITCH_RECOVERED;
+      RotateLegReset();
+    }
+
+  } else if (startup_state_ == StartupState::PITCH_OVERTURNED_FRONT_TURN_BODY) {
+    if (absolute_pose_.pitch > turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // BACK and LEFT
+        if (IfRotateNeededWhenPitchBackLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // BACK and RIGHT
+        if (IfRotateNeededWhenPitchBackRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else {
+        // BACK
+        if (IfRotateNeededWhenPitchBack()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_TURN_BODY;
+          TurnOverReset();
+        };
+      }
+    } else if (absolute_pose_.pitch < -turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // FRONT and LEFT
+        if (IfRotateNeededWhenPitchFrontLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // FRONT and RIGHT
+        if (IfRotateNeededWhenPitchFrontRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else {
+        // FRONT: current state
+        if (work_mode_ == WorkMode::WORKING) {
+          ++turnover_tick_;
+        }
+        if (IfRotateNeededWhenPitchFront() &&
+            rotate_tick_ < rotate_tick_limit_) {
+          TurnOverReset();
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_ROTATE_LEG;
+        } else if (turnover_tick_ >= largest_torque_tick_ &&
+                   race_mode_ == RaceMode::ON) {
+          largest_torque_flag_ = true;  // dangerous
+          turnover_tick_ = largest_torque_tick_;
+        } else if (turnover_tick_ >= larger_torque_tick_) {
+          larger_torque_flag_ = true;
+        }
+      }
+    } else {
+      startup_state_ = StartupState::PITCH_RECOVERED;
+      TurnOverReset();
+    }
+  } else if (startup_state_ ==
+             StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_ROTATE_LEG) {
+    if (absolute_pose_.pitch > turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // BACK and LEFT
+        if (IfRotateNeededWhenPitchBackLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // BACK and RIGHT
+        if (IfRotateNeededWhenPitchBackRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else {
+        // BACK
+        if (IfRotateNeededWhenPitchBack()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_TURN_BODY;
+          RotateLegReset();
+        }
+      }
+    } else if (absolute_pose_.pitch < -turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // FRONT and LEFT
+        if (IfRotateNeededWhenPitchFrontLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // FRONT and RIGHT: current state
+        if (work_mode_ == WorkMode::WORKING) {
+          ++rotate_tick_;
+        }
+        if (rotate_tick_ >= rotate_tick_limit_ ||
+            (!IfRotateNeededWhenPitchFrontRightOnGround() &&
+             fabs(x_.theta_lr_dot) < 0.1f)) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_TURN_BODY;
+        }
+      } else {
+        // FRONT
+        if (IfRotateNeededWhenPitchFront()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_TURN_BODY;
+          RotateLegReset();
+        }
+      }
+    }
+  } else if (startup_state_ ==
+             StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_TURN_BODY) {
+    if (absolute_pose_.pitch > turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // BACK and LEFT
+        if (IfRotateNeededWhenPitchBackLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // BACK and RIGHT
+        if (IfRotateNeededWhenPitchBackRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else {
+        // BACK
+        if (IfRotateNeededWhenPitchBack()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_TURN_BODY;
+          TurnOverReset();
+        }
+      }
+    } else if (absolute_pose_.pitch < -turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // FRONT and LEFT
+        if (IfRotateNeededWhenPitchFrontLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else if (absolute_pose_.roll >
+                 recover_criticality_.roll_angle) {  // condition is different
+        // FRONT and RIGHT: current state
+        if (work_mode_ == WorkMode::WORKING) {
+          ++turnover_tick_;
+        }
+        if (IfRotateNeededWhenPitchFrontRightOnGround() &&
+            rotate_tick_ < rotate_tick_limit_) {
+          TurnOverReset();
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+        } else if (turnover_tick_ >= largest_torque_tick_ &&
+                   race_mode_ == RaceMode::ON) {
+          largest_torque_flag_ = true;  // dangerous
+          turnover_tick_ = largest_torque_tick_;
+        } else if (turnover_tick_ >= larger_torque_tick_) {
+          larger_torque_flag_ = true;
+        }
+      } else {
+        // FRONT
+        if (IfRotateNeededWhenPitchFront()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_TURN_BODY;
+          TurnOverReset();
+        }
+      }
+    } else {
+      startup_state_ = StartupState::PITCH_RECOVERED;
+      TurnOverReset();
+    }
+
+  } else if (startup_state_ ==
+             StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG) {
+    if (absolute_pose_.pitch > turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // BACK and LEFT
+        if (IfRotateNeededWhenPitchBackLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // BACK and RIGHT
+        if (IfRotateNeededWhenPitchBackRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else {
+        // BACK
+        if (IfRotateNeededWhenPitchBack()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_TURN_BODY;
+          RotateLegReset();
+        }
+      }
+    } else if (absolute_pose_.pitch < -turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // FRONT and LEFT: current state
+        if (work_mode_ == WorkMode::WORKING) {
+          ++rotate_tick_;
+        }
+        if (rotate_tick_ >= rotate_tick_limit_ ||
+            (!IfRotateNeededWhenPitchFrontLeftOnGround() &&
+             fabs(x_.theta_ll_dot) < 0.1f)) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY;
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // FRONT and RIGHT
+        if (IfRotateNeededWhenPitchFrontRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_TURN_BODY;
+          RotateLegReset();
+        }
+      } else {
+        // FRONT
+        if (IfRotateNeededWhenPitchFront()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_ROTATE_LEG;
+          RotateLegReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_TURN_BODY;
+          RotateLegReset();
+        }
+      }
+    } else {
+      startup_state_ = StartupState::PITCH_RECOVERED;
+      RotateLegReset();
+    }
+
+  } else if (startup_state_ ==
+             StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY) {
+    if (absolute_pose_.pitch > turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
+        // BACK and LEFT
+        if (IfRotateNeededWhenPitchBackLeftOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // BACK and RIGHT
+        if (IfRotateNeededWhenPitchBackRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else {
+        // BACK
+        if (IfRotateNeededWhenPitchBack()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_BACK_TURN_BODY;
+          TurnOverReset();
+        }
+      }
+    } else if (absolute_pose_.pitch < -turn_over_criticality_.pitch_angle) {
+      if (absolute_pose_.roll <
+          -recover_criticality_.roll_angle) {  // condition is different
+        // FRONT and LEFT: current state
+        if (work_mode_ == WorkMode::WORKING) {
+          ++turnover_tick_;
+        }
+        if (IfRotateNeededWhenPitchFrontLeftOnGround() &&
+            rotate_tick_ < rotate_tick_limit_) {
+          TurnOverReset();
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG;
+        } else if (turnover_tick_ >= largest_torque_tick_ &&
+                   race_mode_ == RaceMode::ON) {
+          largest_torque_flag_ = true;  // dangerous
+          turnover_tick_ = largest_torque_tick_;
+        } else if (turnover_tick_ >= larger_torque_tick_) {
+          larger_torque_flag_ = true;
+        }
+      } else if (absolute_pose_.roll > turn_over_criticality_.roll_angle) {
+        // FRONT and RIGHT
+        if (IfRotateNeededWhenPitchFrontRightOnGround()) {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ =
+              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_TURN_BODY;
+          TurnOverReset();
+        }
+      } else {
+        // FRONT
+        if (IfRotateNeededWhenPitchFront()) {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_ROTATE_LEG;
+          TurnOverReset();
+        } else {
+          startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_TURN_BODY;
+          TurnOverReset();
+        }
+      }
+    } else {
+      startup_state_ = StartupState::PITCH_RECOVERED;
+      TurnOverReset();
+    }
+  } else if (startup_state_ == StartupState::PITCH_RECOVERED) {
+    ++pitch_recovered_tick_;
+    if (fabs(x_.theta_b_dot) < 0.1 || pitch_recovered_tick_ > 1000) {
+      startup_state_ = StartupState::ROTATE;
+      pitch_recovered_tick_ = 0;
+    }
+  } else {
+    startup_state_ = StartupState::STARTUP_FINISHED;
+  }
+}
+
+bool WheelLeggedChassis::IsLegPossiblyInterfereWithGimbal() {
+  return x_.theta_ll > math::deg2rad(120) ||
+         x_.theta_ll < math::deg2rad(-100) ||
+         x_.theta_lr > math::deg2rad(120) ||
+         x_.theta_lr < math::deg2rad(-100);  // TODO: measure accurate para
+}
+
+bool WheelLeggedChassis::IsWideRangeStartupState() {  // exclude ROTATE
+  return startup_state_ != StartupState::ADJUST_LEG_ANGLE &&
+         startup_state_ != StartupState::STARTUP_FINISHED &&
+         startup_state_ != StartupState::ROTATE &&
+         startup_state_ != StartupState::PITCH_RECOVERED;
+}
+
+bool WheelLeggedChassis::IsLeftLegInterfereState() {
+  return startup_state_ ==
+             StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG ||
+         startup_state_ ==
+             StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_TURN_BODY ||
+         startup_state_ ==
+             StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG ||
+         startup_state_ ==
+             StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY;
+}
+
+bool WheelLeggedChassis::IsRightLegInterfereState() {
+  return startup_state_ ==
+             StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG ||
+         startup_state_ ==
+             StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_TURN_BODY ||
+         startup_state_ ==
+             StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_ROTATE_LEG ||
+         startup_state_ ==
+             StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_TURN_BODY;
+}
+
+bool WheelLeggedChassis::IfRotateNeededWhenPitchBack() {
+  return (theta_ll_abs_ > math::deg2rad(-1.f) ||
+          theta_ll_abs_ < math::deg2rad(rotate_leg_criticality_.pitch_back)) &&
+         (theta_lr_abs_ > math::deg2rad(-1.f) ||
+          theta_lr_abs_ < math::deg2rad(rotate_leg_criticality_.pitch_back));
+}
+
+bool WheelLeggedChassis::IfRotateNeededWhenPitchBackLeftOnGround() {
+  return (theta_ll_abs_ > math::deg2rad(-1.f) ||
+          theta_ll_abs_ <
+              math::deg2rad(rotate_leg_criticality_.pitch_back_left_on_ground));
+}
+
+bool WheelLeggedChassis::IfRotateNeededWhenPitchBackRightOnGround() {
+  return (
+      theta_lr_abs_ > math::deg2rad(-1.f) ||
+      theta_lr_abs_ <
+          math::deg2rad(rotate_leg_criticality_.pitch_back_right_on_ground));
+}
+
+bool WheelLeggedChassis::IfRotateNeededWhenPitchFront() {
+  return (theta_ll_abs_ < math::deg2rad(1.f) ||
+          theta_ll_abs_ > math::deg2rad(rotate_leg_criticality_.pitch_front)) &&
+         (theta_lr_abs_ < math::deg2rad(1.f) ||
+          theta_lr_abs_ > math::deg2rad(rotate_leg_criticality_.pitch_front));
+}
+
+bool WheelLeggedChassis::IfRotateNeededWhenPitchFrontLeftOnGround() {
+  return (
+      theta_ll_abs_ >
+          math::deg2rad(rotate_leg_criticality_.pitch_front_left_on_ground) ||
+      theta_ll_abs_ < math::deg2rad(1.f));
+}
+
+bool WheelLeggedChassis::IfRotateNeededWhenPitchFrontRightOnGround() {
+  return (
+      theta_lr_abs_ >
+          math::deg2rad(rotate_leg_criticality_.pitch_front_right_on_ground) ||
+      theta_lr_abs_ < math::deg2rad(1.f));
+}
+
+void WheelLeggedChassis::TurnOverReset() {
+  RotateLegReset();
+  turnover_tick_ = 0;
+  larger_torque_flag_ = false;
+  largest_torque_flag_ = false;
+}
+
+void WheelLeggedChassis::RotateLegReset() {
+  rotate_tick_ = 0;
+}
+
+float WheelLeggedChassis::SpringEquivalentForce(float l, float phi_2) {
+  float alpha = acosf((powf(p_.leg.A, 2) + powf(p_.leg.B, 2) - powf(l, 2)) /
+                      (2 * p_.leg.A * p_.leg.B));
+  float theta = alpha - atanf(p_.spring.c / p_.spring.d) +
+                atanf(p_.spring.b / p_.spring.a);
+  float e = sqrtf(powf(p_.spring.c, 2) + powf(p_.spring.d, 2));
+  float f = sqrtf(powf(p_.spring.a, 2) + powf(p_.spring.b, 2));
+  float g = sqrtf(powf(e, 2) + powf(f, 2) - 2 * e * f * cosf(theta));
+
+  float arm_spring = 2 * e * f * sinf(theta) / g;
+  float arm_leg = p_.leg.A * p_.leg.B * sinf(alpha) / l;
+
+  float s = g - p_.spring.z;
+
+  float force;
+  if (spring_type_ == SpringType::MPA9) {
+    force = 1.2831e5f * powf(s, 3) + 3.2435e3f * powf(s, 2) + 113.3988f * s +
+            241.8965f;
+  } else if (spring_type_ == SpringType::MPA12) {
+    force = -8741.f * powf(s, 3) + 2.41e4f * powf(s, 2) - 354.3f * s + 340.5f;
+  } else {
+    force = 0.f;
+  }
+
+  float beta = PI - (PI / 2 - phi_2) - atanf(p_.spring.d / p_.spring.c) -
+               acosf((powf(e, 2) + powf(g, 2) - powf(f, 2)) / (2 * e * g));
+
+  float calibration;
+  calibration = -652.12f * l + 97.813f + 340.3f * l - 90.48f;
+
+  return (force * arm_spring / arm_leg + calibration) * 1.5f;
+}
+
+float WheelLeggedChassis::motorPower(const Motor::Type_e& type, const float& i,
+                                     const float& omega) {
+  if (type == Motor::M3508) {
+    // current_heat + mechanical_work + frictional_work
+    return motor_power_.m3508.k_i2 * i * i +
+           motor_power_.m3508.k_i_omega * i * omega +
+           motor_power_.m3508.k_abs_omega * fabs(omega);
+  }
+  // other motor types (to be added)
+  return 0;
+}
+// hard to understand
+float WheelLeggedChassis::extraPower(const float& max, const float& cap_volt,
+                                     const float& referee_power_limit,
+                                     const float& referee_buffer) {
+  return math::limit((cap_volt * 1e-3f - 20) * 25.0f, 0, max) +
+         math::limit((cap_volt * 1e-3f - 12) * 6.0f, -12, 0) +
+         math::limit(math::deadBand(referee_buffer - 40.0f, -15, 5) * 5.0f,
+                     -referee_power_limit + 20, 10);
+}
+
+void WheelLeggedChassis::CalculateKinematicLimit() {
+  if (power_mode_ == PowerMode::NORMAL) {
+    power_limit_.extra_power_limit = kLimit_.extra_power_limit_normal;
+  } else if (power_mode_ == PowerMode::ECONOMY) {
+    power_limit_.extra_power_limit = kLimit_.extra_power_limit_economy;
+  } else {  // PowerMode::MINIMUM
+    power_limit_.extra_power_limit = kLimit_.extra_power_limit_minimum;
+  }
+
+  // calculate reference power limit
+  power_limit_.ref_power_limit =
+      power_limit_.referee_power_limit +
+      extraPower(power_limit_.extra_power_limit, power_limit_.cap_volt,
+                 power_limit_.referee_power_limit, power_limit_.referee_buffer);
+  power_limit_.ref_power_limit =
+      math::limitMin(power_limit_.ref_power_limit, 0);
+
+  // estimate chassis power
+  power_limit_.motor_power_fdb_l =
+      motorPower(wheel_l_->info_.type, wheel_l_->motor_data_.current,
+                 wheel_l_->realSpeed() * wheel_l_->ratio_);
+  power_limit_.motor_power_fdb_r =
+      motorPower(wheel_r_->info_.type, wheel_r_->motor_data_.current,
+                 wheel_r_->realSpeed() * wheel_r_->ratio_);
+  power_limit_.chassis_power_fdb =
+      power_limit_.motor_power_fdb_l + power_limit_.motor_power_fdb_r + 5;
+  power_limit_.chassis_power_fdb = power_limit_.chassis_power_fdb_filter.update(
+      power_limit_.chassis_power_fdb);
+
+  float velocity_max;
+  float acceleration_max;
+  float yaw_velocity_max;
+  velocity_max = power2velocity_limit_.k_power2velocity *
+                 sqrtf(power_limit_.ref_power_limit);
+  velocity_max = velocity_max_filter.update(velocity_max);
+  yaw_velocity_max =
+      power2velocity_limit_.k_power2yaw_velocity *
+      sqrtf(math::limitMin(
+          power_limit_.ref_power_limit - power_limit_.static_power, 0));
+  yaw_velocity_max = yaw_velocity_max_filter.update(yaw_velocity_max);
+
+  if (displacement_mode_ == Displacement::NO_CONTROL) {
+    if (power_mode_ == PowerMode::NORMAL) {
+      velocity_max = kLimit_.velocity_max_normal;
+      acceleration_max = kLimit_.acceleration_max_normal;
+    } else {  // PowerMode::ECONOMY || PowerMode::MINIMUM
+      velocity_max = kLimit_.velocity_max_economy;
+      acceleration_max = kLimit_.acceleration_max_economy;
+    }
+  } else {
+    velocity_max =
+        math::limitMax(velocity_max, kLimit_.velocity_max_displacement);
+    acceleration_max = kLimit_.acceleration_max_displacement;
+  }
+
+  yaw_velocity_max = math::limitMax(
+      yaw_velocity_max, 15.f * (1 - math::limitMax(fabs(x_.s_dot) / 2.f, 1.f)));
+
+  if (fly_mode_ == FlyMode::ON) {
+    velocity_max = math::limitMax(velocity_max, kLimit_.velocity_max_fly);
+  }
+
+  if (slope_mode_ == SlopeMode::ON) {
+    velocity_max = math::limitMax(velocity_max, kLimit_.velocity_max_slope);
+    acceleration_max =
+        math::limitMax(acceleration_max, kLimit_.acceleration_max_slope);
+  }
+
+  if (l_.height > 0.3f && chassis_mode_ == ChassisMode::NORMAL) {
+    velocity_max = math::limitMax(velocity_max, 1.f);
+  }
+
+  kinematic_limit_.velocity_max = velocity_max;
+  kinematic_limit_.yaw_velocity_max = yaw_velocity_max;
+  kinematic_limit_.acceleration_max = acceleration_max;
+}

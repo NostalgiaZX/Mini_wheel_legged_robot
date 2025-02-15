@@ -1,0 +1,618 @@
+#ifndef WHEEL_LEGGED_CHASSIS_H
+#define WHEEL_LEGGED_CHASSIS_H
+
+#include <queue>
+#include "app/_robot_switch.h"
+#include "app/imu_monitor.h"
+#include "base/cap_comm/cap_comm.h"
+#include "base/common/math.h"
+#include "base/common/pid.h"
+#include "base/motor/motor.h"
+#include "base/referee_comm/referee_comm.h"
+
+class WheelLeggedChassis {
+ public:
+  struct Parameter {
+    float g;
+
+    float R_w;
+    float R_l;
+    float l_c;
+
+    float m_b;
+    float m_l;
+    float m_w;
+
+    struct LegParameter {
+      float A;
+      float B;
+      float a;
+      float b;
+      float c;
+      float d;
+      float gamma;
+    } leg;
+
+    struct SpringParameter {
+      float a;
+      float b;
+      float c;
+      float d;
+      float z;
+    } spring;
+  };
+  enum class LegType { SIMILAR, SIMPLIFIED };
+  enum class HipType { DIRECT, SLIP_RING };
+  enum class SpringType { NO_SPRING, MPA9, MPA12 };
+  enum class Displacement { NO_CONTROL, CONTROL };
+  enum class SlopeMode { OFF, ON };
+  enum class FlyMode { OFF, ON };
+  enum class StartupState {
+    ROTATE,  // For hip with slip ring, put the leg behind the body first. Saves
+             // energy when starting up
+    ADJUST_LEG_ANGLE,  // Control joint motors to make the legs perpendicular to
+                       // the body
+    STARTUP_FINISHED,  // The robot is no longer lying on its knees and the
+                       // complete controller will take over control
+    PITCH_RECOVERED,
+    PITCH_OVERTURNED_BACK_ROTATE_LEG,
+    PITCH_OVERTURNED_BACK_TURN_BODY,
+    PITCH_OVERTURNED_FRONT_ROTATE_LEG,
+    PITCH_OVERTURNED_FRONT_TURN_BODY,
+    PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG,
+    PITCH_BACK_AND_RIGHT_ON_GROUND_TURN_BODY,
+    PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG,
+    PITCH_BACK_AND_LEFT_ON_GROUND_TURN_BODY,
+    PITCH_FRONT_AND_RIGHT_ON_GROUND_ROTATE_LEG,
+    PITCH_FRONT_AND_RIGHT_ON_GROUND_TURN_BODY,
+    PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG,
+    PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY
+  };
+  enum class RaceMode { OFF, ON } race_mode_ = RaceMode::OFF;
+  enum class TallMode { OFF, ON } tall_mode_ = TallMode::OFF;
+  struct JointMotorOffset {
+    float hip_l;
+    float hip_r;
+    float knee_l;
+    float knee_r;
+  };
+  struct MechanicalDesign {
+    Parameter parameter;
+    LegType leg_type;
+    HipType hip_type;
+    SpringType spring_type;
+    JointMotorOffset joint_motor_offset;
+  };
+
+  WheelLeggedChassis(MechanicalDesign mechanical_design, Motor* wheel_l,
+                     Motor* wheel_r, Motor* hip_l, Motor* hip_r, Motor* knee_l,
+                     Motor* knee_r, IMU* body_imu, CapComm* cap_comm,
+                     RefereeComm* referee_comm);
+
+  // Robot power on initialization / STOP mode handle
+  void Initialize();
+
+  void Handle();
+
+  void AddLegLength(float);  // Function setting the height of the body
+  enum class LegLengthPreset { DEFAULT, LOWEST, HIGHEST, TOP };
+  void SetLegLength(
+      LegLengthPreset);  // Function setting the height of the body
+  void SetTarget(float, float, float);  // Set chassis kinematics target
+
+  // Chassis Mode setting functions
+  void ForceNormal() { chassis_mode_ = ChassisMode::NORMAL; }
+  void StepStart() {
+    if (chassis_mode_ == ChassisMode::NORMAL) {
+      chassis_mode_ = ChassisMode::STEP_READY;
+    }
+  }
+  void JumpStart() {
+    if (chassis_mode_ == ChassisMode::NORMAL) {
+      chassis_mode_ = ChassisMode::JUMP_SQUAT;
+    }
+  }
+  void SetSlopeMode(SlopeMode mode) { slope_mode_ = mode; }
+
+  void SetDisplacementMode(Displacement mode) { displacement_mode_ = mode; }
+
+  void SetFlyMode(FlyMode mode) { fly_mode_ = mode; }
+  FlyMode GetFlyMode() { return fly_mode_; }
+
+  // StateVector of the simplified model
+  // Refer to the documents for positive directions
+  struct StateVector {
+    float s;             // Chassis displacement
+    float s_dot;         // Chassis velocity
+    float phi;           // YAW axis angle
+    float phi_dot;       // YAW axis angular velocity
+    float theta_ll;      // Left leg angle
+    float theta_ll_dot;  // Left leg angular velocity
+    float theta_lr;      // Right leg angle
+    float theta_lr_dot;  // Right leg angular velocity
+    float theta_b;       // Body angle
+    float theta_b_dot;   // Body angular velocity
+  };
+
+  struct StateDotVector {
+    float s_dot;          // Chassis velocity
+    float s_ddot;         // Chassis acceleration
+    float phi_dot;        // YAW axis angular velocity
+    float phi_ddot;       // YAW axis angular acceleration
+    float theta_ll_dot;   // Left leg angular velocity
+    float theta_ll_ddot;  // Left leg angular acceleration
+    float theta_lr_dot;   // Right leg angular velocity
+    float theta_lr_ddot;  // Right leg angular acceleration
+    float theta_b_dot;    // Body angular velocity
+    float theta_b_ddot;   // Body angular acceleration
+  };
+
+  struct ControlVector {
+    float T_hl;  // Virtual torque of left hip
+    float T_hr;  // Virtual torque of right hip
+    float T_wl;  // Torque of left wheel
+    float T_wr;  // Torque of right wheel
+  };
+
+  struct VirtualVector {
+    float F;    // Virtual support force
+    float T_h;  // Virtual torque of hip
+  };
+
+  struct LegState {
+    float psi;      // Roll axis angle (rad)
+    float psi_dot;  // Roll axis angular velocity (rad/s)
+    float l_l;      // Length of left leg
+    float l_r;      // Length of right leg
+    float height;   // Height of the body (from the longer leg)
+
+    float l_l_dot;
+    float l_r_dot;
+    float l_l_ddot;
+    float l_r_ddot;
+
+    float phi_1_l;
+    float phi_1_r;
+
+    // Angle between thigh and the connection between hip and wheel
+    float phi_2_l;
+    float phi_2_r;
+
+    float phi_2_l_dot;
+    float phi_2_r_dot;
+  };
+
+  struct MotorTorque {
+    float hip_left;
+    float hip_right;
+    float knee_left;
+    float knee_right;
+    float wheel_left;
+    float wheel_right;
+  };
+
+  struct ChassisKinematics {
+    float velocity;      // m/s
+    float yaw_velocity;  // rad/s
+    float delta_yaw;     // rad
+  };
+
+  struct PredictState {
+    float wheel_speed_l;
+    float wheel_speed_r;
+  };
+
+  enum class ChassisMode {
+    NORMAL,      // Normal mode, whole robot model control
+    STEP_READY,  // Extend legs, ready to jump
+    STEP_HOLD,  // Hold the legs at its shortest length for a while to make sure
+                // the robot is stable
+    JUMP_SQUAT,
+    JUMP_JUMP,
+    JUMP_HOLD,
+    JUMP_LAND
+  };
+
+  enum class WorkMode { STOP, WORKING };
+
+  struct PowerLimit {
+    // reference_power_limit = referee_limit + cap + buffer
+    float cap_volt;             // capacity voltage
+    float referee_power_limit;  // power limit read from referee
+    float referee_buffer;       // buffer read from referee
+    float extra_power_limit;    // capacity power
+    float ref_power_limit;      // total reference power
+
+    // power feedback (estimated)
+    float motor_power_fdb_l;  // left wheel motor feedback
+    float motor_power_fdb_r;  // right wheel motor feedback
+    float chassis_power_fdb;  // total feedback
+
+    const float static_power = 13;
+
+    LowPassFilter chassis_power_fdb_filter;  // filter of feedback power
+  };
+
+  struct ChassisKinematicLimits {  // limit directly apply on kinematic
+                                   // reference
+    float velocity_max;
+    float acceleration_max;
+    float yaw_velocity_max;
+  };
+
+  StateVector x() { return x_; }
+  StateVector x_d() { return x_d_; }
+  StateVector x_hat() { return x_hat_; }
+  StateDotVector x_dot() { return x_dot_; }
+  MotorTorque t() { return motor_torque_; }
+  LegState l() { return l_; }
+  LegState l_d() { return l_d_; }
+  ControlVector u() { return u_; }
+  float ground_factor() const { return ground_factor_; }
+  float ground_factor_l() const { return ground_factor_l_; }
+  float ground_factor_r() const { return ground_factor_r_; }
+  float slip_factor() const { return slip_factor_; }
+  float F_N_l() const { return F_N_l_; }
+  float F_N_r() const { return F_N_r_; }
+  IMU* imu() const { return body_imu_; }
+  float a_x_imu() const { return a_x_imu_; }
+  float a_x_wheel() const { return a_x_wheel_; }
+  uint16_t last_500ms_count() { return last_500ms_count_; }
+  float ref_power_limit() const { return power_limit_.ref_power_limit; }
+  float power_fdb() const { return power_limit_.chassis_power_fdb; }
+  float velocity_max() const { return kinematic_limit_.velocity_max; }
+  float yaw_velocity_max() const { return kinematic_limit_.yaw_velocity_max; }
+  float power_limit_velocity_max() const {
+    return velocity_max_filter.output();
+  }
+  float power_limit_yaw_velocity_max() const {
+    return yaw_velocity_max_filter.output();
+  }
+  float absolute_roll() { return absolute_pose_.roll; }
+  float absolute_pitch() { return absolute_pose_.pitch; }
+  float absolute_yaw() { return absolute_pose_.yaw; }
+  float absolute_theta_ll() { return theta_ll_abs_; }
+  float absolute_theta_lr() { return theta_lr_abs_; }
+
+  void SetChassisState(ChassisMode chassis_state) {
+    chassis_mode_ = chassis_state;
+  }
+  void Stop() { work_mode_ = WorkMode::STOP; }
+  void Working() { work_mode_ = WorkMode::WORKING; }
+  ChassisMode GetChassisState() { return chassis_mode_; }
+  StartupState GetStartupState() { return startup_state_; }
+  WorkMode GetWorkMode() { return work_mode_; }
+
+  bool IsWideRangeStartupState();
+  bool IsLeftLegInterfereState();
+  bool IsRightLegInterfereState();
+  bool IsLegPossiblyInterfereWithGimbal();
+
+  inline bool IfSlopeReady() {
+    return fabs(x_.phi_dot) < 5.f && fly_mode_ == FlyMode::OFF;
+  }
+
+  inline bool IfStepReady() {
+    return fabs(x_.phi_dot) < 5.f && fly_mode_ == FlyMode::OFF &&
+           slope_mode_ == SlopeMode::OFF;
+  }
+
+  inline bool IfTallReady() {
+    return fabs(x_.phi_dot) < 5.f && fly_mode_ == FlyMode::OFF &&
+           slope_mode_ == SlopeMode::OFF &&
+           chassis_mode_ == ChassisMode::NORMAL;
+  }
+
+  inline bool IfDispReady() {
+    return fabs(x_.phi_dot) < 5.f && fly_mode_ == FlyMode::OFF &&
+           slope_mode_ == SlopeMode::OFF &&
+           chassis_mode_ == ChassisMode::NORMAL;
+  }
+
+  bool CheckMotorConnect();  // Check if all motors are connected
+
+ private:
+  enum class SupportForceMode { STARTUP, NORMAL };
+
+  void MotorOffset();  // Absolute encoder offset
+  void Observer();     // Function converting from sensor feedback to state
+  void Reference();    // Calculate x_d vector
+  void Controller();   // Function calculating torques of all motors
+  void StartupController();  // Rotate the legs to lift the knee off the ground
+  void SimplifiedModel();    // Function calculating wheel motor torques and
+                             // virtual hip motor torques
+  void TorqueCompensation();
+  void SupportForce(
+      SupportForceMode support_force_mode);  // Function calculating the support
+                                             // forces of each leg
+  void VirtualModelControl();  // Function converting from virtual torques and
+                               // support forces to actual motor torques
+  void SetMotor();   // Set motor torques according to control model result
+  void Predictor();  // Calculate the predicted changing rate of state vector
+                     // according to the state space equation
+  void WheelTorqueController();  // Wheel torque closed loop control
+  void GroundSupportForce();     // Calculate the support force of the ground
+  bool IfRotateNeeded() const;
+  void StartupFSM();               // Startup finite state machine
+  void JumpFSM();                  // Jump finite state machine
+  void CalculateKinematicLimit();  // Function calculating chassis speed,
+                                   // yaw speed and acceleration limit according
+                                   // to reference power limit and estimated
+                                   // chassis power
+
+  // Virtual model control: leg Jacobian matrix
+  float SimilarPartialLHip(float);
+  float SimilarPartialLKnee(float);
+  float SimilarPartialThetaHip();
+  float SimilarPartialThetaKnee();
+  float SimplifiedPartialLHip(float);
+  float SimplifiedPartialLKnee(float);
+  float SimplifiedPartialThetaHip(float);
+  float SimplifiedPartialThetaKnee(float);
+
+  float Phi1ToLegLength(float);            // phi_1 to leg length calculator
+  float Phi1ToLegLengthDot(float, float);  // phi_1_dot to leg length dot
+                                           // calculator
+  float Phi2ToLegLength(float);            // phi_2 to leg length calculator
+  float Phi2ToLegLengthDot(float, float);  // phi_2_dot to leg length dot
+                                           // calculator
+  float LegLengthToPhi2(float);
+  float LegLengthToPhi2Dot(float, float);
+
+  static float ReferenceLegAngle(float);
+
+  static float BodyAcceleration(
+      float, float, float, float, float,
+      float);  // Calculate the x-axis acceleration of the body
+
+  float SpringEquivalentForce(
+      float, float);  // Calculate the equivalent force the spring compensated
+
+  // Power estimate
+  float motorPower(const Motor::Type_e& type, const float& i,
+                   const float& omega);
+  float extraPower(const float& max, const float& cap_volt,
+                   const float& referee_power_limit,
+                   const float& referee_buffer);
+
+  // multi-pose recover
+  bool IfRotateNeededWhenPitchBack();
+  bool IfRotateNeededWhenPitchFront();
+  bool IfRotateNeededWhenPitchBackLeftOnGround();
+  bool IfRotateNeededWhenPitchBackRightOnGround();
+  bool IfRotateNeededWhenPitchFrontLeftOnGround();
+  bool IfRotateNeededWhenPitchFrontRightOnGround();
+  void TurnOverReset();
+  void RotateLegReset();
+  float TurnRoll();
+  float TurnPitch();
+  float RotateLeftLeg(const float& rotate_speed);
+  float RotateRightLeg(const float& rotate_speed);
+
+  const LegType leg_type_;
+  const HipType hip_type_;
+  const SpringType spring_type_;
+
+  WorkMode work_mode_;
+
+  ChassisMode chassis_mode_;
+
+  Displacement displacement_mode_;
+
+  FlyMode fly_mode_;
+
+  ChassisKinematics feedback_, reference_;
+
+  PredictState predictor_;
+
+  PowerLimit power_limit_;
+
+  ChassisKinematicLimits kinematic_limit_;
+
+  StateVector x_;  // Feedback state vector
+  float theta_ll_abs_,
+      theta_lr_abs_;  // use absolute body angle to calculate, for recovery
+  float s_ddot_;
+  float theta_ll_ddot_, theta_lr_ddot_;
+  float a_x_imu_ = 0.f;  // Acceleration of the body read from IMU
+  float a_x_wheel_;      // Acceleration of the body calculated from wheel
+                         // motor feedback
+  float a_z_ = 0.f;
+  StateVector x_d_;       // Reference state vector
+  StateVector x_hat_;     // Predicted state vector
+  StateDotVector x_dot_;  // Predicted first derivative of state vector
+  ControlVector u_;       // Control Vector
+  VirtualVector v_l_;     // Feedback virtual support force and torque of hip
+  VirtualVector v_r_;     // Feedback virtual support force and torque of hip
+  LegState l_;            // Feedback leg state
+  LegState l_d_;          // Reference leg state
+  float target_height_;   // User target leg length
+  float ground_factor_;   // Ground factor
+  float ground_factor_l_;
+  float ground_factor_r_;
+  float slip_factor_;  // Slip factor
+
+  const Parameter p_;  // Robot parameters
+
+  // Physical limit of the robot
+  const struct Limit {
+    float leg_length_min = 0.13f;
+    float leg_length_max = 0.38f;
+
+    float velocity_max_normal = 2.5f;
+    float velocity_max_economy = 1.0f;
+    float velocity_max_displacement = 1.0f;
+    float velocity_max_fly = 2.2f;
+    float velocity_max_slope = 2.f;
+
+    float acceleration_max_normal = 1.3f;
+    float acceleration_max_economy = 0.8f;
+    float acceleration_max_displacement = 0.8f;
+    float acceleration_max_slope = 1.5f;
+
+    float motor_max_speed = 50;  // rad/s
+
+    float extra_power_limit_minimum = 0.f;
+    float extra_power_limit_economy =
+        100.f;  // todo: Determine a reasonable value
+    float extra_power_limit_normal = 150.f;
+
+  } kLimit_;
+  LowPassFilter velocity_max_filter, yaw_velocity_max_filter;
+
+  MotorTorque motor_torque_;
+
+  // Virtual support forces
+  float F_v_l_, F_v_r_;
+
+  // Support force of the ground
+  float F_N_l_, F_N_r_;
+
+  Motor *wheel_l_, *wheel_r_;
+  Motor *hip_l_, *hip_r_, *knee_l_, *knee_r_;
+
+  CapComm* cap_comm_;
+  RefereeComm* referee_comm_;
+
+  // The results of these PIDs contribute to the support force
+  PID leg_length_controller_ = PID(1.2e3, 0, 8e4, 0, 100, 0.05);
+  PID leg_length_controller_l_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
+  PID leg_length_controller_r_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
+  PID roll_position_controller_ = PID(40, 0, 50, 0, 10, 0.1);
+  PID roll_velocity_controller_ = PID(40, 0, 0, 0, 150);
+
+  // parameters of motor power estimation
+  struct MotorPower {
+    struct M3508 {
+      const float k_i2 = 2e-7f;
+      const float k_i_omega = 4e-7f;
+      const float k_abs_omega = 1.6e-4f;
+    } m3508;
+  } motor_power_;
+
+  // coefficients of speed limit calculation
+  struct Power2VelocityLimit {
+    float k_power2velocity = 0.25f;
+    float k_power2yaw_velocity = 1.8f;
+  } power2velocity_limit_;
+
+ private:
+  IMU* body_imu_;
+
+  // ******************** Initialization ********************
+  // BATTERY SIDE ON THE GROUND
+  // Hip motor rotation angle when the robot is laid down
+  // For motor initialization
+  // Unit: Degree
+  const float kLaidDownHipPosition = -73.f + 5.4f;
+
+  // The angle between thigh and the connection between hip and wheel when
+  // the leg is released
+  const float kLaidDownKneePosition = 126.f + 5.4f;
+  // ******************** Initialization ********************
+
+  // ******************** Startup ********************
+  StartupState startup_state_;
+
+  const float kStartupHipAngle =
+      -(-kLaidDownHipPosition + kLaidDownKneePosition) / 2.0f;
+  const float kStartupKneeAngle =
+      (-kLaidDownHipPosition + kLaidDownKneePosition) / 2.0f;
+
+  const float kStartupThreshold = 5.0f;
+  // ******************** Startup ********************
+
+  // The leg will fully recover when the angle of the body is above this value
+  const float kStartRecoveryAngle = math::deg2rad(7.f);
+  const float kFullRecoveryAngle = math::deg2rad(12.f);
+#if ROBOT_NATIONAL_SILVER
+  const float kRollAngleOffset = math::deg2rad(0.f);
+#elif ROBOT_NATIONAL_BLACK
+  const float kRollAngleOffset = -0.027f;
+#endif
+  PID wheel_slip_controller_ = PID(0.12f, 0.f, 0.f, 0.f, 5.f, 0.1f);
+
+  // Joint motor encoder zero position offset
+  // Unit: Degree
+  // (Theoretical motor position when the leg is extended in front of the body)
+  // - (Actual measured motor_data.angle when the leg is extended in front of
+  // the body)
+  const JointMotorOffset joint_motor_offset_;
+
+  uint16_t step_hold_count_ = 0;
+  const uint16_t kStepHoldTime = 500;
+  uint16_t jump_hold_count_ = 0;
+  const uint16_t kJumpHoldTime = 200;
+  uint16_t jump_land_count_ = 0;
+  const uint16_t kJumpLandTime = 200;
+
+  AverageDerivative l_l_ddot_calculator_ = AverageDerivative(100);
+  AverageDerivative l_r_ddot_calculator_ = AverageDerivative(100);
+
+  // now power mode determine max extra power(capacity) we use
+  enum class PowerMode { NORMAL, ECONOMY, MINIMUM } power_mode_;
+
+  PID leg_angle_difference_limit_ = PID(150.f, 0.f, 10.f, 0.f, 50.f, 0.1f);
+
+  // Check if the main loop is running at 1000Hz
+  uint16_t loop_count_ = 0;
+  uint32_t loop_count_start_tick_;
+  uint16_t last_500ms_count_ = 0;
+
+  SlopeMode slope_mode_;
+
+  uint32_t chassis_start_tick_ = 0;
+
+  const float kThetaLSafetyThreshold = math::deg2rad(60.f);
+
+  // multi-pose recovery
+  struct MechanicalRecoverPara {
+    // distance between robot mass center and rotate axis
+    const float gravity_arm_roll_ = 0.2146;  // m
+    // included angle of hip axis and the line of gimbal and armor on ground
+    const float axis_included_angle_ = math::deg2rad(40.61);
+    // distance between robot mass center and bumper
+    const float gravity_arm_pitch_ = 0.26971;  // m
+    // angle of bottom plane and gravity arm
+    const float bottom_arm_angle_ = math::deg2rad(21 + 10);
+  } mech_recover_para_;
+  struct TurnOverCriticality {
+    const float pitch_angle = 62;
+    const float roll_angle = 42;
+  } turn_over_criticality_;  // absolute angle(deg)
+  struct RecoverCriticality {
+    const float roll_angle = 30;
+  } recover_criticality_;  // absolute angle(deg)
+  struct RotateLegCriticality {
+    const float pitch_back = -120;
+    const float pitch_front = 160;
+    const float pitch_back_left_on_ground = -120;
+    const float pitch_back_right_on_ground = -90;
+    const float pitch_front_left_on_ground = 120;
+    const float pitch_front_right_on_ground = 130;
+  } rotate_leg_criticality_;  // absolute leg angle(deg)
+
+  struct BodyEulerAngle {  // (deg)
+    float roll;
+    float pitch;
+    float yaw;
+  } absolute_pose_;  // define it for convenience, pitch range of absolute pose
+                     // is (-180,180) rather than (-90,90)
+  uint32_t rotate_tick_ =
+      0;  // change to TURNBODY state if rotate_tick_ reaches
+          // rotate_tick_limit_, to avoid landscape problem
+  uint32_t turnover_tick_ =
+      0;  // increase turnover torque if turnover_tick_ reaches
+          // larger_torque_tick_, and maximum output if it reaches
+          // largest_torque_tick_ in RaceMode
+  uint32_t pitch_recovered_tick_ = 0;
+  bool larger_torque_flag_ = false;
+  bool largest_torque_flag_ = false;
+  const uint32_t rotate_tick_limit_ = 3000;
+  const uint32_t larger_torque_tick_ = 5000;
+  const uint32_t largest_torque_tick_ = 9000;
+
+  float friction_control_k_;
+};
+
+#endif  // WHEEL_LEGGED_CHASSIS_H
