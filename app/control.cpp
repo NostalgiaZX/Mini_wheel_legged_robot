@@ -30,6 +30,7 @@
 #include "base/remote/remote.h"
 #include "base/remote/wfly.h"
 #include "base/servo/servo.h"
+#include "base/imu/imu_comm.h"
 
 void iwdgHandler(bool iwdg_refresh_flag);
 void robotPowerStateFSM(bool stop_flag);
@@ -44,11 +45,11 @@ extern WFLY rc;
 #elif defined(DR16)
 extern RC rc;
 #endif
-extern IMU board_imu;
 extern CVComm cv_comm;
 extern CapComm ultra_cap;
 extern RefereeComm referee;
 extern BoardComm board_comm;
+extern ImuComm imu_comm;
 
 #if ROBOT_NATIONAL_SILVER
 const WheelLeggedChassis::Parameter chassis_param = {
@@ -115,7 +116,7 @@ const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
 #endif
 
 WheelLeggedChassis chassis(kMechanicalDesign, &wheel_l, &wheel_r, &hip_l,
-                           &hip_r, &knee_l, &knee_r, &board_imu, &ultra_cap,
+                           &hip_r, &knee_l, &knee_r, &ext_imu, &ultra_cap,
                            &referee);
 Gimbal gimbal(&GMY, &GMP, &gimbal_imu);
 Shoot shoot(&FRICL, &FRICR, &STIR);
