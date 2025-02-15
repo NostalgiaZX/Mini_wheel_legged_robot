@@ -49,17 +49,18 @@ Motor STIR(Motor::LK_MG4005, -1, Motor::POSITION_SPEED,  // type, ratio, method
            PID(550, 1, 1000, 1000, 20000, 0.1),          // ppid
            PID(0.07, 0, 0, 0, 1000));                    // spid
 
-
 // Gimbal motor
-Motor GMY(Motor::GM6020, -1, Motor::POSITION_SPEED,  // type, ratio, method
-          PID(30, 0.3, 110, 20, 480, 0.1),           // ppid
-          PID(230, 0, 0, 500, 30000),                // spid
-          true);                                     // use kf
+Motor GMY(Motor::GM6020_CURRENT, -1,
+          Motor::POSITION_SPEED,            // type, ratio, method
+          PID(30, 0.3, 110, 20, 480, 0.1),  // ppid
+          PID(230, 0, 0, 500, 30000),       // spid
+          true);                            // use kf
 
-Motor GMP(Motor::GM6020, 1, Motor::POSITION_SPEED,  // type, ratio, method
-          PID(22, 1, 300, 5, 1800, 0.1),              // ppid
-          PID(120, 1, 0, 500, 30000),               // spid
-          true);                                    // use kf
+Motor GMP(Motor::GM6020_CURRENT, 1,
+          Motor::POSITION_SPEED,          // type, ratio, method
+          PID(22, 1, 300, 5, 1800, 0.1),  // ppid
+          PID(120, 1, 0, 500, 30000),     // spid
+          true);                          // use kf
 
 // DJI Motor id config, M3508/M2006: 1~8, GM6020: 5~11
 // DJI电机ID配置，M3508，M2006可配置范围为1~8，GM6020可配置范围为5~11

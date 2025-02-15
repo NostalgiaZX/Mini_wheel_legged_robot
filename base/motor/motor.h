@@ -23,7 +23,8 @@ class Motor {
     // DJI motor
     M3508,
     M2006,
-    GM6020,
+    GM6020_VOLTAGE,
+    GM6020_CURRENT,
     // other motor
     MIT,
     LK_MG4005

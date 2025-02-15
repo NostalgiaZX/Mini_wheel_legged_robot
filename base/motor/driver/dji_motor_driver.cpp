@@ -44,31 +44,64 @@ void DJIMotorDriver::canTxMsg(uint8_t can_channel,
   }
 
   // Pack transmit message.
-  can_tx_header_.IDE = CAN_ID_STD;
-  can_tx_header_.RTR = CAN_RTR_DATA;
-  can_tx_header_.DLC = 8;
-  if (id_range == djimotor::ID_1_4) {
-    can_tx_header_.StdId = 0x200;
-    motor_id_base_ = 0;
-  } else if (id_range == djimotor::ID_5_8) {
-    can_tx_header_.StdId = 0x1ff;
-    motor_id_base_ = 4;
-  } else if (id_range == djimotor::ID_9_11) {
-    can_tx_header_.StdId = 0x2ff;
-    motor_id_base_ = 8;
-  }
+  is_data1_used = false;
+  is_data2_used = false;
   for (int i = 0; i < 4; i++) {
-    if (can_motor[i + motor_id_base_] == nullptr) {
-      can_tx_data_[2 * i] = 0;
-      can_tx_data_[2 * i + 1] = 0;
+    Motor* motor = can_motor[i + motor_id_base_];
+    if (motor == nullptr) {
+      can_tx_data1_[2 * i] = 0;
+      can_tx_data1_[2 * i + 1] = 0;
+      can_tx_data2_[2 * i] = 0;
+      can_tx_data2_[2 * i + 1] = 0;
     } else {
-      can_tx_data_[2 * i] = (can_motor[i + motor_id_base_]->intensity_ >> 8);
-      can_tx_data_[2 * i + 1] = (can_motor[i + motor_id_base_]->intensity_);
+      if (motor->info_.type == Motor::GM6020_CURRENT) {
+        can_tx_data1_[2 * i] = 0;
+        can_tx_data1_[2 * i + 1] = 0;
+        can_tx_data2_[2 * i] = (motor->intensity_ >> 8);
+        can_tx_data2_[2 * i + 1] = (motor->intensity_);
+        is_data2_used = true;
+      } else {
+        can_tx_data1_[2 * i] = (motor->intensity_ >> 8);
+        can_tx_data1_[2 * i + 1] = (motor->intensity_);
+        can_tx_data2_[2 * i] = 0;
+        can_tx_data2_[2 * i + 1] = 0;
+        is_data1_used = true;
+      }
     }
   }
 
   // transmit
-  HAL_CAN_AddTxMessage(hcan_, &can_tx_header_, can_tx_data_, &can_tx_mail_box_);
+  can_tx_header_.IDE = CAN_ID_STD;
+  can_tx_header_.RTR = CAN_RTR_DATA;
+  can_tx_header_.DLC = 8;
+  if (is_data1_used) {
+    if (id_range == djimotor::ID_1_4) {
+      can_tx_header_.StdId = 0x200;
+      motor_id_base_ = 0;
+    } else if (id_range == djimotor::ID_5_8) {
+      can_tx_header_.StdId = 0x1ff;
+      motor_id_base_ = 4;
+    } else if (id_range == djimotor::ID_9_11) {
+      can_tx_header_.StdId = 0x2ff;
+      motor_id_base_ = 8;
+    }
+    HAL_CAN_AddTxMessage(hcan_, &can_tx_header_, can_tx_data1_,
+                         &can_tx_mail_box_);
+  }
+
+  if (is_data2_used) {
+    if (id_range == djimotor::ID_1_4) {
+      return;
+    } else if (id_range == djimotor::ID_5_8) {
+      can_tx_header_.StdId = 0x1fe;
+      motor_id_base_ = 4;
+    } else if (id_range == djimotor::ID_9_11) {
+      can_tx_header_.StdId = 0x2fe;
+      motor_id_base_ = 8;
+    }
+    HAL_CAN_AddTxMessage(hcan_, &can_tx_header_, can_tx_data2_,
+                         &can_tx_mail_box_);
+  }
 }
 
 // Transmit control value package. Called in canTask.
@@ -122,7 +155,8 @@ void DJIMotorDriver::canRxMsgCallback(CAN_HandleTypeDef* hcan,
   // Update motor feedback data (raw_data->motor_data)
   // 电机反馈数据更新 (raw_data->motor_data)
   if (m->info_.type == Motor::M3508 || m->info_.type == Motor::M2006 ||
-      m->info_.type == Motor::GM6020) {
+      m->info_.type == Motor::GM6020_VOLTAGE ||
+      m->info_.type == Motor::GM6020_CURRENT) {
     // Encoder angle(deg)
     // 编码器角度
     m->motor_data_.ecd_angle = math::ecd2deg(raw_data->ecd, 8192);

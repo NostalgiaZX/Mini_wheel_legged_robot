@@ -47,8 +47,10 @@ Motor::Motor(const Type_e& type, const float& ratio,
     info_.max_intensity = 16384;
   } else if (info_.type == Motor::M2006) {
     info_.max_intensity = 10000;
-  } else if (info_.type == Motor::GM6020) {
-    info_.max_intensity = 30000;
+  } else if (info_.type == Motor::GM6020_VOLTAGE) {
+    info_.max_intensity = 25000;
+  } else if (info_.type == Motor::GM6020_CURRENT) {
+    info_.max_intensity = 16384;
   } else if (info_.type == Motor::MIT) {
     info_.max_intensity = 40;
   } else if (info_.type == Motor::LK_MG4005) {

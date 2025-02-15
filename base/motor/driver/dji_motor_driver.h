@@ -80,7 +80,10 @@ class DJIMotorDriver {
   // transmit
   CAN_HandleTypeDef* hcan_;
   CAN_TxHeaderTypeDef can_tx_header_;
-  uint8_t can_tx_data_[8];
+  uint8_t can_tx_data1_[8]; // 0x200, 0x1FF, 0x2FF
+  uint8_t can_tx_data2_[8]; // 0x1FE, 0x2FE
+  bool is_data1_used;
+  bool is_data2_used;
   uint32_t can_tx_mail_box_;
   uint32_t motor_id_base_;
 
