@@ -127,8 +127,42 @@ IMU gimbal_imu(gimbalimu::param.dt, gimbalimu::param.kg, gimbalimu::param.km,
 
 // 外置IMU
 namespace extimu {
-// todo
+struct Param {
+  // 姿态解算算法参数
+  const float dt = 2e-3f;
+  const float kg = 0.3f;
+  const float km = 0;
+  const float ka = 0.3f;
+  const float g_thres = 0.2f;
+  // 向心加速度计算参数
+  const float centripetal_acceleration_thres =0.f;            // 当向心加速度大于此值时使用其矫偏
+  const float r = 0.f;  // distance between imu and spin axis  // m
+
+  // 传感器方向变换矩阵(对应不同安装方向，默认为I(3))
+  const float R_imu[3][3] = {{1.0f, 0.0f, 0.0f},
+                             {0.0f, 1.0f, 0.0f},
+                             {0.0f, 0.0f, 1.0f}};
+  const float R_mag[3][3] = {{0.0f, 0.0f, 0.0f},
+                             {0.0f, 0.0f, 0.0f},
+                             {0.0f, 0.0f, 0.0f}};
+
+  const float gyro_bias[3] = {0.e-3f, -0.e-3f, 0.e-3f};
+
+  const float accel_bias[3] = {0, 0, 0};
+  const float mag_bias[3] = {-0.0f, -0.0f, 0.0f};
+  // 加速度计比例
+  const float accel_sen = 1;
+} param;
 }  // namespace extimu
+
+// 外置imu对象(通过can通信获取yaw，pitch数据)
+IMU ext_imu(extimu::param.dt, extimu::param.kg, extimu::param.km,
+               extimu::param.ka, extimu::param.g_thres,
+               extimu::param.centripetal_acceleration_thres,
+               extimu::param.r, extimu::param.R_imu,
+               extimu::param.R_mag, extimu::param.gyro_bias,
+               extimu::param.accel_bias, extimu::param.mag_bias,
+               extimu::param.accel_sen);
 
 // 初始化板载IMU传感器
 void boardimu::initSensor(imu::RawData_t& raw_data) {
@@ -193,6 +227,5 @@ void imu::initAll(void) {
 
 // 全部IMU处理
 void imu::handleAll(void) {
-  board_imu.update();
-  boardimu::temp.handle(40, board_imu.raw_data_.temp[0]);
+  ext_imu.update();
 }

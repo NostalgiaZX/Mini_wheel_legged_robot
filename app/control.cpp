@@ -95,7 +95,7 @@ const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
 #endif
 
 WheelLeggedChassis chassis(kMechanicalDesign, &wheel_l, &wheel_r, &hip_l,
-                           &hip_r, &knee_l, &knee_r, &board_imu, &ultra_cap,
+                           &hip_r, &knee_l, &knee_r, &ext_imu, &ultra_cap,
                            &referee);
 Gimbal gimbal(&GMY, &GMP, &gimbal_imu);
 Shoot shoot(&FRICL, &FRICR, &STIR);
