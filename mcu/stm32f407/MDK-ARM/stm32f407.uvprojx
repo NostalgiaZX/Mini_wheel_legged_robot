@@ -895,6 +895,11 @@
               <FilePath>..\..\..\base\imu\imu.cpp</FilePath>
             </File>
             <File>
+              <FileName>imu_comm.cpp</FileName>
+              <FileType>8</FileType>
+              <FilePath>..\..\..\base\imu\imu_comm.cpp</FilePath>
+            </File>
+            <File>
               <FileName>mahony.cpp</FileName>
               <FileType>8</FileType>
               <FilePath>..\..\..\base\imu\mahony.cpp</FilePath>
