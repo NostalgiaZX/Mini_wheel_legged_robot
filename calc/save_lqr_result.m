@@ -17,8 +17,7 @@ fprintf(fid, "    %g,\r\n", p.m_l);
 fprintf(fid, "    %g,\r\n", p.m_w);
 fprintf(fid, "\r\n");
 fprintf(fid, "    {%g, %g, 0.f},\r\n", p.leg.A, p.leg.B);
-fprintf(fid,
-        "    {47.4859884598 / 1000, 5.47 / 1000, 41.5895910739 / 1000,\r\n");
+fprintf(fid, "    {47.4859884598 / 1000, 5.47 / 1000, 41.5895910739 / 1000,\r\n");
 fprintf(fid, "    (210. - 17.1844672395) / 1000, 148. / 1000}};\r\n");
 fprintf(fid, "}\r\n");
 fprintf(fid, "\r\n");
@@ -51,19 +50,21 @@ fprintf(fid, "#endif // PARAMETER_" + upper(robot_switch) + "_H\r\n");
 fclose(fid);
 
 function outputMatrix(fid, matrix, name)
-    fprintf(fid, "const float32_t %s_data[%d][%d] = {", name, size(matrix, 1),
-            size(matrix, 2));
-for
-  i = 1 : size(matrix, 1) fprintf(fid, "{");
-    for
-      j = 1 : size(matrix, 2) fprintf(fid, "%.3ef", matrix(i, j));
-    if (j ~ = size(matrix, 2))
-      fprintf(fid, ", ");
-    end end fprintf(fid, "}");
-    if i
-      ~ = size(matrix, 1) fprintf(fid, ",");
-    end end fprintf(fid, "};\r\n");
-    fprintf(fid, "const Matrix_f32<%d, %d> %s(%s_data);\r\n", size(matrix, 1),
-            size(matrix, 2), name, name);
-    fprintf(fid, "\r\n");
+    fprintf(fid, "const float32_t %s_data[%d][%d] = {", name, size(matrix, 1), size(matrix, 2));
+    for i = 1 : size(matrix, 1)
+        fprintf(fid, "{");
+        for j = 1 : size(matrix, 2)
+            fprintf(fid, "%.3ef", matrix(i, j));
+            if (j ~= size(matrix, 2))
+                fprintf(fid, ", ");
+            end
+        end
+        fprintf(fid, "}");
+        if i ~= size(matrix, 1)
+            fprintf(fid, ",");
+        end
     end
+    fprintf(fid, "};\r\n");
+    fprintf(fid, "const Matrix_f32<%d, %d> %s(%s_data);\r\n", size(matrix, 1), size(matrix, 2), name, name);
+    fprintf(fid, "\r\n");
+end

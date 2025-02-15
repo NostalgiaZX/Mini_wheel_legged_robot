@@ -2,8 +2,9 @@
 
 clear; clc; tic;
 robot_switch_options = [
-  "银翼杀手", "national_silver"; "暗黑骑士", "national_black";
-  "省赛英雄", "league_hero"
+  "银翼杀手", "national_silver"; 
+  "暗黑骑士", "national_black";
+  "省赛平衡英雄", "league_hero"
 ];
 is_debug_mode = false; % true - 展示拟合图像等详细信息
 is_reset_mode = false; % true - clear cache record and rebuild
@@ -42,13 +43,15 @@ LQR_param.national_silver.R = diag([1/(0.18)^2, 1/(0.18)^2, 1/(1.4)^2, 1/(1.4)^2
 % 国赛 相似连杆 暗黑骑士
 LQR_param.national_black = LQR_param.national_silver;
 
-% 2025省赛 相似连杆 平衡英雄 LQR_param.league_hero.Q = diag([
-  1 / (0.12) ^ 2, 1 / (0.15) ^ 2, ... 1 / (0.12) ^ 2, 1 / (0.20) ^ 2,
-  ... 1 / (0.030) ^ 2, 1 / (0.8) ^ 2, ... 1 / (0.030) ^ 2, 1 / (0.8) ^ 2,
-  ... 1 / (0.01) ^ 2, 1 / (0.25) ^ 2
+% 2025省赛 相似连杆 平衡英雄
+LQR_param.league_hero.Q = diag([
+  1 / (0.12) ^ 2, 1 / (0.15) ^ 2, ...
+  1 / (0.12) ^ 2, 1 / (0.20) ^ 2, ...
+  1 / (0.030) ^ 2, 1 / (0.8) ^ 2, ...
+  1 / (0.030) ^ 2, 1 / (0.8) ^ 2, ...
+  1 / (0.01) ^ 2, 1 / (0.25) ^ 2
 ]);
-LQR_param.league_hero.R =
-    diag([ 1 / (0.18) ^ 2, 1 / (0.18) ^ 2, 1 / (1.4) ^ 2, 1 / (1.4) ^ 2 ]);
+LQR_param.league_hero.R = diag([ 1 / (0.18) ^ 2, 1 / (0.18) ^ 2, 1 / (1.4) ^ 2, 1 / (1.4) ^ 2 ]);
 
 %% 计算各车LQR并保存
 for robot_idx = 1:length(robot_switch_options)

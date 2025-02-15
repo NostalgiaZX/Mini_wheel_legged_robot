@@ -1,11 +1,11 @@
-#ifndef RM_WHEEL_LEGGED_ROBOT_APP_ROBOT_SWITCH_H_
-#define RM_WHEEL_LEGGED_ROBOT_APP_ROBOT_SWITCH_H_
+#ifndef ROBOT_SWITCH_H
+#define ROBOT_SWITCH_H
 
 // --- [BEGIN] switch your robot manually [BEGIN] ---
 // options:
 //      ROBOT_NATIONAL_SILVER   银翼杀手
 //      ROBOT_NATIONAL_BLACK    暗黑骑士
-//      ROBOT_LEAGUE_HERO    省赛平衡英雄
+//      ROBOT_LEAGUE_HERO       省赛平衡英雄
 #define ROBOT_LEAGUE_HERO true
 // ----- [END] switch your robot manually [END] -----
 
@@ -28,4 +28,4 @@
 #define CHASSIS_PARAMETER_PATH "./chassis_parameter/league_hero.h"
 #endif
 
-#endif  // RM_WHEEL_LEGGED_ROBOT_APP_ROBOT_SWITCH_H_
+#endif  // ROBOT_SWITCH_H
