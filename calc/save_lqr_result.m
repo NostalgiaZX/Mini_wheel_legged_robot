@@ -1,31 +1,28 @@
 fid = fopen("../app/chassis_parameter/" + robot_switch + ".h", "w");
-fprintf(fid, "#ifndef RM_FRAME_APP_CHASSIS_PARAMETER_" + upper(robot_switch) + "_H_\r\n");
-fprintf(fid, "#define RM_FRAME_APP_CHASSIS_PARAMETER_" + upper(robot_switch) + "_H_\r\n");
+fprintf(fid, "#ifndef PARAMETER_" + upper(robot_switch) + "_H\r\n");
+fprintf(fid, "#define PARAMETER_" + upper(robot_switch) + "_H\r\n");
 fprintf(fid, "\r\n");
-fprintf(fid, "#include <Eigen/Dense>\r\n\r\n");
-fprintf(fid, "namespace ChassisFit {\r\n");
-fprintf(fid, "Eigen::Matrix<float, 4, 10> K00;\r\n");
-fprintf(fid, "Eigen::Matrix<float, 4, 10> K01;\r\n");
-fprintf(fid, "Eigen::Matrix<float, 4, 10> K10;\r\n");
-fprintf(fid, "Eigen::Matrix<float, 4, 10> K20;\r\n");
-fprintf(fid, "Eigen::Matrix<float, 4, 10> K11;\r\n");
-fprintf(fid, "Eigen::Matrix<float, 4, 10> K02;\r\n");
+fprintf(fid, '#include "app/wheel_legged_chassis.h"\r\n');
+fprintf(fid, '#include "base/common/matrix.h"\r\n');
 fprintf(fid, "\r\n");
-fprintf(fid, "Eigen::Matrix<float, 10, 10> A00;\r\n");
-fprintf(fid, "Eigen::Matrix<float, 10, 10> A01;\r\n");
-fprintf(fid, "Eigen::Matrix<float, 10, 10> A10;\r\n");
-fprintf(fid, "Eigen::Matrix<float, 10, 10> A20;\r\n");
-fprintf(fid, "Eigen::Matrix<float, 10, 10> A11;\r\n");
-fprintf(fid, "Eigen::Matrix<float, 10, 10> A02;\r\n");
+fprintf(fid, "namespace chassis_param {\r\n");
+fprintf(fid, "WheelLeggedChassis::Parameter parameter = {\r\n");
+fprintf(fid, "    9.8,\r\n");
 fprintf(fid, "\r\n");
-fprintf(fid, "Eigen::Matrix<float, 10, 4> B00;\r\n");
-fprintf(fid, "Eigen::Matrix<float, 10, 4> B01;\r\n");
-fprintf(fid, "Eigen::Matrix<float, 10, 4> B10;\r\n");
-fprintf(fid, "Eigen::Matrix<float, 10, 4> B20;\r\n");
-fprintf(fid, "Eigen::Matrix<float, 10, 4> B11;\r\n");
-fprintf(fid, "Eigen::Matrix<float, 10, 4> B02;\r\n");
-fprintf(fid, "}\r\n\r\n");
-fprintf(fid, "void MatrixInitialize() {\r\n");
+fprintf(fid, "    %g,\r\n", p.R_w);
+fprintf(fid, "    %g,\r\n", p.R_l);
+fprintf(fid, "    %g,\r\n", p.l_c);
+fprintf(fid, "    %g,\r\n", p.m_b);
+fprintf(fid, "    %g,\r\n", p.m_l);
+fprintf(fid, "    %g,\r\n", p.m_w);
+fprintf(fid, "\r\n");
+fprintf(fid, "    {%g, %g, 0.f},\r\n", p.leg.A, p.leg.B);
+fprintf(fid,
+        "    {47.4859884598 / 1000, 5.47 / 1000, 41.5895910739 / 1000,\r\n");
+fprintf(fid, "    (210. - 17.1844672395) / 1000, 148. / 1000}};\r\n");
+fprintf(fid, "}\r\n");
+fprintf(fid, "\r\n");
+fprintf(fid, "namespace chassis_fit {\r\n");
 
 outputMatrix(fid, c.K.K00, "K00");
 outputMatrix(fid, c.K.K01, "K01");
@@ -48,9 +45,9 @@ outputMatrix(fid, c.B.B10, "B10");
 outputMatrix(fid, c.B.B11, "B11");
 outputMatrix(fid, c.B.B20, "B20");
 
-fprintf(fid, "}\r\n\r\n");
-
-fprintf(fid, "#endif  // RM_FRAME_APP_CHASSIS_PARAMETER_" + upper(robot_switch) + "_H_\r\n");
+fprintf(fid, "}  // namespace chassis_fit\r\n");
+fprintf(fid, "\r\n");
+fprintf(fid, "#endif // PARAMETER_" + upper(robot_switch) + "_H\r\n");
 fclose(fid);
 
 function outputMatrix(fid, matrix, name)
@@ -66,4 +63,7 @@ for
     if i
       ~ = size(matrix, 1) fprintf(fid, ",");
     end end fprintf(fid, "};\r\n");
+    fprintf(fid, "const Matrix_f32<%d, %d> %s(%s_data);\r\n", size(matrix, 1),
+            size(matrix, 2), name, name);
+    fprintf(fid, "\r\n");
     end
