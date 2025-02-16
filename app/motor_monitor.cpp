@@ -45,9 +45,15 @@ Motor FRICR(Motor::M3508, -1, Motor::SPEED,  // type, ratio, method
             PID(), PID(fricr_spid));         // ppid, spid
 
 // Stir motor
+#if ROBOT_LEAGUE_HERO
+Motor STIR(Motor::LK_MG4005, -10, Motor::POSITION_SPEED,  // type, ratio, method
+           PID(1025, 0, 8000, 0, 14000, 0.1),             // ppid
+           PID(0.08, 0, 0, 0, 1250));                     // spid
+#else
 Motor STIR(Motor::LK_MG4005, -1, Motor::POSITION_SPEED,  // type, ratio, method
            PID(550, 1, 1000, 1000, 20000, 0.1),          // ppid
            PID(0.07, 0, 0, 0, 1000));                    // spid
+#endif
 
 // Gimbal motor
 Motor GMY(Motor::GM6020_CURRENT, -1,
