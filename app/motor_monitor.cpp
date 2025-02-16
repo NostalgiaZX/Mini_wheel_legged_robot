@@ -66,14 +66,14 @@ Motor GMP(Motor::GM6020_CURRENT, 1,
 // DJI电机ID配置，M3508，M2006可配置范围为1~8，GM6020可配置范围为5~11
 #if ROBOT_LEAGUE_HERO
 Motor* can1_dji_motor[11] = {
-    nullptr,  // id:1
-    nullptr,  // id:2
+    &FRICL,   // id:1
+    &FRICR,   // id:2
     nullptr,  // id:3
     nullptr,  // id:4
-    &FRICL,   // id:5
+    &GMY,     // id:5
     &GMP,     // id:6
-    &GMY,     // id:7
-    &FRICR,   // id:8
+    nullptr,  // id:7
+    nullptr,  // id:8
     nullptr,  // id:9
     nullptr,  // id:10
     nullptr   // id:11
