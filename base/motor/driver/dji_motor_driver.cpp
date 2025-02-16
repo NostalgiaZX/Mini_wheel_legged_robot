@@ -44,6 +44,14 @@ void DJIMotorDriver::canTxMsg(uint8_t can_channel,
   }
 
   // Pack transmit message.
+  if (id_range == djimotor::ID_1_4) {
+    motor_id_base_ = 0;
+  } else if (id_range == djimotor::ID_5_8) {
+    motor_id_base_ = 4;
+  } else if (id_range == djimotor::ID_9_11) {
+    motor_id_base_ = 8;
+  }
+
   is_data1_used = false;
   is_data2_used = false;
   for (int i = 0; i < 4; i++) {
@@ -77,13 +85,10 @@ void DJIMotorDriver::canTxMsg(uint8_t can_channel,
   if (is_data1_used) {
     if (id_range == djimotor::ID_1_4) {
       can_tx_header_.StdId = 0x200;
-      motor_id_base_ = 0;
     } else if (id_range == djimotor::ID_5_8) {
       can_tx_header_.StdId = 0x1ff;
-      motor_id_base_ = 4;
     } else if (id_range == djimotor::ID_9_11) {
       can_tx_header_.StdId = 0x2ff;
-      motor_id_base_ = 8;
     }
     HAL_CAN_AddTxMessage(hcan_, &can_tx_header_, can_tx_data1_,
                          &can_tx_mail_box_);
@@ -94,10 +99,8 @@ void DJIMotorDriver::canTxMsg(uint8_t can_channel,
       return;
     } else if (id_range == djimotor::ID_5_8) {
       can_tx_header_.StdId = 0x1fe;
-      motor_id_base_ = 4;
     } else if (id_range == djimotor::ID_9_11) {
       can_tx_header_.StdId = 0x2fe;
-      motor_id_base_ = 8;
     }
     HAL_CAN_AddTxMessage(hcan_, &can_tx_header_, can_tx_data2_,
                          &can_tx_mail_box_);
