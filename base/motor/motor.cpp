@@ -53,6 +53,8 @@ Motor::Motor(const Type_e& type, const float& ratio,
     info_.max_intensity = 16384;
   } else if (info_.type == Motor::MIT) {
     info_.max_intensity = 40;
+  } else if (info_.type == Motor::DM8009) {
+    info_.max_intensity = 10000;
   } else if (info_.type == Motor::LK_MG4005) {
     info_.max_intensity = 2000;
   }

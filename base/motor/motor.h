@@ -27,7 +27,8 @@ class Motor {
     GM6020_CURRENT,
     // other motor
     MIT,
-    LK_MG4005
+    LK_MG4005,
+    DM8009
   } Type_e;
 
   typedef enum ControlMethod {

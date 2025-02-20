@@ -21,6 +21,7 @@
 extern DJIMotorDriver dji_motor_driver;
 extern MITMotorDriver mit_motor_driver[];
 extern LKMotorDriver lk_motor_driver[];
+extern DMMotorDriver dm_motor_driver;
 
 // CAN filter初始化
 void canFilterInit(void) {
@@ -57,12 +58,15 @@ void canTxMonitor(void) {
 
   // note: 每个通道一次只能发送3个包
   if (HAL_GetTick() % 2 == 0) {
-    mit_motor_driver[0].canTxMsg();  // can2, id: 0x001
-    mit_motor_driver[1].canTxMsg();  // can2, id: 0x002
-    lk_motor_driver[0].canTxMsg();   // can1, id: 0x146
+    dm_motor_driver.canTxMsg(1, dmmotor::ID_1_4);
+#if ROBOT_NATIONAL_DEMO || ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK
+    lk_motor_driver[0].canTxMsg();  // can1, id: 0x146
+#endif
   } else {
-    mit_motor_driver[2].canTxMsg();  // can2, id: 0x003
-    mit_motor_driver[3].canTxMsg();  // can2, id: 0x004
+    dm_motor_driver.canTxMsg(2, dmmotor::ID_1_4);
+#if ROBOT_NATIONAL_DEMO
+    mit_motor_driver[4].canTxMsg();  // can2, id: 0x006
+#endif
   }
   osDelay(1);
 }
