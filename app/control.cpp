@@ -65,7 +65,7 @@ const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::LegType::SIMILAR,
     WheelLeggedChassis::HipType::SLIP_RING,
-    WheelLeggedChassis::SpringType::MPA9, chassis_joint_offset};
+    WheelLeggedChassis::SpringType::MPA15, chassis_joint_offset};
 #elif ROBOT_LEAGUE_HERO
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
     45.573f - (-26.7513371f), 45.573f - (118.688751f),

@@ -2363,6 +2363,9 @@ float WheelLeggedChassis::SpringEquivalentForce(float l, float phi_2) {
             241.8965f;
   } else if (spring_type_ == SpringType::MPA12) {
     force = -8741.f * powf(s, 3) + 2.41e4f * powf(s, 2) - 354.3f * s + 340.5f;
+  } else if (spring_type_ == SpringType::MPA15) {
+    return force = 2094.45f * powf(l, 3) - 3091.28f * powf(l, 2) +
+       1408.375f * l - 80.91f; // MPA15
   } else {
     force = 0.f;
   }
