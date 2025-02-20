@@ -35,6 +35,16 @@ Motor wheel_l(Motor::M3508, 13.3f, Motor::TORQUE, PID(), PID(), true,
 Motor wheel_r(Motor::M3508, -13.3f, Motor::TORQUE, PID(), PID(), true,
               Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueToC620Intensity);
 
+#if ROBOT_LEAGUE_HERO
+Motor hip_l(Motor::MIT, -1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
+            PID(0.2, 0.01, 0, 2, 5), true);
+Motor hip_r(Motor::MIT, 1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
+            PID(0.2, 0.01, 0, 2, 5), true);
+Motor knee_l(Motor::MIT, -1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
+             PID(0.2, 0.01, 0, 2, 5), true);
+Motor knee_r(Motor::MIT, 1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
+             PID(0.2, 0.01, 0, 2, 5), true);
+#else
 Motor hip_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
             PID(0.2, 0.01, 0, 2, 5), true, Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
 Motor hip_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
@@ -43,6 +53,7 @@ Motor knee_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
              PID(0.2, 0.01, 0, 2, 5), true, Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
 Motor knee_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
              PID(0.2, 0.01, 0, 2, 5), true, Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
+#endif
 
 // Friction wheel motors
 const PID fricl_spid(4, 0, 0, 0, 16384);
@@ -178,32 +189,32 @@ const float t_min = -12;
 const float t_max = 12;
 }  // namespace dm6006
 
-// // MIT协议电机
-// MITMotorDriver mit_motor_driver[] = {
-//     MITMotorDriver(&hip_l, &hcan2, 0x11, 0x01, dm8009::p_min, dm8009::p_max,
-//                    dm8009::v_min, dm8009::v_max, dm8009::kp_min, dm8009::kp_max,
-//                    dm8009::kv_min, dm8009::kv_max, dm8009::t_ff_min,
-//                    dm8009::t_ff_max, dm8009::t_min, dm8009::t_max),
-//     MITMotorDriver(&knee_l, &hcan2, 0x12, 0x02, dm8009::p_min, dm8009::p_max,
-//                    dm8009::v_min, dm8009::v_max, dm8009::kp_min, dm8009::kp_max,
-//                    dm8009::kv_min, dm8009::kv_max, dm8009::t_ff_min,
-//                    dm8009::t_ff_max, dm8009::t_min, dm8009::t_max),
-//     MITMotorDriver(&hip_r, &hcan2, 0x13, 0x03, dm8009::p_min, dm8009::p_max,
-//                    dm8009::v_min, dm8009::v_max, dm8009::kp_min, dm8009::kp_max,
-//                    dm8009::kv_min, dm8009::kv_max, dm8009::t_ff_min,
-//                    dm8009::t_ff_max, dm8009::t_min, dm8009::t_max),
-//     MITMotorDriver(&knee_r, &hcan2, 0x14, 0x04, dm8009::p_min, dm8009::p_max,
-//                    dm8009::v_min, dm8009::v_max, dm8009::kp_min, dm8009::kp_max,
-//                    dm8009::kv_min, dm8009::kv_max, dm8009::t_ff_min,
-//                    dm8009::t_ff_max, dm8009::t_min, dm8009::t_max),
+// MIT协议电机
+#if ROBOT_LEAGUE_HERO
+MITMotorDriver mit_motor_driver[] = {
+     MITMotorDriver(&hip_l, &hcan2, 0x11, 0x01, dm8009::p_min, dm8009::p_max,
+                    dm8009::v_min, dm8009::v_max, dm8009::kp_min, dm8009::kp_max,
+                    dm8009::kv_min, dm8009::kv_max, dm8009::t_ff_min,
+                    dm8009::t_ff_max, dm8009::t_min, dm8009::t_max),
+     MITMotorDriver(&knee_l, &hcan2, 0x12, 0x02, dm8009::p_min, dm8009::p_max,
+                    dm8009::v_min, dm8009::v_max, dm8009::kp_min, dm8009::kp_max,
+                    dm8009::kv_min, dm8009::kv_max, dm8009::t_ff_min,
+                    dm8009::t_ff_max, dm8009::t_min, dm8009::t_max),
+     MITMotorDriver(&hip_r, &hcan2, 0x13, 0x03, dm8009::p_min, dm8009::p_max,
+                    dm8009::v_min, dm8009::v_max, dm8009::kp_min, dm8009::kp_max,
+                    dm8009::kv_min, dm8009::kv_max, dm8009::t_ff_min,
+                    dm8009::t_ff_max, dm8009::t_min, dm8009::t_max),
+     MITMotorDriver(&knee_r, &hcan2, 0x14, 0x04, dm8009::p_min, dm8009::p_max,
+                    dm8009::v_min, dm8009::v_max, dm8009::kp_min, dm8009::kp_max,
+                    dm8009::kv_min, dm8009::kv_max, dm8009::t_ff_min,
+                    dm8009::t_ff_max, dm8009::t_min, dm8009::t_max),
 // #if ROBOT_NATIONAL_DEMO
 //     MITMotorDriver(&GMY, &hcan1, 0x16, 0x06, dm6006::p_min, dm6006::p_max,
 //                    dm6006::v_min, dm6006::v_max, dm6006::kp_min, dm6006::kp_max,
 //                    dm6006::kv_min, dm6006::kv_max, dm6006::t_ff_min,
 //                    dm6006::t_ff_max, dm6006::t_min, dm6006::t_max),
 // #endif
-//
-// };
+};
 
 Motor* can1_dm_motor[8] = {
   nullptr,  // id:1
@@ -214,7 +225,30 @@ Motor* can1_dm_motor[8] = {
   nullptr,  // id:6
   nullptr,  // id:7
   nullptr,   // id:8
+};
+Motor* can2_dm_motor[8] = {
+  nullptr,  // id:1
+  nullptr,  // id:2
+  nullptr,  // id:3
+  nullptr,  // id:4
+  nullptr,   // id:5
+  nullptr,  // id:6
+  nullptr,  // id:7
+  nullptr,   // id:8
+};
 
+#else
+MITMotorDriver mit_motor_driver[] = {};
+
+Motor* can1_dm_motor[8] = {
+  nullptr,  // id:1
+  nullptr,  // id:2
+  nullptr,  // id:3
+  nullptr,  // id:4
+  nullptr,   // id:5
+  nullptr,  // id:6
+  nullptr,  // id:7
+  nullptr,   // id:8
 };
 Motor* can2_dm_motor[8] = {
   &hip_l,   // id:1
@@ -226,6 +260,7 @@ Motor* can2_dm_motor[8] = {
   nullptr,   // id:7
   nullptr,   // id:8
 };
+#endif
 
 DMMotorDriver dm_motor_driver(can1_dm_motor, can2_dm_motor);
 
@@ -278,6 +313,9 @@ void allMotorsStopShutoff(void) {
           }
         }
   }
+  for (int i = 0; i < sizeof(mit_motor_driver) / sizeof(MITMotorDriver); i++) {
+    mit_motor_driver[i].motor_->mode_ = Motor::POWEROFF;
+  }
   for (int i = 0; i < sizeof(lk_motor_driver) / sizeof(LKMotorDriver); i++) {
     //    lk_motor_driver[i].motor_->mode_ = Motor::POWEROFF;
     if (lk_motor_driver[i].motor_->mode_ != Motor::INIT) {
@@ -314,6 +352,9 @@ void allMotorsOn(void) {
       can2_dm_motor[i]->mode_ = Motor::WORKING;
         }
   }
+  for (int i = 0; i < sizeof(mit_motor_driver) / sizeof(MITMotorDriver); i++) {
+    mit_motor_driver[i].motor_->mode_ = Motor::WORKING;
+  }
   for (int i = 0; i < sizeof(lk_motor_driver) / sizeof(LKMotorDriver); i++) {
     lk_motor_driver[i].motor_->mode_ = Motor::WORKING;
   }
@@ -339,6 +380,10 @@ void allMotorsInit(void) {
     if (can2_dm_motor[i] != nullptr) {
       can2_dm_motor[i]->reset();
     }
+  }
+  for (int i = 0; i < sizeof(mit_motor_driver) / sizeof(MITMotorDriver); i++) {
+    mit_motor_driver[i].motor_->reset();
+    mit_motor_driver[i].setCmd(mitmotor::MOTOR_MODE);
   }
   for (int i = 0; i < sizeof(lk_motor_driver) / sizeof(LKMotorDriver); i++) {
     lk_motor_driver[i].motor_->reset();
@@ -367,6 +412,10 @@ void allMotorsHandle(void) {
       can2_dm_motor[i]->handle();
     }
   }
+  for (int i = 0; i < sizeof(mit_motor_driver) / sizeof(MITMotorDriver); i++) {
+    // call motor::handle() through MITMotorDriver::handle()
+    mit_motor_driver[i].handle();
+  }
   for (int i = 0; i < sizeof(lk_motor_driver) / sizeof(LKMotorDriver); i++) {
     lk_motor_driver[i].handle();
   }
@@ -381,6 +430,11 @@ void motorsCanRxMsgHandle(CAN_HandleTypeDef* hcan,
   }
   if (dm_motor_driver.canRxMsgCheck(hcan, rx_header)) {
     dm_motor_driver.canRxMsgCallback(hcan, rx_header, rx_data);
+  }
+  for (int i = 0; i < sizeof(mit_motor_driver) / sizeof(MITMotorDriver); i++) {
+    if (mit_motor_driver[i].canRxMsgCheck(hcan, rx_header)) {
+      mit_motor_driver[i].canRxMsgCallback(hcan, rx_header, rx_data);
+    }
   }
   for (int i = 0; i < sizeof(lk_motor_driver) / sizeof(LKMotorDriver); i++) {
     if (lk_motor_driver[i].canRxMsgCheck(hcan, rx_header)) {
