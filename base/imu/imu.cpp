@@ -84,6 +84,12 @@ void IMU::init(EulerAngle_t euler_deg_init, bool is_calibrated,
 // Update IMU data, period should match dt_. 更新IMU数据，运行周期需与dt_匹配
 // Called after read data from sensor
 void IMU::update(void) {
+  // Read sensor data. 传感器读取
+  if (readSensor_ != nullptr) {
+    readSensor_(raw_data_);
+  }
+  // Sensor data transform(orientation&bias). 坐标变换(方向&偏移)
+  sensorDataTransform();
   // Mahony algorithm
   mahony_.setYawVelocity(chassis.x().phi_dot);
   mahony_.sloveCentripetalAcceleration();

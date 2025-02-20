@@ -73,7 +73,7 @@ void Gimbal::init(void) {
   // 这里最好要通过imu角度解算世界坐标yaw和当前yaw转轴的关系，但是双板只传wzWorld，而且加个负号也能用
   // pitch转过90度后机身yaw轴正方向与imu世界坐标下yaw轴正方向相反
   if (!need_full_init_) {
-    if (!(board_imu.roll() >= -90.f && board_imu.roll() <= 90.f)) {
+    if (!(body_imu.roll() >= -90.f && body_imu.roll() <= 90.f)) {
       gm_yaw_->resetFeedbackSpeed(-imu_->wzWorld());
     }
   }
@@ -198,7 +198,7 @@ void Gimbal::handle(void) {
 
   // 设置电机控制目标角度 & 角速度前馈 & 力矩前馈(补偿)
   gm_yaw_->setAngleSpeed(ref_.yaw, ref_.yaw_speed,
-                         -15.f * board_imu.wzSensor());
+                         -15.f * body_imu.wzSensor());
   gm_pitch_->setAngleSpeed(ref_.pitch, ref_.pitch_speed,
                            pitchCompensate(fdb_.pitch));
 }

@@ -13,10 +13,17 @@
 #define IMU_MONITOR_H
 
 #include <stdint.h>
+#include "app/_robot_switch.h"
 #include "base/common/pid.h"
 #include "base/imu/imu.h"
 #include "hardware_config.h"
 #include "tim.h"
+
+#if ROBOT_LEAGUE_HERO
+#define body_imu ext_imu
+#else
+#define body_imu board_imu
+#endif
 
 namespace imu {
 

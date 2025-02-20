@@ -54,15 +54,15 @@ void ImuComm::canRxMsgCallback(CAN_HandleTypeDef* hcan,
   // 加速度计数据
   if (id == 1) {
     memcpy(acc_raw_data, rx_data, 8);
-    ext_imu.accel_sensor_[0] = (int16_t)((acc_raw_data[1] << 8) | acc_raw_data[0]) * BMI088_ACCEL_3G_SEN;
-    ext_imu.accel_sensor_[1] = (int16_t)((acc_raw_data[3] << 8) | acc_raw_data[2]) * BMI088_ACCEL_3G_SEN;
-    ext_imu.accel_sensor_[2] = (int16_t)((acc_raw_data[5] << 8) | acc_raw_data[4]) * BMI088_ACCEL_3G_SEN;
+    ext_imu.raw_data_.accel[0] = (int16_t)((acc_raw_data[1] << 8) | acc_raw_data[0]) * BMI088_ACCEL_3G_SEN;
+    ext_imu.raw_data_.accel[1] = (int16_t)((acc_raw_data[3] << 8) | acc_raw_data[2]) * BMI088_ACCEL_3G_SEN;
+    ext_imu.raw_data_.accel[2] = (int16_t)((acc_raw_data[5] << 8) | acc_raw_data[4]) * BMI088_ACCEL_3G_SEN;
   }
   // 陀螺仪数据
   else if (id == 2) {
     memcpy(gyro_raw_data, rx_data, 8);
-    ext_imu.gyro_sensor_[0] = (int16_t)((gyro_raw_data[1] << 8) | gyro_raw_data[0]) * BMI088_GYRO_2000_SEN;
-    ext_imu.gyro_sensor_[1] = (int16_t)((gyro_raw_data[3] << 8) | gyro_raw_data[2]) * BMI088_GYRO_2000_SEN;
-    ext_imu.gyro_sensor_[2] = (int16_t)((gyro_raw_data[5] << 8) | gyro_raw_data[4]) * BMI088_GYRO_2000_SEN;
+    ext_imu.raw_data_.gyro[0] = (int16_t)((gyro_raw_data[1] << 8) | gyro_raw_data[0]) * BMI088_GYRO_2000_SEN;
+    ext_imu.raw_data_.gyro[1] = (int16_t)((gyro_raw_data[3] << 8) | gyro_raw_data[2]) * BMI088_GYRO_2000_SEN;
+    ext_imu.raw_data_.gyro[2] = (int16_t)((gyro_raw_data[5] << 8) | gyro_raw_data[4]) * BMI088_GYRO_2000_SEN;
   }
 }

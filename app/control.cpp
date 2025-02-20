@@ -77,7 +77,7 @@ const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
 #endif
 
 WheelLeggedChassis chassis(kMechanicalDesign, &wheel_l, &wheel_r, &hip_l,
-                           &hip_r, &knee_l, &knee_r, &ext_imu, &ultra_cap,
+                           &hip_r, &knee_l, &knee_r, &body_imu, &ultra_cap,
                            &referee);
 Gimbal gimbal(&GMY, &GMP, &gimbal_imu);
 Shoot shoot(&FRICL, &FRICR, &STIR);
@@ -334,7 +334,7 @@ void ChassisTargetCalculation(float x, float y, SpinningTop mode) {
   if (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::UP) {
     top_speed_use = max_top_speed_use * (float)rc.channel_.dial_wheel / 660.f;
   } else {
-    float feedback = math::deg2rad(board_imu.wzWorld());
+    float feedback = math::deg2rad(body_imu.wzWorld());
     if (!if_target_high) {
       if (fabs(feedback) < max_top_speed_use * 0.3f) {
         if_target_high = true;
@@ -376,7 +376,7 @@ void ChassisTargetCalculation(float x, float y, SpinningTop mode) {
 
   // Calculate rotation
   if (mode == SpinningTop::OFF) {
-    if (fabs(board_imu.wzWorld()) < 300.f) {
+    if (fabs(body_imu.wzWorld()) < 300.f) {
       if (chassis.GetChassisState() ==
               WheelLeggedChassis::ChassisMode::STEP_READY ||
           chassis.GetFlyMode() == WheelLeggedChassis::FlyMode::ON) {
@@ -403,22 +403,22 @@ void ChassisTargetCalculation(float x, float y, SpinningTop mode) {
       target_velocity = 0.f;
       chassis_error = 0.f;
       target_yaw_velocity =
-          math::limit(0.f, math::deg2rad(board_imu.wzWorld()) - 8.f,
-                      math::deg2rad(board_imu.wzWorld()) + 8.f);
+          math::limit(0.f, math::deg2rad(body_imu.wzWorld()) - 8.f,
+                      math::deg2rad(body_imu.wzWorld()) + 8.f);
     }
   } else {
     if (fabs(x) < 0.01f && fabs(y) < 0.01f) {
       // 陀螺
       chassis_error = 0.f;
       target_yaw_velocity =
-          math::limit(top_speed_use, math::deg2rad(board_imu.wzWorld()) - 5.f,
-                      math::deg2rad(board_imu.wzWorld()) + 5.f);
+          math::limit(top_speed_use, math::deg2rad(body_imu.wzWorld()) - 5.f,
+                      math::deg2rad(body_imu.wzWorld()) + 5.f);
     } else {
       // 陀螺平移
       chassis_error = 0.f;
       target_yaw_velocity = math::limit(
-          0.6f * top_speed_use, math::deg2rad(board_imu.wzWorld()) - 1.5f,
-          math::deg2rad(board_imu.wzWorld()) + 1.5f);
+          0.6f * top_speed_use, math::deg2rad(body_imu.wzWorld()) - 1.5f,
+          math::deg2rad(body_imu.wzWorld()) + 1.5f);
     }
   }
 }

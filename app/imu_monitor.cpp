@@ -229,5 +229,6 @@ void imu::initAll(void) {
 
 // 全部IMU处理
 void imu::handleAll(void) {
-  ext_imu.update();
+  body_imu.update();
+  boardimu::temp.handle(40, board_imu.raw_data_.temp[0]);
 }
