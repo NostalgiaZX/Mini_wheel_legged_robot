@@ -363,6 +363,8 @@ class WheelLeggedChassis {
   float SpringEquivalentForce(
       float, float);  // Calculate the equivalent force the spring compensated
 
+  float WheelTorqueEquivalentForce(float,float);// Calculate the equivalent force of the wheel torque
+
   // Power estimate
   float motorPower(const Motor::Type_e& type, const float& i,
                    const float& omega);

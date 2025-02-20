@@ -799,6 +799,8 @@ void WheelLeggedChassis::SupportForce(SupportForceMode support_force_mode) {
 
   F_v_l_ -= SpringEquivalentForce(l_.l_l, l_.phi_2_l);
   F_v_r_ -= SpringEquivalentForce(l_.l_r, l_.phi_2_r);
+  F_v_l_ -= WheelTorqueEquivalentForce(motor_torque_.wheel_left,l_.phi_2_l);
+  F_v_r_ -= WheelTorqueEquivalentForce(motor_torque_.wheel_right,l_.phi_2_r);
 }
 
 Matrix_f32<2, 2> left_leg_jacobian1;
@@ -2374,6 +2376,11 @@ float WheelLeggedChassis::SpringEquivalentForce(float l, float phi_2) {
   calibration = -652.12f * l + 97.813f + 340.3f * l - 90.48f;
 
   return (force * arm_spring / arm_leg + calibration) * 1.5f;
+}
+
+float WheelLeggedChassis::WheelTorqueEquivalentForce(float wheel_torque,float phi_2) {
+  return wheel_torque * cosf(phi_2) /
+         (sinf(phi_2) * (p_.leg.A*cosf(phi_2) + sqrtf(powf(p_.leg.B,2) - pow(p_.leg.A,2)) * powf(sinf(phi_2),2)));
 }
 
 float WheelLeggedChassis::motorPower(const Motor::Type_e& type, const float& i,
