@@ -56,8 +56,8 @@ bool Shoot::shootOneBullet(void) {
 
 // 重置拨盘角度
 void Shoot::initStir(void) {
-  stir_->motor_data_.angle = stir_->motor_data_.ecd_angle * -1.f;
-  stir_->resetFeedbackAngle(stir_->motor_data_.ecd_angle * -1.f);
+  stir_->motor_data_.angle = stir_->motor_data_.ecd_angle * stir_->ratio_;
+  stir_->resetFeedbackAngle(stir_->motor_data_.ecd_angle * stir_->ratio_);
   stir_->targetAngle() = math::loopLimit(
       stir_zero_ecd * -1.f, stir_->realAngle() - stir_step_angle * 0.9f,
       stir_->realAngle() + stir_step_angle * 0.1f);
