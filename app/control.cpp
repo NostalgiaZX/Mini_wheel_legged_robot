@@ -26,11 +26,12 @@
 #include "base/cap_comm/cap_comm.h"
 #include "base/common/math.h"
 #include "base/cv_comm/cv_comm.h"
+#include "base/imu/imu_comm.h"
 #include "base/referee_comm/referee_comm.h"
 #include "base/remote/remote.h"
 #include "base/remote/wfly.h"
 #include "base/servo/servo.h"
-#include "base/imu/imu_comm.h"
+#include "base/tof/tof.h"
 
 void iwdgHandler(bool iwdg_refresh_flag);
 void robotPowerStateFSM(bool stop_flag);
@@ -50,6 +51,7 @@ extern CapComm ultra_cap;
 extern RefereeComm referee;
 extern BoardComm board_comm;
 extern ImuComm imu_comm;
+extern TOF tof;
 
 #if ROBOT_NATIONAL_SILVER
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
