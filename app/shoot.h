@@ -13,7 +13,7 @@
 
 #include "app/_robot_switch.h"
 #include "base/motor/motor.h"
-#include "base/servo/servo.h"
+#include "stm32f4xx_hal.h"
 
 class Shoot {
  public:
@@ -97,30 +97,6 @@ class Shoot {
   float fric_speed_offset = 0.0f;
 
   float fric_diff_ = -180.f;  // 摩擦轮速度差
-};
-
-// 弹舱盖
-class Gate {
- public:
-  typedef enum State {
-    COMPLIANCE = 0,
-    CLOSE = 1,
-    OPEN = 2,
-  } State_e;
-
- public:
-  Gate(uint16_t close_pwm, uint16_t open_pwm, ServoZX361D* servo = nullptr);
-
-  void init(void);
-  void set(const Gate::State_e& state);
-
- public:
-  Gate::State_e state_;
-
- private:
-  ServoZX361D* servo_;
-  uint16_t close_pwm_;
-  uint16_t open_pwm_;
 };
 
 #endif  // SHOOT_H

@@ -200,44 +200,6 @@ void Shoot::heatHandle(void) {
   }
 }
 
-// 输入舵机指针
-Gate::Gate(uint16_t close_pwm, uint16_t open_pwm, ServoZX361D* servo)
-    : servo_(servo),
-      state_(Gate::COMPLIANCE),
-      close_pwm_(close_pwm),
-      open_pwm_(open_pwm) {}
-
-// 舵机初始化，设置为被动模式
-void Gate::init(void) {
-  servo_->init();
-  state_ = Gate::COMPLIANCE;
-}
-
-// 设置舱门状态
-void Gate::set(const Gate::State_e& state) {
-  if (state == Gate::COMPLIANCE) {
-    if (servo_->setMode(ServoZX361D::COMPLIANCE)) {
-      state_ = state;
-    }
-  } else if (state == Gate::CLOSE) {
-    if (servo_->getMode() != ServoZX361D::NORMAL) {
-      servo_->setMode(ServoZX361D::NORMAL);
-    } else {
-      if (servo_->setPwmTime(close_pwm_, 10)) {
-        state_ = state;
-      }
-    }
-  } else if (state == Gate::OPEN) {
-    if (servo_->getMode() != ServoZX361D::NORMAL) {
-      servo_->setMode(ServoZX361D::NORMAL);
-    } else {
-      if (servo_->setPwmTime(open_pwm_, 10)) {
-        state_ = state;
-      }
-    }
-  }
-}
-
 void Shoot::StirCalibrationHandle() {
   stir_->targetAngle() = stir_->realAngle() + stir_step_angle;
   // 超时退出，不进行校准
