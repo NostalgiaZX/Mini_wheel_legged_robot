@@ -38,9 +38,6 @@ class Shoot {
   float getBulletSpeed(void);
   // 发射延迟
   uint8_t getShootDelay(void) { return delay_; }
-  // 爆发模式
-  void setBurstMode(bool mode) { burst_mode_ = mode; }
-  bool getBurstMode(void) { return burst_mode_; }
 
   uint32_t GetBlockTick() { return block_tick_; }
 
@@ -71,7 +68,6 @@ class Shoot {
   bool fric_state_;   // 摩擦轮状态，true-开启，false-停止
   bool block_state_;  // 卡弹状态，true-卡弹，false-未卡弹
   bool heat_state_;   // 热量状态，true-剩余热量大于1发弹丸热量
-  bool burst_mode_;   // 是否无视热量发弹，true-是
 
   float speed_limit_;   // 射速上限
   float heat_limit_;    // 热量上限
@@ -81,7 +77,7 @@ class Shoot {
   float bullet_speed_;        // 弹速
   uint32_t cd_;               // 发射间隔(ms)
   uint32_t last_tick_;        // 发射时间记录(ms)
-  uint32_t block_tick_ = 0;       // 卡弹时间记录(ms)
+  uint32_t block_tick_ = 0;   // 卡弹时间记录(ms)
   uint16_t over_torque_tick;  // 高扭矩时间记录(ms)
   float calc_heat_;           // 计算热量
 #if ROBOT_NATIONAL_SILVER

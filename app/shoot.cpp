@@ -39,7 +39,6 @@ Shoot::Shoot(Motor* fric_l, Motor* fric_r, Motor* stir)
       fric_state_(false),
       block_state_(false),
       heat_state_(true),
-      burst_mode_(false),
       speed_limit_(30),
       heat_limit_(200),
       cooling_rate_(10),
@@ -194,7 +193,7 @@ void Shoot::heatHandle(void) {
   }
   calc_heat_ = math::limitMin(calc_heat_ - cooling_rate_ * 1e-3f, 0);
   // 判断下一发是否会超热量
-  if (heat_limit_ - calc_heat_ > 2.f * heat_17mm_bullet || burst_mode_) {
+  if (heat_limit_ - calc_heat_ > 2.f * heat_17mm_bullet) {
     heat_state_ = true;
   } else {
     heat_state_ = false;
