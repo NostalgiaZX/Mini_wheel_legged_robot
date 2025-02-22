@@ -3,12 +3,24 @@
  * @file    referee_comm.cpp/h
  * @brief   Referee communication(UART). 裁判系统通信(UART)
  ******************************************************************************
- * Copyright (c) 2023 Team JiaoLong-SJTU
+ * @version V1.7.0
+ * @date 2024.12.25
+ * @protocol
+ * 1. UART config 串口配置
+ *    波特率115200，8位数据位，1位停止位，无硬件流控，无校验位
+ * 2. frame format 数据帧格式
+ *    header(5-byte) + cmd_id(2-byte) + data(n-byte) + tail(2-byte, CRC16)
+ *    header: SOF(1-byte, 0xA5) + data_len(2-byte) + seq(1-byte) + CRC8(1-byte)
+ *    data: n-byte
+ *    tail: CRC16(2-byte, 整包校验)
+ ******************************************************************************
+ * Copyright (c) 2025 Team JiaoLong-SJTU
  * All rights reserved.
  ******************************************************************************
  */
 
 #include "base/referee_comm/referee_comm.h"
+
 #include "base/common/crc.h"
 
 const uint32_t referee_comm_timout = 1000;  // ms
@@ -29,7 +41,7 @@ void RefereeComm::handle(void) {
   // txMsg();
 }
 
-// // Data transmit 数据发送
+// Data transmit 数据发送
 void RefereeComm::txMsg(void) {
   if (huart_ != nullptr) {
     HAL_UART_Transmit_IT(huart_, tx_.buf, tx_.pack_size);
@@ -44,7 +56,7 @@ void RefereeComm::rxCallback(void) {
   // 数据解包
   // 等待阶段
   if (unpack_step_ == WAIT) {
-    uint32_t sof_index = rx_.fifo.find(referee_comm_sof);
+    uint32_t sof_index = rx_.fifo.find(REFEREE_COMM_SOF);
     if (sof_index != rx_.fifo.size()) {
       // 检测到SOF标志，清除缓冲区无效数据，进入data_len阶段
       rx_.fifo.remove(sof_index);
@@ -147,15 +159,11 @@ void RefereeComm::rxCallback(void) {
       memcpy(&game_robot_HP_, rx_.buf + data_offset, rx_.frame.header.data_len);
     } else if (rx_.frame.cmd_id == EVENT_DATA_ID) {
       memcpy(&event_data_, rx_.buf + data_offset, rx_.frame.header.data_len);
-    } else if (rx_.frame.cmd_id == SUPPLY_PROJECTILE_ACTION_ID) {
-      memcpy(&supply_projectile_action_, rx_.buf + data_offset,
-             rx_.frame.header.data_len);
     } else if (rx_.frame.cmd_id == REFEREE_WARNING_ID) {
       memcpy(&referee_warning_, rx_.buf + data_offset,
              rx_.frame.header.data_len);
-    } else if (rx_.frame.cmd_id == DART_REMAINING_TIME_ID) {
-      memcpy(&dart_remaining_time_, rx_.buf + data_offset,
-             rx_.frame.header.data_len);
+    } else if (rx_.frame.cmd_id == DART_INFO_ID) {
+      memcpy(&dart_info_, rx_.buf + data_offset, rx_.frame.header.data_len);
     } else if (rx_.frame.cmd_id == ROBOT_STATUS_ID) {
       memcpy(&robot_status_, rx_.buf + data_offset, rx_.frame.header.data_len);
     } else if (rx_.frame.cmd_id == POWER_HEAT_DATA_ID) {
@@ -165,9 +173,6 @@ void RefereeComm::rxCallback(void) {
       memcpy(&robot_pos_, rx_.buf + data_offset, rx_.frame.header.data_len);
     } else if (rx_.frame.cmd_id == BUFF_ID) {
       memcpy(&buff_, rx_.buf + data_offset, rx_.frame.header.data_len);
-    } else if (rx_.frame.cmd_id == AERIAL_SUPPORT_DATA_ID) {
-      memcpy(&air_support_data_, rx_.buf + data_offset,
-             rx_.frame.header.data_len);
     } else if (rx_.frame.cmd_id == HURT_DATA_ID) {
       memcpy(&hurt_data_, rx_.buf + data_offset, rx_.frame.header.data_len);
     } else if (rx_.frame.cmd_id == SHOOT_DATA_ID) {
@@ -186,6 +191,13 @@ void RefereeComm::rxCallback(void) {
     } else if (rx_.frame.cmd_id == RADAR_MARK_DATA_ID) {
       memcpy(&radar_mark_data_, rx_.buf + data_offset,
              rx_.frame.header.data_len);
+    } else if (rx_.frame.cmd_id == SENTRY_INFO_ID) {
+      memcpy(&sentry_info_, rx_.buf + data_offset, rx_.frame.header.data_len);
+    } else if (rx_.frame.cmd_id == RADAR_INFO_ID) {
+      memcpy(&radar_info_, rx_.buf + data_offset, rx_.frame.header.data_len);
+    } else if (rx_.frame.cmd_id == CUSTOM_ROBOT_DATA_ID) {
+      memcpy(&custom_robot_data_, rx_.buf + data_offset,
+             rx_.frame.header.data_len);
     } else if (rx_.frame.cmd_id == MAP_COMMAND_ID) {
       memcpy(&map_command_, rx_.buf + data_offset, rx_.frame.header.data_len);
       map_command_receive_tick_ = HAL_GetTick();
@@ -198,8 +210,12 @@ void RefereeComm::rxCallback(void) {
     } else if (rx_.frame.cmd_id == CUSTOM_CLIENT_DATA_ID) {
       memcpy(&custom_client_data_, rx_.buf + data_offset,
              rx_.frame.header.data_len);
-    } else if (rx_.frame.cmd_id == MAP_SENTRY_DATA_ID) {
-      memcpy(&map_sentry_data_, rx_.buf + data_offset,
+    } else if (rx_.frame.cmd_id == MAP_DATA_ID) {
+      memcpy(&map_data_, rx_.buf + data_offset, rx_.frame.header.data_len);
+    } else if (rx_.frame.cmd_id == CUSTOM_INFO_ID) {
+      memcpy(&custom_info_, rx_.buf + data_offset, rx_.frame.header.data_len);
+    } else if (rx_.frame.cmd_id == ROBOT_CUSTOM_DATA_ID) {
+      memcpy(&robot_custom_data_, rx_.buf + data_offset,
              rx_.frame.header.data_len);
     } else {
       unpack_error_ = ID_UNDEFINED;
@@ -218,6 +234,4 @@ void RefereeComm::rxCallback(void) {
   }
 }
 
-UART_HandleTypeDef* RefereeComm::getHuart() const {
-  return huart_;
-}
+UART_HandleTypeDef* RefereeComm::getHuart() const { return huart_; }

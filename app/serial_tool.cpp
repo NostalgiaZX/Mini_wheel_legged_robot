@@ -165,7 +165,6 @@ void SerialStudio::txChassisPowerData() {
                          chassis.x().phi_dot,
                          chassis.power_fdb(),
                          chassis.ref_power_limit(),
-                         referee.power_heat_data_.chassis_power,
                          chassis.power_limit_velocity_max(),
                          chassis.power_limit_yaw_velocity_max()};
   txData(txdata_pack, sizeof(txdata_pack) / sizeof(float));
