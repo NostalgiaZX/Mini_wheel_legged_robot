@@ -110,6 +110,9 @@ class Motor {
 
   void resetFeedbackSpeed(const float& speed);
 
+  // Adding/reducing 360 degree to both the feedback angle and reference angle
+  void regulateAngleTo360();
+
   // 旧版框架代码风格接口
   float& targetAngle(void) { return control_data_.target_angle; }
   float& targetSpeed(void) { return control_data_.target_speed; }

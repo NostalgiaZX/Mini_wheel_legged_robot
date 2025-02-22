@@ -49,6 +49,7 @@ Shoot::Shoot(Motor* fric_l, Motor* fric_r, Motor* stir)
 bool Shoot::shootOneBullet(void) {
   if (shoot_state_) {
     stir_->targetAngle() -= stir_step_angle;
+    stir_->regulateAngleTo360();
     last_tick_ = HAL_GetTick();
     calc_heat_ += heat_17mm_bullet;
   }

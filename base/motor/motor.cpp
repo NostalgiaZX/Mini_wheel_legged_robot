@@ -259,3 +259,20 @@ void Motor::resetFeedbackAngle(const float& angle) {
 void Motor::resetFeedbackSpeed(const float& speed) {
   control_data_.fdb_speed = speed;
 }
+
+// Adding/reducing 360 degree to both the feedback angle and reference angle
+void Motor::regulateAngleTo360() {
+  /// 该函数仅对 fdb_angle_src == &output_motor_data_.angle 启作用
+  if (motor_data_.angle >= 180.f && control_data_.target_angle >= 180.f) {
+    motor_data_.angle -= 360.f;
+    control_data_.target_angle -= 360.f;
+    control_data_.fdb_angle -= 360.f;
+    control_data_.last_fdb_angle -= 360.f;
+  } else if (motor_data_.angle < -180.f &&
+             control_data_.target_angle < -180.f) {
+    motor_data_.angle += 360.f;
+    control_data_.target_angle += 360.f;
+    control_data_.fdb_angle += 360.f;
+    control_data_.last_fdb_angle += 360.f;
+  }
+}
