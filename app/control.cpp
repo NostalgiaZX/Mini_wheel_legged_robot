@@ -424,7 +424,7 @@ void ChassisTargetCalculation(float x, float y, SpinningTop mode) {
     }
   }
 }
-
+bool can_jump = false;
 // 机器人控制
 void robotControl(void) {
   if (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::MID) {
@@ -513,11 +513,35 @@ void robotControl(void) {
         abs(rc.channel_.dial_wheel) > 10 ? SpinningTop::ON : SpinningTop::OFF);
     chassis.SetTarget(target_velocity, target_yaw_velocity, chassis_error);
     chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
+
+#if ROBOT_NATIONAL_BLACK
+    chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
+    // 黑武士，使用tof自动跳跃
+    if (rc.channel_.l_col < -600) {
+      // 最高点在第一级台阶中点，第一级台阶宽0.465m，从起跳到最高点时间0.38s
+      // 速度为v，v > 2.3m/s
+      // 起跳时离台阶距离 x = 0.38 * v - 0.465 / 2 +- 0.1
+      // chassis.JumpStart();
+      float x_velocity_feedback = chassis.x().s_dot;
+      float robot_target_distance =
+          0.38f * x_velocity_feedback - 0.2325f;  // 车的中心的目标距离
+
+      if (can_jump && x_velocity_feedback > 2.4f &&
+          tof.distance_closest() < robot_target_distance + 0.05f &&
+          tof.distance_closest() > robot_target_distance - 0.05f) {
+        chassis.JumpStart();
+        can_jump = false;
+      }
+    } else if (rc.channel_.l_col > 600) {
+      can_jump = true;
+    }
+#else
     if (rc.channel_.l_col < -600) {
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
     } else {
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
     }
+#endif
 
     gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
 
