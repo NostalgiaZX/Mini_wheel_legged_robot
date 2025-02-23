@@ -18,8 +18,8 @@
 WheelLeggedChassis::WheelLeggedChassis(MechanicalDesign mechanical_design,
                                        Motor* wheel_l, Motor* wheel_r,
                                        Motor* hip_l, Motor* hip_r,
-                                       Motor* knee_l, Motor* knee_r,
-                                       IMU* imu, CapComm* cap_comm,
+                                       Motor* knee_l, Motor* knee_r, IMU* imu,
+                                       CapComm* cap_comm,
                                        RefereeComm* referee_comm)
     : p_(chassis_param::parameter),
       leg_type_(mechanical_design.leg_type),
@@ -783,8 +783,8 @@ void WheelLeggedChassis::SupportForce(SupportForceMode support_force_mode) {
 
   if (support_force_mode == SupportForceMode::NORMAL) {
     if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
-      F_v_l_ = -F_psi + F_g * 3.4f;
-      F_v_r_ = F_psi + F_g * 3.4f;
+      F_v_l_ = -F_psi + F_g * 4.0f;
+      F_v_r_ = F_psi + F_g * 4.0f;
     } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
       F_v_l_ = F_l_l;
       F_v_r_ = F_l_r;
@@ -793,7 +793,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode support_force_mode) {
       F_v_r_ = F_psi + F_l + F_g + F_I;
     }
   } else if (support_force_mode == SupportForceMode::STARTUP) {
-    F_v_l_ = math::limit(F_l_l, -startup_force_max, startup_force_max);
+      F_v_l_ = math::limit(F_l_l, -startup_force_max, startup_force_max);
     F_v_r_ = math::limit(F_l_r, -startup_force_max, startup_force_max);
   }
 
@@ -2365,7 +2365,7 @@ float WheelLeggedChassis::SpringEquivalentForce(float l, float phi_2) {
     force = -8741.f * powf(s, 3) + 2.41e4f * powf(s, 2) - 354.3f * s + 340.5f;
   } else if (spring_type_ == SpringType::MPA15) {
     return force = 2094.45f * powf(l, 3) - 3091.28f * powf(l, 2) +
-       1408.375f * l - 80.91f; // MPA15
+                   1408.375f * l - 80.91f;  // MPA15
   } else {
     force = 0.f;
   }
