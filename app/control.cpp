@@ -519,8 +519,8 @@ void robotControl(void) {
     // 黑武士，使用tof自动跳跃
     if (rc.channel_.l_col < -600) {
       // 最高点在第一级台阶中点，第一级台阶宽0.465m，从起跳到最高点时间0.38s
-      // 速度为v，v > 2.3m/s
-      // 起跳时离台阶距离 x = 0.38 * v - 0.465 / 2 +- 0.1
+      // 速度为v，v > 2.4m/s
+      // 起跳时离台阶距离 x = 0.38 * v - 0.465 / 2 +- 0.05
       // chassis.JumpStart();
       float x_velocity_feedback = chassis.x().s_dot;
       float robot_target_distance =
