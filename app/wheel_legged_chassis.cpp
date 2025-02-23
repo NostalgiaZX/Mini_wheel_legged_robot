@@ -2344,39 +2344,28 @@ void WheelLeggedChassis::RotateLegReset() {
 }
 
 float WheelLeggedChassis::SpringEquivalentForce(float l, float phi_2) {
-  float alpha = acosf((powf(p_.leg.A, 2) + powf(p_.leg.B, 2) - powf(l, 2)) /
-                      (2 * p_.leg.A * p_.leg.B));
-  float theta = alpha - atanf(p_.spring.c / p_.spring.d) +
-                atanf(p_.spring.b / p_.spring.a);
-  float e = sqrtf(powf(p_.spring.c, 2) + powf(p_.spring.d, 2));
-  float f = sqrtf(powf(p_.spring.a, 2) + powf(p_.spring.b, 2));
-  float g = sqrtf(powf(e, 2) + powf(f, 2) - 2 * e * f * cosf(theta));
-
-  float arm_spring = 2 * e * f * sinf(theta) / g;
-  float arm_leg = p_.leg.A * p_.leg.B * sinf(alpha) / l;
-
-  float s = g - p_.spring.z;
-
-  float force;
+  float spring_force = 0.f;
   if (spring_type_ == SpringType::MPA9) {
-    force = 1.2831e5f * powf(s, 3) + 3.2435e3f * powf(s, 2) + 113.3988f * s +
-            241.8965f;
+    spring_force =
+        4887.8f * powf(l, 3) - 4723.95f * powf(l, 2) + 1571.45f * l - 125.48f;
   } else if (spring_type_ == SpringType::MPA12) {
-    force = -8741.f * powf(s, 3) + 2.41e4f * powf(s, 2) - 354.3f * s + 340.5f;
+    spring_force =
+        -674.f * powf(l, 3) - 32.5f * powf(l, 2) + 306.f * l + 15.615f;
   } else if (spring_type_ == SpringType::MPA15) {
-    return force = 2094.45f * powf(l, 3) - 3091.28f * powf(l, 2) +
-       1408.375f * l - 80.91f; // MPA15
-  } else {
-    force = 0.f;
+    spring_force =
+        2094.45f * powf(l, 3) - 3091.28f * powf(l, 2) + 1408.375f * l - 80.91f;
   }
 
-  float beta = PI - (PI / 2 - phi_2) - atanf(p_.spring.d / p_.spring.c) -
-               acosf((powf(e, 2) + powf(g, 2) - powf(f, 2)) / (2 * e * g));
-
-  float calibration;
-  calibration = -652.12f * l + 97.813f + 340.3f * l - 90.48f;
-
-  return (force * arm_spring / arm_leg + calibration) * 1.5f;
+  float calibration = 0.f;
+#if ROBOT_LEAGUE_HERO
+  calibration = 10279.f * powf(l, 3) - 9641.7f * powf(l, 2) + 2980.4f * l -
+                216.75f - spring_force;
+#elif ROBOT_NATIONAL_BLACK
+  calibration = 0.f;  // todo
+#elif RROBOT_NATIONAL_SILVER
+  calibration = 0.f;  // todo
+#endif
+  return spring_force + calibration;
 }
 
 float WheelLeggedChassis::motorPower(const Motor::Type_e& type, const float& i,
