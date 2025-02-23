@@ -23,11 +23,9 @@ void TOF::TOFCallback(CAN_HandleTypeDef* hcan, CAN_RxHeaderTypeDef rx_header,
   if (distance_left_ != 0 && distance_right_ != 0) {
     angle_ =
         math::rad2deg(atanf((distance_left_ - distance_right_) / TOF_SPACING));
-  } else {
-    angle_ = 0;
+    distance_closest_ = (distance_left_ + distance_right_) / 2 + tof_offset_ -
+                        WHEEL_BASE / 2 * fabs(tanf(math::deg2rad(angle_)));
   }
-  distance_closest_ = (distance_left_ + distance_right_) / 2 + tof_offset_ -
-                      WHEEL_BASE / 2 * fabs(tanf(math::deg2rad(angle_)));
 
   connect_.refresh();
 }
