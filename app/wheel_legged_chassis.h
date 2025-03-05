@@ -74,6 +74,12 @@ class WheelLeggedChassis {
     float knee_l;
     float knee_r;
   };
+  struct JointMotorZeroCalibration {
+    float hip_l = 0;
+    float hip_r = 0;
+    float knee_l = 0;
+    float knee_r = 0;
+  };
   struct MechanicalDesign {
     SpringType spring_type;
     JointMotorOffset joint_motor_offset;
@@ -324,6 +330,7 @@ class WheelLeggedChassis {
   enum class SupportForceMode { STARTUP, NORMAL };
 
   void MotorOffset();  // Absolute encoder offset
+  bool ZeroCalibrated();//Calibrate zero points of joint motors
   void Observer();     // Function converting from sensor feedback to state
   void Reference();    // Calculate x_d vector
   void Controller();   // Function calculating torques of all motors
@@ -547,6 +554,7 @@ class WheelLeggedChassis {
   // - (Actual measured motor_data.angle when the leg is extended in front of
   // the body)
   const JointMotorOffset joint_motor_offset_;
+  JointMotorZeroCalibration joint_motor_zero_calibration_;
 
   // Terrain crossing: Step and jump
   uint16_t step_hold_count_ = 0;

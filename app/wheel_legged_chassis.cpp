@@ -9,6 +9,10 @@
 ******************************************************************************
 */
 
+#include <math.h>
+
+#include <cmath>
+
 #include "app/_robot_switch.h"
 #include "app/motor_monitor.h"
 #include "base/common/math.h"
@@ -312,15 +316,56 @@ void WheelLeggedChassis::Handle() {
 }
 
 void WheelLeggedChassis::MotorOffset() {
-  hip_l_->resetFeedbackAngle(math::degNormalize180(hip_l_->motor_data_.angle +
-                                                   joint_motor_offset_.hip_l));
-  hip_r_->resetFeedbackAngle(math::degNormalize180(hip_r_->motor_data_.angle +
-                                                   joint_motor_offset_.hip_r));
+  hip_l_->resetFeedbackAngle(math::degNormalize180(
+      hip_l_->motor_data_.angle + joint_motor_offset_.hip_l + joint_motor_zero_calibration_.hip_l));
+  hip_r_->resetFeedbackAngle(math::degNormalize180(
+      hip_r_->motor_data_.angle + joint_motor_offset_.hip_r + joint_motor_zero_calibration_.hip_r));
   knee_l_->resetFeedbackAngle(math::degNormalize180(
-      knee_l_->motor_data_.angle + joint_motor_offset_.knee_l));
+      knee_l_->motor_data_.angle + joint_motor_offset_.knee_l + joint_motor_zero_calibration_.knee_l));
   knee_r_->resetFeedbackAngle(math::degNormalize180(
-      knee_r_->motor_data_.angle + joint_motor_offset_.knee_r));
+      knee_r_->motor_data_.angle + joint_motor_offset_.knee_r + joint_motor_zero_calibration_.knee_r));
 }
+
+bool WheelLeggedChassis::ZeroCalibrated() {
+  int h_l,k_l,h_r,k_r;
+  float delta_l = math::degNormalize180(hip_l_->motor_data_.angle + joint_motor_offset_.hip_l + joint_motor_zero_calibration_.hip_l + 30.34f)
+                - math::degNormalize180(knee_l_->motor_data_.angle + joint_motor_offset_.knee_l + joint_motor_zero_calibration_.knee_l - 30.34f);
+  float delta_r = math::degNormalize180(hip_r_->motor_data_.angle + joint_motor_offset_.hip_r + joint_motor_zero_calibration_.hip_r + 30.34f)
+                - math::degNormalize180(knee_r_->motor_data_.angle + joint_motor_offset_.knee_r + joint_motor_zero_calibration_.knee_r - 30.34f);
+  delta_l = delta_l / 360 * 20;
+  delta_r = delta_r / 360 * 20;
+  if (fabs(math::loopLimit(delta_l,0.5f,0.5f)) < 0.05f && fabs(math::loopLimit(delta_r,0.5f,0.5f)) < 0.05f) {
+    int circle_l = round(delta_l);
+    int circle_r = round(delta_r);
+    if (circle_l > 7) {
+      h_l = circle_l - 16;
+      k_l = circle_l - 15;
+    }else if (circle_l < -7) {
+      h_l = circle_l + 16;
+      k_l = circle_l + 15;
+    }else {
+      h_l = circle_l;
+      k_l = circle_l;
+    }
+    if (circle_r > 7) {
+      h_r = circle_r - 16;
+      k_r = circle_r - 15;
+    }else if (circle_r < -7) {
+      h_r = circle_r + 16;
+      k_r = circle_r + 15;
+    }else {
+      h_r = circle_r;
+      k_r = circle_r;
+    }
+    joint_motor_zero_calibration_.hip_l = h_l * 360.0f / fabs(hip_l_->ratio_);
+    joint_motor_zero_calibration_.hip_r = h_r * 360.0f / fabs(hip_r_->ratio_);
+    joint_motor_zero_calibration_.knee_l = k_l * 360.0f / fabs(knee_l_->ratio_);
+    joint_motor_zero_calibration_.knee_r = k_r * 360.0f / fabs(knee_r_->ratio_);
+
+    return true;
+  }else{return false;}
+}
+
 
 void WheelLeggedChassis::Observer() {
   float hip_l_rad = math::deg2rad(hip_l_->realAngle());
