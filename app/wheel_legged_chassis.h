@@ -43,6 +43,7 @@ class WheelLeggedChassis {
   enum class SlopeMode { OFF, ON };
   enum class FlyMode { OFF, ON };
   enum class StartupState {
+    ZERO_CALIBRATION, // Calibrate the zero points of joint motors under the longest leg length
     ROTATE,  // For hip with slip ring, put the leg behind the body first. Saves
              // energy when starting up
     ADJUST_LEG_ANGLE,  // Control joint motors to make the legs perpendicular to

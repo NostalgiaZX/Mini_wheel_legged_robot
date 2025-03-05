@@ -46,7 +46,7 @@ WheelLeggedChassis::WheelLeggedChassis(MechanicalDesign mechanical_design,
 void WheelLeggedChassis::Initialize() {
   // Initialize FSMs
   work_mode_ = WorkMode::STOP;
-  startup_state_ = StartupState::ROTATE;
+  startup_state_ = StartupState::ZERO_CALIBRATION;
   chassis_mode_ = ChassisMode::NORMAL;
 
   // Initialize modes
@@ -105,7 +105,9 @@ void WheelLeggedChassis::StartupController() {
     rotate_speed = 8.f;
   }
 
-  if (startup_state_ == StartupState::ROTATE) {
+  if (startup_state_ == StartupState::ZERO_CALIBRATION) {
+    F_v_l_ = F_v_r_ = 0.f;//TODO 加入标定零点时的蹬腿力以及判断腿已伸直的条件
+  } else if (startup_state_ == StartupState::ROTATE) {
     F_v_l_ = F_v_r_ = 0.f;
 
     if (x_.theta_ll > math::deg2rad(50.f) ||
@@ -331,7 +333,7 @@ bool WheelLeggedChassis::ZeroCalibrated() {
   float delta_l = math::degNormalize180(hip_l_->motor_data_.angle + joint_motor_offset_.hip_l + joint_motor_zero_calibration_.hip_l + 30.34f)
                 - math::degNormalize180(knee_l_->motor_data_.angle + joint_motor_offset_.knee_l + joint_motor_zero_calibration_.knee_l - 30.34f);
   float delta_r = math::degNormalize180(hip_r_->motor_data_.angle + joint_motor_offset_.hip_r + joint_motor_zero_calibration_.hip_r + 30.34f)
-                - math::degNormalize180(knee_r_->motor_data_.angle + joint_motor_offset_.knee_r + joint_motor_zero_calibration_.knee_r - 30.34f);
+                - math::degNormalize180(knee_r_->motor_data_.angle + joint_motor_offset_.knee_r + joint_motor_zero_calibration_.knee_r - 30.34f);//TODO:此处角度应改腿伸直时大小腿夹角的一半
   delta_l = delta_l / 360 * 20;
   delta_r = delta_r / 360 * 20;
   if (fabs(math::loopLimit(delta_l,0.5f,0.5f)) < 0.05f && fabs(math::loopLimit(delta_r,0.5f,0.5f)) < 0.05f) {
@@ -1138,6 +1140,11 @@ bool WheelLeggedChassis::IfRotateNeeded() const {
 }
 
 void WheelLeggedChassis::StartupFSM() {
+  if (startup_state_ == StartupState::ZERO_CALIBRATION) {
+    if (ZeroCalibrated()) {
+      startup_state_ == StartupState::ROTATE;
+    }
+  }
   if (startup_state_ == StartupState::ROTATE) {
     if (!IfRotateNeeded() && fabs(x_.theta_ll_dot) < 0.1f &&
         fabs(x_.theta_lr_dot) < 0.1f) {
