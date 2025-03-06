@@ -62,8 +62,8 @@ const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA9, chassis_joint_offset};
 #elif ROBOT_NATIONAL_BLACK
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
-    47.45f - (-178.5f), 47.45f - (-57.67f), 108.13f - (-135.02f),
-    108.13f - (-171.35f)};
+    47.45f - (-140.36f), 47.45f - (-57.43f), 108.13f - (-83.89f),
+    108.13f - (-171.82f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::LegType::SIMILAR,
     WheelLeggedChassis::HipType::SLIP_RING,
@@ -425,6 +425,7 @@ void ChassisTargetCalculation(float x, float y, SpinningTop mode) {
   }
 }
 bool can_jump = false;
+float target_distance_ = 0;
 // 机器人控制
 void robotControl(void) {
   if (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::MID) {
@@ -525,7 +526,7 @@ void robotControl(void) {
       float x_velocity_feedback = chassis.x().s_dot;
       float robot_target_distance =
           0.38f * x_velocity_feedback - 0.2325f;  // 车的中心的目标距离
-
+      target_distance_ = robot_target_distance;
       if (can_jump && x_velocity_feedback > 2.4f &&
           tof.distance_closest() < robot_target_distance + 0.05f &&
           tof.distance_closest() > robot_target_distance - 0.05f) {
