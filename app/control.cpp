@@ -55,15 +55,15 @@ extern TOF tof;
 
 #if ROBOT_NATIONAL_SILVER
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
-    47.45f - (40.8f), 47.45f - (96.8f), 108.13f - (138.9f), 108.13f - (-47.5f)};
+    47.45f - (-155.78f), 47.45f - (77.39f), 109.45f - (128.32f), 109.45f - (-124.0f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::LegType::SIMILAR,
     WheelLeggedChassis::HipType::SLIP_RING,
-    WheelLeggedChassis::SpringType::MPA9, chassis_joint_offset};
+    WheelLeggedChassis::SpringType::MPA15, chassis_joint_offset};
 #elif ROBOT_NATIONAL_BLACK
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
-    47.45f - (-178.5f), 47.45f - (-57.67f), 108.13f - (-135.02f),
-    108.13f - (-171.35f)};
+    47.45f - (-140.0f), 47.45f - (-57.9f), 108.13f - (-84.8f),
+    108.13f - (-172.61f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::LegType::SIMILAR,
     WheelLeggedChassis::HipType::SLIP_RING,
