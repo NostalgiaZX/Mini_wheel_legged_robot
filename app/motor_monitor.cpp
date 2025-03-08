@@ -133,6 +133,34 @@ Motor* can2_dji_motor[11] = {
     nullptr,   // id:10
     nullptr    // id:11
 };
+
+#elif ROBOT_NATIONAL_SILVER
+Motor* can1_dji_motor[11] = {
+  nullptr,  // id:1
+  nullptr,  // id:2
+  nullptr,  // id:3
+  nullptr,  // id:4
+  &GMY,     // id:5
+  &GMP,     // id:6
+  &FRICL,   // id:7
+  &FRICR,   // id:8
+  nullptr,  // id:9
+  nullptr,  // id:10
+  nullptr   // id:11
+};
+Motor* can2_dji_motor[11] = {
+  nullptr,   // id:1
+  nullptr,   // id:2
+  nullptr,   // id:3
+  nullptr,   // id:4
+  &wheel_r,   // id:5
+  &wheel_l,  // id:6
+  nullptr,  // id:7
+  nullptr,   // id:8
+  nullptr,   // id:9
+  nullptr,   // id:10
+  nullptr    // id:11
+};
 #else
 Motor* can1_dji_motor[11] = {
     nullptr,  // id:1
