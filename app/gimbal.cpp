@@ -15,11 +15,11 @@
 
 // Encoder value of zero point. 零点编码器值
 #if ROBOT_NATIONAL_SILVER
-const float yaw_zero_ecd = 251.15f-0.f;
-const float pitch_zero_ecd = 238.271484f-25.0f;
+const float yaw_zero_ecd = 230.58f - 0.f;
+const float pitch_zero_ecd = 238.271484f - 25.0f;
 #elif ROBOT_NATIONAL_BLACK
-const float yaw_zero_ecd = 328.27f -0.f;
-const float pitch_zero_ecd = 181.71f-25.f;
+const float yaw_zero_ecd = 328.27f - 0.f;
+const float pitch_zero_ecd = 181.71f - 25.f;
 #elif ROBOT_LEAGUE_HERO
 const float yaw_zero_ecd = -96.1962891f;
 const float pitch_zero_ecd = -110.786133;
@@ -197,8 +197,7 @@ void Gimbal::handle(void) {
   fdb_.pitch_speed = gm_pitch_->control_data_.fdb_speed;
 
   // 设置电机控制目标角度 & 角速度前馈 & 力矩前馈(补偿)
-  gm_yaw_->setAngleSpeed(ref_.yaw, ref_.yaw_speed,
-                         -15.f * body_imu.wzSensor());
+  gm_yaw_->setAngleSpeed(ref_.yaw, ref_.yaw_speed, -15.f * body_imu.wzSensor());
   gm_pitch_->setAngleSpeed(ref_.pitch, ref_.pitch_speed,
                            pitchCompensate(fdb_.pitch));
 }

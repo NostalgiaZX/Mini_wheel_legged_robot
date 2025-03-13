@@ -112,7 +112,7 @@ class Gimbal {
     bool pitch_finish;
   } init_status_;
 
-  float kYawInitTarget = -10;
+  float kYawInitTarget = 0;
   float yawInitSafeRange = 30;
 
   bool need_full_init_ = true;  // if consider only one ref angle
