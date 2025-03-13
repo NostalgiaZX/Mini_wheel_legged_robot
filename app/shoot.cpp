@@ -19,7 +19,7 @@ const float stir_step_angle = 360.f / 10.f;
 
 // 拨盘电机零点 = 预置状态下的 stir.motor_data_.ecd_angle
 #if ROBOT_NATIONAL_SILVER
-float stir_zero_ecd = 207.729614;
+float stir_zero_ecd = 206.6;  // 207.729614 + 10;
 #elif ROBOT_NATIONAL_BLACK
 float stir_zero_ecd = -3.f;
 #elif ROBOT_LEAGUE_HERO
@@ -150,7 +150,7 @@ void Shoot::speedHandle(void) {
   } else {
     // 摩擦轮开启
     // 根据射速上限计算摩擦轮转速(dps)
-    fric_speed_ = 34200.f + fric_speed_offset;
+    fric_speed_ = 36000.f + fric_speed_offset;
     fric_l_->setSpeed(-fric_speed_);
     fric_r_->setSpeed(fric_speed_ + fric_diff_);
   }
