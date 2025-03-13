@@ -150,7 +150,7 @@ void Shoot::speedHandle(void) {
   } else {
     // 摩擦轮开启
     // 根据射速上限计算摩擦轮转速(dps)
-    fric_speed_ = 36000.f + fric_speed_offset;
+    fric_speed_ = 34200.f + fric_speed_offset;
     fric_l_->setSpeed(-fric_speed_);
     fric_r_->setSpeed(fric_speed_ + fric_diff_);
   }
