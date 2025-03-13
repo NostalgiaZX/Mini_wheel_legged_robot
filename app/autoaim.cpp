@@ -45,7 +45,7 @@ void Autoaim::handle(void) {
     cv_comm.aim_shoot_board2pc_msg_.yaw_offset = offset_.energy_yaw;
     cv_comm.aim_shoot_board2pc_msg_.pitch_offset = offset_.energy_pitch;
   }
-  cv_comm.aim_shoot_board2pc_msg_.shoot_speed = 27.f;
+  cv_comm.aim_shoot_board2pc_msg_.shoot_speed = 23.f;
   cv_comm.aim_shoot_board2pc_msg_.shoot_delay = shoot.getShootDelay();
   if (HAL_GetTick() - referee.map_command_receive_tick_ < 15000 &&
       HAL_GetTick() > 15000) {
