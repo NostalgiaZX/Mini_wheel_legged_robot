@@ -18,8 +18,8 @@
 WheelLeggedChassis::WheelLeggedChassis(MechanicalDesign mechanical_design,
                                        Motor* wheel_l, Motor* wheel_r,
                                        Motor* hip_l, Motor* hip_r,
-                                       Motor* knee_l, Motor* knee_r,
-                                       IMU* imu, CapComm* cap_comm,
+                                       Motor* knee_l, Motor* knee_r, IMU* imu,
+                                       CapComm* cap_comm,
                                        RefereeComm* referee_comm)
     : p_(chassis_param::parameter),
       leg_type_(mechanical_design.leg_type),
@@ -1116,8 +1116,8 @@ float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
   return 5.473f * powf(leg_length, 3) - 6.322f * powf(leg_length, 2) +
          2.531f * leg_length - 0.3902f;
 #elif ROBOT_NATIONAL_BLACK
-  return 5.473f * powf(leg_length, 3) - 6.322f * powf(leg_length, 2) +
-         2.531f * leg_length - 0.3902f - 0.05f;
+  return 17.904f * powf(leg_length, 3) - 16.706f * powf(leg_length, 2) +
+         5.292f * leg_length - 0.608f;
 #elif ROBOT_LEAGUE_HERO
   return 0.f;  // todo
 #endif
