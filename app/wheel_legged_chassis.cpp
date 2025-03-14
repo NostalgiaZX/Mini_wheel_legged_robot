@@ -329,19 +329,23 @@ void WheelLeggedChassis::MotorOffset() {
 }
 
 bool WheelLeggedChassis::ZeroCalibrated() {
-  int h_l,k_l,h_r,k_r;
-  float delta_l = math::degNormalize180(hip_l_->motor_data_.angle + joint_motor_offset_.hip_l + joint_motor_zero_calibration_.hip_l + 30.34f)
-                - math::degNormalize180(knee_l_->motor_data_.angle + joint_motor_offset_.knee_l + joint_motor_zero_calibration_.knee_l - 30.34f);
-  float delta_r = math::degNormalize180(hip_r_->motor_data_.angle + joint_motor_offset_.hip_r + joint_motor_zero_calibration_.hip_r + 30.34f)
-                - math::degNormalize180(knee_r_->motor_data_.angle + joint_motor_offset_.knee_r + joint_motor_zero_calibration_.knee_r - 30.34f);//TODO:此处角度应改腿伸直时大小腿夹角的一半
+  float h_l,k_l,h_r,k_r;
+  float delta_l = (hip_l_->motor_data_.angle + joint_motor_offset_.hip_l + 15.f)
+                - (knee_l_->motor_data_.angle + joint_motor_offset_.knee_l - 15.f);
+  float delta_r = (hip_r_->motor_data_.angle + joint_motor_offset_.hip_r + 15.f)
+                - (knee_r_->motor_data_.angle + joint_motor_offset_.knee_r - 15.f);//TODO:此处角度应改腿伸直时大小腿夹角的一半
   delta_l = delta_l / 360 * 20;
   delta_r = delta_r / 360 * 20;
-  if (fabs(math::loopLimit(delta_l,0.5f,0.5f)) < 0.05f && fabs(math::loopLimit(delta_r,0.5f,0.5f)) < 0.05f) {
-    int circle_l = round(delta_l);
-    int circle_r = round(delta_r);
+  d_l = delta_l;
+  d_r = delta_r;
+  if (true) {
+    float circle_l = math::round(delta_l);
+    float circle_r = math::round(delta_r);
+    c_l = circle_l;
+    c_r = circle_r;
     if (circle_l > 7) {
-      h_l = circle_l - 16;
-      k_l = circle_l - 15;
+      h_l = circle_l - 16.f;
+      k_l = circle_l - 15.f;
     }else if (circle_l < -7) {
       h_l = circle_l + 16;
       k_l = circle_l + 15;
@@ -350,11 +354,11 @@ bool WheelLeggedChassis::ZeroCalibrated() {
       k_l = circle_l;
     }
     if (circle_r > 7) {
-      h_r = circle_r - 16;
-      k_r = circle_r - 15;
+      h_r = circle_r - 16.f;
+      k_r = circle_r - 15.f;
     }else if (circle_r < -7) {
-      h_r = circle_r + 16;
-      k_r = circle_r + 15;
+      h_r = circle_r + 16.f;
+      k_r = circle_r + 15.f;
     }else {
       h_r = circle_r;
       k_r = circle_r;
@@ -1142,7 +1146,7 @@ bool WheelLeggedChassis::IfRotateNeeded() const {
 void WheelLeggedChassis::StartupFSM() {
   if (startup_state_ == StartupState::ZERO_CALIBRATION) {
     if (ZeroCalibrated()) {
-      startup_state_ == StartupState::ROTATE;
+      startup_state_ = StartupState::ROTATE;
     }
   }
   if (startup_state_ == StartupState::ROTATE) {
