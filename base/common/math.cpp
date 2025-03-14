@@ -147,3 +147,12 @@ bool math::isNanOrInf(const float* ptr) {
   uint32_t exponent = (val >> 23) & 0xFF;
   return exponent == 0xFF;
 }
+
+float math::round(const float& val){
+  float remainder = val;
+  while (remainder > 0.5f||remainder <= -0.5f) {
+    if (remainder > 0.5f) {remainder = remainder - 1.0f;}
+    else if (remainder <= -0.5f) {remainder = remainder + 1.0f;}
+  }
+  return val - remainder;
+}

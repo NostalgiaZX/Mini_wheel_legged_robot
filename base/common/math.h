@@ -53,6 +53,7 @@ float degNormalize180(const float& angle);
 
 // 检查float是否为NaN或Inf
 bool isNanOrInf(const float* ptr);
+float round(const float& val);
 }  // namespace math
 
 #endif  // MATH_H
