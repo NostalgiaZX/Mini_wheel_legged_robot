@@ -108,6 +108,8 @@ class CVComm {
     DATA,
     CRC16,
     READ_DATA,
+    // FIXME:
+    FINISHED,
   } unpack_step_;
 
   enum UnpackError_e {

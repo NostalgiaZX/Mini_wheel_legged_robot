@@ -135,6 +135,8 @@ void CVComm::rxCallback(void) {
   rx_.fifo.append(rx_.byte, 1);
 
   // 数据解包
+  if (unpack_step_ == FINISHED)
+      unpack_step_ = WAIT;
   // 等待阶段
   if (unpack_step_ == WAIT) {
     uint32_t sof_index = rx_.fifo.find(CV_COMM_SOF);
@@ -187,7 +189,8 @@ void CVComm::rxCallback(void) {
   // 帧尾CRC16校验阶段，接收完帧尾后进行校验
   if (unpack_step_ == CRC16) {
     if (rx_.fifo.size() >= rx_.expect_size) {
-      rx_.frame.crc16 = CRC16_Calc(rx_.buf, rx_.expect_size);
+      // TODO:
+      rx_.frame.crc16 = CRC16_Calc(rx_.buf, rx_.expect_size - 2);
       if (CRC16_Verify(rx_.buf, rx_.expect_size)) {
         // CRC校验成功
         unpack_step_ = READ_DATA;
@@ -249,7 +252,7 @@ void CVComm::rxCallback(void) {
       }
     }
     rx_.fifo.remove(rx_.expect_size);  // 从缓冲区移除该帧数据
-    unpack_step_ = WAIT;               // 重置解包状态
+    unpack_step_ = FINISHED;               // 重置解包状态
   }
 
   // 重新打开串口接收
