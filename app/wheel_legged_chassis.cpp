@@ -1115,8 +1115,8 @@ float WheelLeggedChassis::LegLengthToPhi2Dot(float l, float l_dot) {
 
 float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
 #if ROBOT_NATIONAL_SILVER
-  return 5.473f * powf(leg_length, 3) - 6.322f * powf(leg_length, 2) +
-         2.531f * leg_length - 0.3902f;
+  return 5.865f * powf(leg_length, 3) - 6.854f * powf(leg_length, 2) +
+         2.706f * leg_length - 0.3623f;
 #elif ROBOT_NATIONAL_BLACK
   return 5.865f * powf(leg_length, 3) - 6.854f * powf(leg_length, 2) +
          2.706f * leg_length - 0.3923f;
