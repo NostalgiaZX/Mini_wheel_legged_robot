@@ -44,7 +44,20 @@ Motor knee_l(Motor::MIT, -1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
              PID(0.2, 0.01, 0, 2, 5), true);
 Motor knee_r(Motor::MIT, 1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
              PID(0.2, 0.01, 0, 2, 5), true);
-#else
+#elif ROBOT_NATIONAL_SILVER
+Motor hip_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
+            PID(0.2, 0.01, 0, 2, 5), true,
+            Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
+Motor hip_r(Motor::DM8009, -1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
+            PID(0.2, 0.01, 0, 2, 5), true,
+            Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
+Motor knee_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
+             PID(0.2, 0.01, 0, 2, 5), true,
+             Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
+Motor knee_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
+             PID(0.2, 0.01, 0, 2, 5), true,
+             Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
+#elif ROBOT_NATIONAL_BLACK
 Motor hip_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
             PID(0.2, 0.01, 0, 2, 5), true,
             Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
@@ -298,8 +311,8 @@ Motor* can1_dm_motor[8] = {
     nullptr,  // id:8
 };
 Motor* can2_dm_motor[8] = {
-    &hip_l,   // id:1
-    &knee_l,  // id:2
+    &knee_l,   // id:1
+    &hip_l,  // id:2
     &hip_r,   // id:3
     &knee_r,  // id:4
     nullptr,  // id:5
