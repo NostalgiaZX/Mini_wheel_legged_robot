@@ -48,7 +48,7 @@ Motor knee_r(Motor::MIT, 1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
 Motor hip_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
             PID(0.2, 0.01, 0, 2, 5), true,
             Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
-Motor hip_r(Motor::DM8009, -1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
+Motor hip_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
             PID(0.2, 0.01, 0, 2, 5), true,
             Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
 Motor knee_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
