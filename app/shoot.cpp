@@ -47,10 +47,10 @@ Shoot::Shoot(Motor* fric_l, Motor* fric_r, Motor* stir)
 // 发射一发弹丸(发射-true，未发射-false)
 bool Shoot::shootOneBullet(void) {
   if (shoot_state_ &&
-      fabs(this->fric_l_->control_data_.fdb_speed) < 0.8 * fabs(this->
-          fric_l_->control_data_.target_speed) &&
-      fabs(this->fric_r_->control_data_.fdb_speed) < 0.8 * fabs(this->
-          fric_r_->control_data_.target_speed)) {
+      fabs(fric_l_->control_data_.fdb_speed) >
+          0.8 * fabs(fric_l_->control_data_.target_speed) &&
+      fabs(fric_r_->control_data_.fdb_speed) >
+          0.8 * fabs(fric_r_->control_data_.target_speed)) {
     stir_->targetAngle() -= stir_step_angle;
     stir_->regulateAngleTo360();
     last_tick_ = HAL_GetTick();
