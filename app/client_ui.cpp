@@ -14,6 +14,7 @@
 void DrawCap();
 void DrawError();
 void DrawMisc();
+void DrawStirTemp();
 
 extern UI ui;
 extern CapComm ultra_cap;
@@ -118,6 +119,7 @@ void DrawError() {
                               gmp_offline;
   bool stir_block =
       HAL_GetTick() - shoot.GetBlockTick() < 3000 && shoot.GetBlockTick() != 0;
+  bool stir_over_temp = STIR.motor_data_.temp > 99;
 
   // Draw UI
   uint8_t error_count = 0;
@@ -132,6 +134,7 @@ void DrawError() {
               error_count, 9);
   DrawWarning(knee_l_offline && !gimbal_joint_offline, "e08", "KNEE_L_OFF",
               error_count, 10);
+
   DrawWarning(knee_r_offline && !gimbal_joint_offline, "e09", "KNEE_R_OFF",
               error_count, 10);
   DrawWarning(wheel_l_offline && !both_wheels_offline, "e10", "WHEEL_L_OFF",
@@ -145,6 +148,7 @@ void DrawError() {
   DrawWarning(stir_block, "e14", "SHOOT_BLOCK", error_count, 11);
   DrawWarning(gimbal_joint_offline, "e15", "GIMBAL_JOINT_OFF", error_count, 16);
   DrawWarning(both_wheels_offline, "e16", "BOTH_WHEELS_OFF", error_count, 15);
+  DrawWarning(stir_over_temp, "e17", "STIR_OVER_TEMP", error_count, 15);
 }
 
 void DrawMisc() {
@@ -152,4 +156,17 @@ void DrawMisc() {
   ui.add((new IntNum("blt", 2, YELLOW, 3, 20, 1382, 460, bullet_remaining))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
+}
+
+void DrawStirTemp() {
+  int8_t stir_temp = STIR.motor_data_.temp;
+  int8_t warning_temp = 90;
+  if (stir_temp >= warning_temp) {
+    ui.add((new IntNum("stir_temp", 2, PURPLE, 3, 20, 1382, 500, stir_temp))
+            ->setPriority(5)
+            ->setPriorityCalcFunc(defaultPriRule));
+  }else{ui.add((new IntNum("stir_temp", 2, YELLOW, 3, 20, 1382, 500, stir_temp))
+            ->setPriority(5)
+            ->setPriorityCalcFunc(defaultPriRule));}
+
 }
