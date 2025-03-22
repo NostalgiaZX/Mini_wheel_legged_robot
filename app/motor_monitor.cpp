@@ -112,7 +112,7 @@ Motor GMY(Motor::GM6020_VOLTAGE, -1,
           true);                            // use kf
 Motor GMP(Motor::GM6020_VOLTAGE, 1,
           Motor::POSITION_SPEED,          // type, ratio, method
-          PID(22, 1, 300, 5, 1800, 0.1),  // ppid
+          PID(22, 0.5, 300, 5, 1800, 0.1),  // ppid
           PID(120, 1, 0, 500, 30000),     // spid
           true);                          // use kf
 #endif
