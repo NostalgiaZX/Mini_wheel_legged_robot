@@ -25,7 +25,7 @@ extern Shoot shoot;
 
 extern bool boost_mode;
 
-UIFunc_t ui_func[]{DrawCap, DrawError, DrawMisc};
+UIFunc_t ui_func[]{DrawCap, DrawError, DrawMisc, DrawStirTemp};
 
 void DrawCap() {
   float cap_energy =
@@ -152,21 +152,22 @@ void DrawError() {
 }
 
 void DrawMisc() {
-  int32_t bullet_remaining = 600 - shoot.bullet_count_;
+  int32_t bullet_remaining = 600 - 1;
   ui.add((new IntNum("blt", 2, YELLOW, 3, 20, 1382, 460, bullet_remaining))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
 }
 
 void DrawStirTemp() {
-  int8_t stir_temp = STIR.motor_data_.temp;
-  int8_t warning_temp = 90;
+  int32_t stir_temp = STIR.motor_data_.temp;
+  int32_t warning_temp = 90;
   if (stir_temp >= warning_temp) {
-    ui.add((new IntNum("stir_temp", 2, PURPLE, 3, 20, 1382, 500, stir_temp))
-            ->setPriority(5)
-            ->setPriorityCalcFunc(defaultPriRule));
-  }else{ui.add((new IntNum("stir_temp", 2, YELLOW, 3, 20, 1382, 500, stir_temp))
-            ->setPriority(5)
-            ->setPriorityCalcFunc(defaultPriRule));}
-
+    ui.add((new IntNum("stir_temp", 3, PURPLE, 3, 20, 1382, 360, stir_temp))
+               ->setPriority(5)
+               ->setPriorityCalcFunc(defaultPriRule));
+  } else {
+    ui.add((new IntNum("stir_temp", 3, YELLOW, 3, 20, 1382, 360, stir_temp))
+               ->setPriority(5)
+               ->setPriorityCalcFunc(defaultPriRule));
+  }
 }
