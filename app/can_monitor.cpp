@@ -68,7 +68,7 @@ void canTxMonitor(void) {
   }
 #else
   if (HAL_GetTick() % 2 == 0) {
-    dm_motor_driver.canTxMsg(1, dmmotor::ID_1_4);
+    // dm_motor_driver.canTxMsg(1, dmmotor::ID_1_4);
 #if ROBOT_NATIONAL_DEMO || ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK
     lk_motor_driver[0].canTxMsg();  // can1, id: 0x146
 #endif
