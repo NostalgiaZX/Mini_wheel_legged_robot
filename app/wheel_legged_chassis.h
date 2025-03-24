@@ -363,7 +363,8 @@ class WheelLeggedChassis {
   float SpringEquivalentForce(
       float, float);  // Calculate the equivalent force the spring compensated
 
-  float WheelTorqueEquivalentForce(float,float);// Calculate the equivalent force of the wheel torque
+  float WheelTorqueEquivalentForce(
+      float, float);  // Calculate the equivalent force of the wheel torque
 
   // Power estimate
   float motorPower(const Motor::Type_e& type, const float& i,
@@ -525,7 +526,7 @@ class WheelLeggedChassis {
 #if ROBOT_NATIONAL_SILVER
   const float kRollAngleOffset = math::deg2rad(0.f);
 #elif ROBOT_NATIONAL_BLACK
-  const float kRollAngleOffset = -0.027f;
+  const float kRollAngleOffset = math::deg2rad(0.f);
 #elif ROBOT_LEAGUE_HERO
   const float kRollAngleOffset = 0.f;
 #endif
