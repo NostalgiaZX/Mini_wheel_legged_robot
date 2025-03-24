@@ -297,7 +297,7 @@ Motor* can2_dm_motor[8] = {
     nullptr,  // id:8
 };
 
-#else
+#elif ROBOT_NATIONAL_SILVER
 MITMotorDriver mit_motor_driver[] = {};
 
 Motor* can1_dm_motor[8] = {
@@ -319,6 +319,29 @@ Motor* can2_dm_motor[8] = {
     nullptr,  // id:6
     nullptr,  // id:7
     nullptr,  // id:8
+};
+#else
+MITMotorDriver mit_motor_driver[] = {};
+
+Motor* can1_dm_motor[8] = {
+  nullptr,  // id:1
+  nullptr,  // id:2
+  nullptr,  // id:3
+  nullptr,  // id:4
+  nullptr,  // id:5
+  nullptr,  // id:6
+  nullptr,  // id:7
+  nullptr,  // id:8
+};
+Motor* can2_dm_motor[8] = {
+  &hip_l,   // id:1
+  &knee_l,  // id:2
+  &hip_r,   // id:3
+  &knee_r,  // id:4
+  nullptr,  // id:5
+  nullptr,  // id:6
+  nullptr,  // id:7
+  nullptr,  // id:8
 };
 #endif
 
