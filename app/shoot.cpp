@@ -43,7 +43,10 @@ Shoot::Shoot(Motor* fric_l, Motor* fric_r, Motor* stir)
       speed_limit_(25),
       heat_limit_(200),
       cooling_rate_(10),
-      cd_(40) {}
+      cd_(40),
+      max_fric_speed_(34200.f)
+
+{}
 
 // 发射一发弹丸(发射-true，未发射-false)
 bool Shoot::shootOneBullet(void) {
@@ -149,14 +152,20 @@ float Shoot::getBulletSpeed(void) {
 
 // 射速处理
 void Shoot::speedHandle(void) {
-  if (!fric_state_) {
+  if (!fric_state_ || !fric_l_->connect_.check() ||
+      !fric_r_->connect_.check() || referee.game_status_.game_progress == 3) {
     // 摩擦轮关闭
     fric_l_->setSpeed(0);
     fric_r_->setSpeed(0);
   } else {
     // 摩擦轮开启
     // 根据射速上限计算摩擦轮转速(dps)
-    fric_speed_ = 34200.f + fric_speed_offset;
+    uint32_t connect_tick =
+        (fric_l_->connect_.connect_tick_ > fric_r_->connect_.connect_tick_)
+            ? fric_l_->connect_.connect_tick_
+            : fric_r_->connect_.connect_tick_;
+    fric_speed_ = math::limit(60 * (HAL_GetTick() - connect_tick), 0,
+                              max_fric_speed_ + fric_speed_offset);
     fric_l_->setSpeed(-fric_speed_);
     fric_r_->setSpeed(fric_speed_ + fric_diff_);
   }

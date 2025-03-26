@@ -72,7 +72,8 @@ class Shoot {
   float heat_limit_;    // 热量上限
   float cooling_rate_;  // 冷却
 
-  float fric_speed_;  // 摩擦轮转速
+  float fric_speed_;      // 摩擦轮转速
+  float max_fric_speed_;  // 最大摩擦轮转速
   float last_fric_speed_;
   float bullet_speed_;        // 弹速
   uint32_t cd_;               // 发射间隔(ms)
