@@ -59,7 +59,7 @@ class CapComm {
 #if ROBOT_NATIONAL_SILVER
   const uint16_t capacity_id_ = 0x103;
 #elif ROBOT_NATIONAL_BLACK
-  const uint16_t capacity_id_ = 0x103;
+  const uint16_t capacity_id_ = 0x301;
 #elif ROBOT_LEAGUE_HERO
   const uint16_t capacity_id_ = 0x103;
 #endif
