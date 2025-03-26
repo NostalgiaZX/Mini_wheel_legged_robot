@@ -63,7 +63,7 @@ const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA15, chassis_joint_offset};
 #elif ROBOT_NATIONAL_BLACK
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
-    47.45f - (-140.0f), 47.45f - (-57.9f), 108.13f - (-84.8f),
+    47.45f - (-130.73f), 47.45f - (-57.9f), 108.13f - (-84.8f),
     108.13f - (-172.61f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::LegType::SIMILAR,
@@ -555,7 +555,7 @@ void robotControl(void) {
     gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
 
     shoot.fricOn();
-    shoot.setCD(200);
+    shoot.setCD(50);
 
     if (last_rc_switch.l != rc.switch_.l || last_rc_switch.r != rc.switch_.r) {
       cv_comm.mode_ = CVMode::AUTOAIM;
