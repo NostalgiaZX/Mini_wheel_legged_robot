@@ -526,7 +526,7 @@ class WheelLeggedChassis {
 #if ROBOT_NATIONAL_SILVER
   const float kRollAngleOffset = math::deg2rad(0.f);
 #elif ROBOT_NATIONAL_BLACK
-  const float kRollAngleOffset = 0.0046f;
+  const float kRollAngleOffset = -0.032f;
 #elif ROBOT_LEAGUE_HERO
   const float kRollAngleOffset = 0.f;
 #endif
