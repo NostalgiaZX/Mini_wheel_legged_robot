@@ -38,14 +38,13 @@ class Shoot {
   float getBulletSpeed(void);
   // 发射延迟
   uint8_t getShootDelay(void) { return delay_; }
-
+  void calcShootDelay();
   uint32_t GetBlockTick() { return block_tick_; }
 
   void ManualCalibration() {
     manual_calibration = true;
     manual_calibration_tick = HAL_GetTick();
   }
-
   int32_t bullet_count_ = 0;
 
  private:
@@ -73,12 +72,14 @@ class Shoot {
   float heat_limit_;    // 热量上限
   float cooling_rate_;  // 冷却
 
-  float fric_speed_;          // 摩擦轮转速
+  float fric_speed_;  // 摩擦轮转速
+  float last_fric_speed_;
   float bullet_speed_;        // 弹速
   uint32_t cd_;               // 发射间隔(ms)
   uint32_t last_tick_;        // 发射时间记录(ms)
   uint32_t block_tick_ = 0;   // 卡弹时间记录(ms)
   uint16_t over_torque_tick;  // 高扭矩时间记录(ms)
+  uint32_t shoot_delay_;      // 发弹延迟(ms)
   float calc_heat_;           // 计算热量
 #if ROBOT_NATIONAL_SILVER
   uint8_t delay_ = 32;  // 发弹延迟(控制+机械延迟，ms)

@@ -12,6 +12,7 @@
 #include "app/_robot_switch.h"
 #include "base/common/math.h"
 #include "base/referee_comm/referee_comm.h"
+#include "motor_monitor.h"
 
 extern RefereeComm referee;
 
@@ -102,6 +103,7 @@ void Shoot::handle(void) {
     blockHandle();
     heatHandle();
   }
+  calcShootDelay();
   // 判断是否可发射(摩擦轮开 & 未卡弹 & 下一发不会超热量 & 发射未cd)
   shoot_state_ = fric_state_ && !block_state_ && heat_state_ &&
                  HAL_GetTick() - last_tick_ > cd_ && !manual_calibration;
@@ -222,4 +224,14 @@ void Shoot::StirCalibrationHandle() {
   } else {
     stir_cali_block_count_ = 0;
   }
+}
+
+void Shoot::calcShootDelay() {
+  float this_fric_speed_ =
+      (FRICR.control_data_.fdb_speed - FRICL.control_data_.fdb_speed) / 2;
+  float decelebration_threshold = 500.f;
+  if (last_fric_speed_ > fric_speed_ - decelebration_threshold && this_fric_speed_ < fric_speed_ - decelebration_threshold) {
+    shoot_delay_ = HAL_GetTick() - last_tick_;
+  }
+  last_fric_speed_ = this_fric_speed_;
 }
