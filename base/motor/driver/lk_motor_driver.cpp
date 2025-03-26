@@ -129,9 +129,7 @@ void LKMotorDriver::canRxMsgCallback(CAN_HandleTypeDef* hcan,
 void LKMotorDriver::handle() {
   if (tx_cnt_ == 5) {
     // if temperature is high, tx state request after 5 torque msg
-    if (motor_->motor_data_.temp > 75) {
-      add_cmd(lk_motor::CmdType_e::READ_STATE);
-    }
+    add_cmd(lk_motor::CmdType_e::READ_STATE);
     if (temp_state_ == lk_motor::TemperatureState_e::OVER_HEAT ||
         voltage_state_ == lk_motor::VoltageState_e::LOW_VOLTAGE) {
       add_cmd(lk_motor::CmdType_e::CLEAR_ERROR);
