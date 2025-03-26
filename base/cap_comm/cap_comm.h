@@ -57,7 +57,7 @@ class CapComm {
   uint8_t can_tx_data_[8];
   uint32_t can_tx_mail_box_;
 #if ROBOT_NATIONAL_SILVER
-  const uint16_t capacity_id_ = 0x103;
+  const uint16_t capacity_id_ = 0x301;
 #elif ROBOT_NATIONAL_BLACK
   const uint16_t capacity_id_ = 0x301;
 #elif ROBOT_LEAGUE_HERO
