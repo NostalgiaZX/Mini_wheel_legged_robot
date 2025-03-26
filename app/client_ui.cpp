@@ -98,6 +98,7 @@ void DrawError() {
       referee.projectile_allowance_.projectile_allowance_17mm > 0;
   bool fric_l_offline = !FRICL.connect_.check() && is_alive_5s;
   bool fric_r_offline = !FRICR.connect_.check() && is_alive_5s;
+  bool stir_offline = !STIR.connect_.check() && is_alive_5s;
   bool fric_l_warning = FRICL.connect_.check() &&
                         fabs(FRICL.motor_data_.rotate_speed) < 20000.f &&
                         fabs(FRICL.control_data_.target_speed) > 20000.f;
@@ -149,6 +150,7 @@ void DrawError() {
   DrawWarning(gimbal_joint_offline, "e15", "GIMBAL_JOINT_OFF", error_count, 16);
   DrawWarning(both_wheels_offline, "e16", "BOTH_WHEELS_OFF", error_count, 15);
   DrawWarning(stir_over_temp, "e17", "STIR_OVER_TEMP", error_count, 15);
+  DrawWarning(stir_offline, "e18", "STIR_OFF", error_count, 8);
 }
 
 void DrawMisc() {
