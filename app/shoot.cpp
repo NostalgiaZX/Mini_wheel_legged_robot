@@ -44,9 +44,7 @@ Shoot::Shoot(Motor* fric_l, Motor* fric_r, Motor* stir)
       heat_limit_(200),
       cooling_rate_(10),
       cd_(40),
-      max_fric_speed_(34200.f)
-
-{}
+      max_fric_speed_(34200.f) {}
 
 // 发射一发弹丸(发射-true，未发射-false)
 bool Shoot::shootOneBullet(void) {
@@ -205,6 +203,11 @@ void Shoot::heatHandle(void) {
     // 距离上次发射大于200ms，用裁判系统数据更新计算热量 //
     // 裁判系统实际延迟较大，增大更新间隔
     calc_heat_ = referee.power_heat_data_.shooter_17mm_1_barrel_heat;
+  }
+  if (referee.connect_.check()) {
+    if (referee.power_heat_data_.shooter_17mm_1_barrel_heat > calc_heat_) {
+      calc_heat_ = referee.power_heat_data_.shooter_17mm_1_barrel_heat;
+    }
   }
   calc_heat_ = math::limitMin(calc_heat_ - cooling_rate_ * 1e-3f, 0);
   // 判断下一发是否会超热量
