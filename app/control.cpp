@@ -166,8 +166,8 @@ void controlLoop(void) {
   autoaim.handle();
   cv_comm.handle();
   boardLedHandle();
-  // boardBuzzerHandle();
-  // buzzer.Handle();
+  boardBuzzerHandle();
+  buzzer.Handle();
 }
 
 // IWDG处理，true持续刷新，false进入STOP状态并停止刷新
@@ -858,22 +858,34 @@ void boardLedHandle(void) {
 void boardBuzzerHandle() {
   if (!board_comm.connect_.check()) {
     buzzer.SetBuzzer(8, H7);
+  } else if (!ultra_cap.connect_.check()) {
+    buzzer.SetBuzzer(4, H7);
   } else if (!hip_l.connect_.check()) {
-    buzzer.SetBuzzer(1, H1);
+    buzzer.SetBuzzer(1, M1);
   } else if (!knee_l.connect_.check()) {
-    buzzer.SetBuzzer(2, H1);
+    buzzer.SetBuzzer(2, M1);
   } else if (!hip_r.connect_.check()) {
-    buzzer.SetBuzzer(3, H1);
+    buzzer.SetBuzzer(3, M1);
   } else if (!knee_r.connect_.check()) {
-    buzzer.SetBuzzer(4, H1);
+    buzzer.SetBuzzer(4, M1);
   } else if (!wheel_l.connect_.check()) {
-    buzzer.SetBuzzer(1, L1);
+    buzzer.SetBuzzer(5, M1);
   } else if (!wheel_r.connect_.check()) {
-    buzzer.SetBuzzer(2, L1);
+    buzzer.SetBuzzer(6, M1);
   } else if (!GMY.connect_.check()) {
-    buzzer.SetBuzzer(3, L1);
+    buzzer.SetBuzzer(1, L1);
   } else if (!GMP.connect_.check()) {
+    buzzer.SetBuzzer(2, L1);
+  } else if (!STIR.connect_.check()) {
+    buzzer.SetBuzzer(3, L1);
+  } else if (!FRICL.connect_.check()) {
     buzzer.SetBuzzer(4, L1);
+  } else if (!FRICR.connect_.check()) {
+    buzzer.SetBuzzer(5, L1);
+  } else if (!referee.connect_.check()) {
+    buzzer.SetBuzzer(1, H7);
+  } else if (!cv_comm.aim_shoot_connect_.check()) {
+    buzzer.SetBuzzer(2, H7);
   } else {
     buzzer.SetBuzzer(0, 0);
   }
