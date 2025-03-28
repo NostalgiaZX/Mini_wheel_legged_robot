@@ -15,6 +15,7 @@ void DrawCap();
 void DrawError();
 void DrawMisc();
 void DrawStirTemp();
+void DrawTick();
 
 extern UI ui;
 extern CapComm ultra_cap;
@@ -25,7 +26,7 @@ extern Shoot shoot;
 
 extern bool boost_mode;
 
-UIFunc_t ui_func[]{DrawCap, DrawError, DrawMisc, DrawStirTemp};
+UIFunc_t ui_func[]{DrawCap, DrawError, DrawMisc, DrawStirTemp, DrawTick};
 
 void DrawCap() {
   float cap_energy =
@@ -174,4 +175,12 @@ void DrawStirTemp() {
                ->setPriority(5)
                ->setPriorityCalcFunc(defaultPriRule));
   }
+}
+
+void DrawTick() {
+  int32_t tick = HAL_GetTick() / 1000;
+
+  ui.add((new IntNum("tick", 4, WHITE, 3, 20, 1382, 260, tick))
+             ->setPriority(5)
+             ->setPriorityCalcFunc(defaultPriRule));
 }
