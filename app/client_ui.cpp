@@ -157,7 +157,7 @@ void DrawError() {
 }
 
 void DrawMisc() {
-  int32_t bullet_remaining = 600 - 1;
+  int32_t bullet_remaining = 600 - shoot.bullet_count_;
   ui.add((new IntNum("blt", 2, YELLOW, 3, 20, 1382, 460, bullet_remaining))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
