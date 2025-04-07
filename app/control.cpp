@@ -255,7 +255,11 @@ void gimbalChassisStartup() {
       } else {
         chassis.Stop();
       }
+    } else {
+      chassis.Working();
     }
+  } else {
+    chassis.Working();
   }
   allow_init_flag = false;
 }

@@ -328,8 +328,6 @@ void WheelLeggedChassis::Handle() {
   }
   StartupFSM();
   SetMotor();
-
-  work_mode_ = WorkMode::WORKING;
 }
 
 void WheelLeggedChassis::MotorOffset() {
