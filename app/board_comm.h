@@ -11,6 +11,7 @@
 #ifndef BOARD_COMM_H
 #define BOARD_COMM_H
 
+#include "app/_robot_switch.h"
 #include "base/common/connect.h"
 #include "can.h"
 
@@ -60,7 +61,13 @@ class BoardComm {
   const uint16_t master_id_ = 0x101;
   const uint16_t slave_id_ = 0x102;
 
+#if ROBOT_NATIONAL_SILVER
+  const uint16_t board_comm_id_base_ = 0x103;
+#elif ROBOT_NATIONAL_BLACK
   const uint16_t board_comm_id_base_ = 0x100;
+#elif ROBOT_LEAGUE_HERO
+  const uint16_t board_comm_id_base_ = 0x100;
+#endif
 };
 
 #endif  // BOARD_COMM_H
