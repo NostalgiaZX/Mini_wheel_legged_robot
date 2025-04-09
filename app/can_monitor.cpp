@@ -68,11 +68,16 @@ void canTxMonitor(void) {
   }
 #else
   if (HAL_GetTick() % 2 == 0) {
+    // dm_motor_driver.canTxMsg(1, dmmotor::ID_1_4);
+#if ROBOT_NATIONAL_DEMO || ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK
     lk_motor_driver[0].canTxMsg();  // can1, id: 0x146
+#endif
   } else {
     dm_motor_driver.canTxMsg(2, dmmotor::ID_1_4);
+#if ROBOT_NATIONAL_DEMO
+    mit_motor_driver[4].canTxMsg();  // can2, id: 0x006
+#endif
   }
 #endif
-
   osDelay(1);
 }

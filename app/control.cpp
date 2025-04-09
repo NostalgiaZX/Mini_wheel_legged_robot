@@ -299,11 +299,11 @@ bool robotStartup(void) {
   if (!gimbal.initFinish()) {
     flag = false;
   }
-#endif
 
+#endif
   allow_init_flag = false;
 
-#if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK
+#if ROBOT_NATIONAL_DEMO || ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK
   shoot.initStir();
 #endif
   shoot.setShootParam(120, 10);
