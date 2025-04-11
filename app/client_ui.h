@@ -7,7 +7,7 @@
 
 #include "base/referee_comm/referee_ui.h"
 
-#define UI_FUNC_NUM 7
+#define UI_FUNC_NUM 3
 
 extern UIFunc_t ui_func[UI_FUNC_NUM];
 

@@ -3,22 +3,22 @@
 //
 
 #include "client_ui.h"
+#include "app/imu_monitor.h"
 #include "app/motor_monitor.h"
 #include "app/shoot.h"
 #include "app/wheel_legged_chassis.h"
 #include "base/cap_comm/cap_comm.h"
 #include "base/common/math.h"
 #include "base/cv_comm/cv_comm.h"
-#include "app/imu_monitor.h"
 #include "base/referee_comm/referee_comm.h"
 
 void DrawCap();
 void DrawError();
 void DrawMisc();
-void DrawStirTemp();
-void DrawTick();
-void DrawPitch();
-void DrawYaw();
+// void DrawStirTemp();
+// void DrawTick();
+// void DrawPitch();
+// void DrawYaw();
 
 extern UI ui;
 extern CapComm ultra_cap;
@@ -29,8 +29,9 @@ extern Shoot shoot;
 
 extern bool boost_mode;
 
-UIFunc_t ui_func[]{DrawCap,  DrawError, DrawMisc, DrawStirTemp,
-                   DrawTick, DrawPitch, DrawYaw};
+// UIFunc_t ui_func[]{DrawCap,  DrawError, DrawMisc, DrawStirTemp,
+//                    DrawTick, DrawPitch, DrawYaw};
+UIFunc_t ui_func[]{DrawCap, DrawError, DrawMisc};
 
 void DrawCap() {
   float cap_energy =
@@ -167,40 +168,40 @@ void DrawMisc() {
              ->setPriorityCalcFunc(defaultPriRule));
 }
 
-void DrawStirTemp() {
-  int32_t stir_temp = STIR.motor_data_.temp;
-  int32_t warning_temp = 90;
-  if (stir_temp >= warning_temp) {
-    ui.add((new IntNum("stir_temp", 3, PURPLE, 3, 20, 1382, 360, stir_temp))
-               ->setPriority(5)
-               ->setPriorityCalcFunc(defaultPriRule));
-  } else {
-    ui.add((new IntNum("stir_temp", 3, YELLOW, 3, 20, 1382, 360, stir_temp))
-               ->setPriority(5)
-               ->setPriorityCalcFunc(defaultPriRule));
-  }
-}
-
-void DrawTick() {
-  int32_t tick = HAL_GetTick() / 1000;
-
-  ui.add((new IntNum("tick", 4, WHITE, 3, 20, 1382, 310, tick))
-             ->setPriority(5)
-             ->setPriorityCalcFunc(defaultPriRule));
-}
-
-void DrawPitch() {
-  int32_t pitch = gimbal_imu.euler_deg_.pitch;
-
-  ui.add((new IntNum("pitch", 4, YELLOW, 3, 20, 1382, 260, pitch))
-             ->setPriority(5)
-             ->setPriorityCalcFunc(defaultPriRule));
-}
-
-void DrawYaw() {
-  float yaw = gimbal_imu.euler_deg_.yaw;
-
-  ui.add((new FloatNum("yaw", 4, YELLOW, 3, 20, 4, 1282, 260, yaw))
-             ->setPriority(5)
-             ->setPriorityCalcFunc(defaultPriRule));
-}
+// void DrawStirTemp() {
+//   int32_t stir_temp = STIR.motor_data_.temp;
+//   int32_t warning_temp = 90;
+//   if (stir_temp >= warning_temp) {
+//     ui.add((new IntNum("stir_temp", 3, PURPLE, 3, 20, 1382, 360, stir_temp))
+//                ->setPriority(5)
+//                ->setPriorityCalcFunc(defaultPriRule));
+//   } else {
+//     ui.add((new IntNum("stir_temp", 3, YELLOW, 3, 20, 1382, 360, stir_temp))
+//                ->setPriority(5)
+//                ->setPriorityCalcFunc(defaultPriRule));
+//   }
+// }
+//
+// void DrawTick() {
+//   int32_t tick = HAL_GetTick() / 1000;
+//
+//   ui.add((new IntNum("tick", 4, WHITE, 3, 20, 1382, 310, tick))
+//              ->setPriority(5)
+//              ->setPriorityCalcFunc(defaultPriRule));
+// }
+//
+// void DrawPitch() {
+//   int32_t pitch = gimbal_imu.euler_deg_.pitch;
+//
+//   ui.add((new IntNum("pitch", 4, YELLOW, 3, 20, 1382, 260, pitch))
+//              ->setPriority(5)
+//              ->setPriorityCalcFunc(defaultPriRule));
+// }
+//
+// void DrawYaw() {
+//   float yaw = gimbal_imu.euler_deg_.yaw;
+//
+//   ui.add((new FloatNum("yaw", 4, YELLOW, 3, 20, 4, 1282, 260, yaw))
+//              ->setPriority(5)
+//              ->setPriorityCalcFunc(defaultPriRule));
+// }
