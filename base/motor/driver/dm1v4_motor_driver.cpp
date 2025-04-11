@@ -1,12 +1,12 @@
 /**
 ******************************************************************************
- * @file    dm_motor_driver.cpp/h
- * @brief   DM motor driver(DM8009). DM电机驱动
- * @author  shj_available
- * @note
- *
- ******************************************************************************
- */
+* @file    dm_motor_driver.cpp/h
+* @brief   DM motor driver(DM8009). DM电机驱动
+* @author  shj_available
+* @note
+*
+******************************************************************************
+*/
 
 #include "base/motor/driver/dm1v4_motor_driver.h"
 #include "base/common/math.h"
@@ -27,7 +27,7 @@ void DMMotorDriver::idConfig(void) {
 // Transmit control value package. Called in canTask.
 // 控制量打包发送，在CANTask中和其他CAN通信函数统一管理调用
 void DMMotorDriver::canTxMsg(uint8_t can_channel,
-                              dmmotor::CANIDRange_e id_range) {
+                             dmmotor::CANIDRange_e id_range) {
   Motor** can_motor;
   if (can_channel == 1) {
     hcan_ = &hcan1;
@@ -56,7 +56,8 @@ void DMMotorDriver::canTxMsg(uint8_t can_channel,
       can_tx_data_[2 * i + 1] = 0;
     } else {
       can_tx_data_[2 * i] = (can_motor[i + motor_id_base_]->intensity_ & 0xFF);
-      can_tx_data_[2 * i + 1] = (can_motor[i + motor_id_base_]->intensity_ >> 8);
+      can_tx_data_[2 * i + 1] =
+          (can_motor[i + motor_id_base_]->intensity_ >> 8);
     }
   }
 
@@ -67,7 +68,7 @@ void DMMotorDriver::canTxMsg(uint8_t can_channel,
 // Transmit control value package. Called in canTask.
 // 校验CAN通道和ID
 bool DMMotorDriver::canRxMsgCheck(CAN_HandleTypeDef* hcan,
-                                   CAN_RxHeaderTypeDef rx_header) {
+                                  CAN_RxHeaderTypeDef rx_header) {
   return rx_header.StdId >= 0x301 && rx_header.StdId <= 0x308;
 }
 
@@ -75,8 +76,8 @@ bool DMMotorDriver::canRxMsgCheck(CAN_HandleTypeDef* hcan,
 // HAL_CAN_RxFifo0MsgPendingCallback()
 // 电调反馈信息接收回调，在HAL_CAN_RxFifo0MsgPendingCallback中调用
 void DMMotorDriver::canRxMsgCallback(CAN_HandleTypeDef* hcan,
-                                      CAN_RxHeaderTypeDef rx_header,
-                                      uint8_t rx_data[8]) {
+                                     CAN_RxHeaderTypeDef rx_header,
+                                     uint8_t rx_data[8]) {
   // Judge CAN message id
   // 判断CAN数据包id是否属于DJI电机id范围
   if (rx_header.StdId < 0x301 || rx_header.StdId > 0x308) {
@@ -129,7 +130,9 @@ void DMMotorDriver::canRxMsgCallback(CAN_HandleTypeDef* hcan,
         math::rpm2dps(raw_data->rotate_speed_rpm) / m->ratio_ / 100.0;  // dps
     // Update current and temperature
     // 更新转矩电流和温度
-    m->motor_data_.current = raw_data->torq_current/1000*1.281987;//反馈电流值mA*转成A*1.281987
+    m->motor_data_.current =
+        1.281987f * raw_data->torq_current /
+        1000;  // 反馈电流值mA*转成A*1.281987, 实际上是扭矩值
     m->motor_data_.temp = raw_data->temp;
     // update encoder angle record
     // 更新编码器角度记录
