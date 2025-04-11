@@ -30,9 +30,9 @@ float TorqueTo_DM8009_Intensity(const float& torque, const float& speed = 0) {
 }
 
 // Chassis motor 底盘电机
-Motor wheel_l(Motor::M3508, 13.3f, Motor::TORQUE, PID(), PID(), true,
+Motor wheel_l(Motor::M3508, 16.3f, Motor::TORQUE, PID(), PID(), true,
               Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueToC620Intensity);
-Motor wheel_r(Motor::M3508, -13.3f, Motor::TORQUE, PID(), PID(), true,
+Motor wheel_r(Motor::M3508, -16.3f, Motor::TORQUE, PID(), PID(), true,
               Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueToC620Intensity);
 
 #if ROBOT_LEAGUE_HERO
@@ -111,10 +111,10 @@ Motor GMY(Motor::GM6020_VOLTAGE, -1,
           PID(230, 0, 0, 500, 30000),       // spid
           true);                            // use kf
 Motor GMP(Motor::GM6020_VOLTAGE, 1,
-          Motor::POSITION_SPEED,          // type, ratio, method
+          Motor::POSITION_SPEED,            // type, ratio, method
           PID(25, 0.5, 350, 5, 1800, 0.1),  // ppid
-          PID(120, 1, 0, 500, 30000),     // spid
-          true);                          // use kf
+          PID(120, 1, 0, 500, 30000),       // spid
+          true);                            // use kf
 #endif
 
 // DJI Motor id config, M3508/M2006: 1~8, GM6020: 5~11
@@ -149,30 +149,30 @@ Motor* can2_dji_motor[11] = {
 
 #elif ROBOT_NATIONAL_SILVER
 Motor* can1_dji_motor[11] = {
-  nullptr,  // id:1
-  nullptr,  // id:2
-  nullptr,  // id:3
-  nullptr,  // id:4
-  &GMY,     // id:5
-  &GMP,     // id:6
-  &FRICL,   // id:7
-  &FRICR,   // id:8
-  nullptr,  // id:9
-  nullptr,  // id:10
-  nullptr   // id:11
+    nullptr,  // id:1
+    nullptr,  // id:2
+    nullptr,  // id:3
+    nullptr,  // id:4
+    &GMY,     // id:5
+    &GMP,     // id:6
+    &FRICL,   // id:7
+    &FRICR,   // id:8
+    nullptr,  // id:9
+    nullptr,  // id:10
+    nullptr   // id:11
 };
 Motor* can2_dji_motor[11] = {
-  nullptr,   // id:1
-  nullptr,   // id:2
-  nullptr,   // id:3
-  nullptr,   // id:4
-  &wheel_r,   // id:5
-  &wheel_l,  // id:6
-  nullptr,  // id:7
-  nullptr,   // id:8
-  nullptr,   // id:9
-  nullptr,   // id:10
-  nullptr    // id:11
+    nullptr,   // id:1
+    nullptr,   // id:2
+    nullptr,   // id:3
+    nullptr,   // id:4
+    &wheel_r,  // id:5
+    &wheel_l,  // id:6
+    nullptr,   // id:7
+    nullptr,   // id:8
+    nullptr,   // id:9
+    nullptr,   // id:10
+    nullptr    // id:11
 };
 #else
 Motor* can1_dji_motor[11] = {
@@ -311,8 +311,8 @@ Motor* can1_dm_motor[8] = {
     nullptr,  // id:8
 };
 Motor* can2_dm_motor[8] = {
-    &knee_l,   // id:1
-    &hip_l,  // id:2
+    &knee_l,  // id:1
+    &hip_l,   // id:2
     &hip_r,   // id:3
     &knee_r,  // id:4
     nullptr,  // id:5
@@ -324,24 +324,24 @@ Motor* can2_dm_motor[8] = {
 MITMotorDriver mit_motor_driver[] = {};
 
 Motor* can1_dm_motor[8] = {
-  nullptr,  // id:1
-  nullptr,  // id:2
-  nullptr,  // id:3
-  nullptr,  // id:4
-  nullptr,  // id:5
-  nullptr,  // id:6
-  nullptr,  // id:7
-  nullptr,  // id:8
+    nullptr,  // id:1
+    nullptr,  // id:2
+    nullptr,  // id:3
+    nullptr,  // id:4
+    nullptr,  // id:5
+    nullptr,  // id:6
+    nullptr,  // id:7
+    nullptr,  // id:8
 };
 Motor* can2_dm_motor[8] = {
-  &hip_l,   // id:1
-  &knee_l,  // id:2
-  &hip_r,   // id:3
-  &knee_r,  // id:4
-  nullptr,  // id:5
-  nullptr,  // id:6
-  nullptr,  // id:7
-  nullptr,  // id:8
+    &hip_l,   // id:1
+    &knee_l,  // id:2
+    &hip_r,   // id:3
+    &knee_r,  // id:4
+    nullptr,  // id:5
+    nullptr,  // id:6
+    nullptr,  // id:7
+    nullptr,  // id:8
 };
 #endif
 
