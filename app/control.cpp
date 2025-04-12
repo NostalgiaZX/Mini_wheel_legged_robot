@@ -31,7 +31,7 @@
 #include "base/remote/remote.h"
 #include "base/remote/wfly.h"
 #include "base/servo/servo.h"
-#include "base/tof/tof.h"
+#include "base/tof_comm/tof_comm.h"
 
 void iwdgHandler(bool iwdg_refresh_flag);
 void robotPowerStateFSM(bool stop_flag);
@@ -51,7 +51,7 @@ extern CapComm ultra_cap;
 extern RefereeComm referee;
 extern BoardComm board_comm;
 extern ImuComm imu_comm;
-extern TOF tof;
+extern TOFComm tof_comm;
 
 #if ROBOT_NATIONAL_SILVER
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {

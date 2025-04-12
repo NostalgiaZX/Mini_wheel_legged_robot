@@ -29,7 +29,7 @@
 #include "base/remote/remote.h"
 #include "base/remote/wfly.h"
 #include "base/servo/servo.h"
-#include "base/tof/tof.h"
+#include "base/tof_comm/tof_comm.h"
 
 #ifdef RC_UART
 #ifdef RF206S
@@ -66,7 +66,7 @@ SerialStudio serial_tool;
 CapComm ultra_cap(&hcan1);
 BoardComm board_comm(&hcan1);
 ImuComm imu_comm(&hcan2);
-TOF tof;
+TOFComm tof_comm(&hcan1);
 
 /* FreeRTOS tasks-----------------------------------------------------------*/
 osThreadId controlTaskHandle;
