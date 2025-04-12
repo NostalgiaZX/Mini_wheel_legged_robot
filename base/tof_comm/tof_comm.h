@@ -46,8 +46,8 @@ class TOFComm {
   struct RxMsg {
     uint16_t tof_distance_right;
     uint16_t tof_distance_left;
-    uint32_t reserve;
-  } rx_msg_;
+    uint8_t reserve[4];
+  } __packed rx_msg_;
 
  private:
   CAN_HandleTypeDef* hcan_;
