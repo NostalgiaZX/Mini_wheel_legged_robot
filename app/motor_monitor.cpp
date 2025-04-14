@@ -79,9 +79,9 @@ Motor knee_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(), PID(), true,
 const PID fricl_spid(4, 0, 0, 0, 16384);
 const PID fricr_spid(4, 0, 0, 0, 16384);
 Motor FRICL(Motor::M3508, -1, Motor::SPEED,  // type, ratio, method
-            PID(), fricl_spid);         // ppid, spid
+            PID(), fricl_spid);              // ppid, spid
 Motor FRICR(Motor::M3508, -1, Motor::SPEED,  // type, ratio, method
-            PID(), fricr_spid);         // ppid, spid
+            PID(), fricr_spid);              // ppid, spid
 
 // Stir motor
 #if ROBOT_LEAGUE_HERO
@@ -100,24 +100,24 @@ Motor GMY(Motor::GM6020_CURRENT, -1,
           Motor::POSITION_SPEED,            // type, ratio, method
           PID(30, 0.3, 110, 20, 480, 0.1),  // ppid
           PID(230, 0, 0, 500, 30000),       // spid
-          true);                            // use kf
+          false);                           // use kf
 
 Motor GMP(Motor::GM6020_CURRENT, 1,
           Motor::POSITION_SPEED,          // type, ratio, method
           PID(22, 1, 300, 5, 1800, 0.1),  // ppid
           PID(120, 1, 0, 500, 30000),     // spid
-          true);                          // use kf
+          false);                         // use kf
 #else
 Motor GMY(Motor::GM6020_VOLTAGE, -1,
           Motor::POSITION_SPEED,            // type, ratio, method
           PID(30, 0.3, 110, 20, 480, 0.1),  // ppid
           PID(230, 0, 0, 500, 30000),       // spid
-          true);                            // use kf
+          false);                           // use kf
 Motor GMP(Motor::GM6020_VOLTAGE, 1,
           Motor::POSITION_SPEED,            // type, ratio, method
           PID(25, 0.5, 350, 5, 1800, 0.1),  // ppid
           PID(120, 1, 0, 500, 30000),       // spid
-          true);                            // use kf
+          false);                           // use kf
 #endif
 
 // DJI Motor id config, M3508/M2006: 1~8, GM6020: 5~11
