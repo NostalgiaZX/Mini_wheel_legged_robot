@@ -79,9 +79,9 @@ Motor knee_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(), PID(), true,
 const PID fricl_spid(4, 0, 0, 0, 16384);
 const PID fricr_spid(4, 0, 0, 0, 16384);
 Motor FRICL(Motor::M3508, -1, Motor::SPEED,  // type, ratio, method
-            PID(), PID(fricl_spid));         // ppid, spid
+            PID(), fricl_spid);         // ppid, spid
 Motor FRICR(Motor::M3508, -1, Motor::SPEED,  // type, ratio, method
-            PID(), PID(fricr_spid));         // ppid, spid
+            PID(), fricr_spid);         // ppid, spid
 
 // Stir motor
 #if ROBOT_LEAGUE_HERO
