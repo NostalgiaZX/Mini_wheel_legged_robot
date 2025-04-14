@@ -56,12 +56,6 @@ void WheelLeggedChassis::Initialize() {
   target_height_ = 0.15f;
 
   // Initialize motor control
-  wheel_l_->method_ = Motor::TORQUE;
-  wheel_r_->method_ = Motor::TORQUE;
-  knee_l_->method_ = Motor::TORQUE;
-  knee_r_->method_ = Motor::TORQUE;
-  hip_l_->method_ = Motor::TORQUE;
-  hip_r_->method_ = Motor::TORQUE;
   wheel_l_->targetTorque() = 0.f;
   wheel_r_->targetTorque() = 0.f;
   knee_l_->targetTorque() = 0.f;
