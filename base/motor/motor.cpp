@@ -228,6 +228,7 @@ void Motor::setSpeed(const float& target_speed, const float& ff_intensity) {
 // 设置控制反馈数据源 (重要! 单位: deg, dps)
 // nullptr: use motor_data_ as feedback source
 // 空指针: 使用motor_data_作为反馈数据源
+// 可选: imu, encoder, encoder after kalman filter
 void Motor::setFdbSrc(float* fdb_angle_src, float* fdb_speed_src) {
   if (fdb_angle_src != nullptr) {
     if (control_data_.fdb_angle_src != fdb_angle_src) {
