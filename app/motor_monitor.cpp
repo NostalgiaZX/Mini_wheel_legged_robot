@@ -48,39 +48,27 @@ Motor wheel_r(Motor::M3508, -13.3f, Motor::TORQUE, PID(), PID(), true,
 #endif
 
 #if ROBOT_LEAGUE_HERO
-Motor hip_l(Motor::MIT, -1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
-            PID(0.2, 0.01, 0, 2, 5), true);
-Motor hip_r(Motor::MIT, 1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
-            PID(0.2, 0.01, 0, 2, 5), true);
-Motor knee_l(Motor::MIT, -1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
-             PID(0.2, 0.01, 0, 2, 5), true);
-Motor knee_r(Motor::MIT, 1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
-             PID(0.2, 0.01, 0, 2, 5), true);
+Motor hip_l(Motor::MIT, -1.0f, Motor::TORQUE, PID(), PID(), true);
+Motor hip_r(Motor::MIT, 1.0f, Motor::TORQUE, PID(), PID(), true);
+Motor knee_l(Motor::MIT, -1.0f, Motor::TORQUE, PID(), PID(), true);
+Motor knee_r(Motor::MIT, 1.0f, Motor::TORQUE, PID(), PID(), true);
 #elif ROBOT_NATIONAL_SILVER
-Motor hip_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
-            PID(0.2, 0.01, 0, 2, 5), true,
+Motor hip_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(), PID(), true,
             Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
-Motor hip_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
-            PID(0.2, 0.01, 0, 2, 5), true,
+Motor hip_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(), PID(), true,
             Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
-Motor knee_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
-             PID(0.2, 0.01, 0, 2, 5), true,
+Motor knee_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(), PID(), true,
              Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
-Motor knee_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
-             PID(0.2, 0.01, 0, 2, 5), true,
+Motor knee_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(), PID(), true,
              Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
 #elif ROBOT_NATIONAL_BLACK
-Motor hip_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
-            PID(0.2, 0.01, 0, 2, 5), true,
+Motor hip_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(), PID(), true,
             Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
-Motor hip_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
-            PID(0.2, 0.01, 0, 2, 5), true,
+Motor hip_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(), PID(), true,
             Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
-Motor knee_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
-             PID(0.2, 0.01, 0, 2, 5), true,
+Motor knee_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(), PID(), true,
              Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
-Motor knee_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
-             PID(0.2, 0.01, 0, 2, 5), true,
+Motor knee_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(), PID(), true,
              Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
 #endif
 
