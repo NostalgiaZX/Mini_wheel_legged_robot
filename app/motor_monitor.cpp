@@ -29,7 +29,7 @@ float TorqueTo_DM8009_Intensity(const float& torque, const float& speed = 0) {
   return intensity;
 }
 
-// Chassis motor 底盘电机
+// Chassis wheel motor 底盘轮电机
 #if ROBOT_LEAGUE_HERO
 Motor wheel_l(Motor::M3508, 16.3f, Motor::TORQUE, PID(), PID(), true,
               Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueToC620Intensity);
@@ -47,6 +47,7 @@ Motor wheel_r(Motor::M3508, -13.3f, Motor::TORQUE, PID(), PID(), true,
               Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueToC620Intensity);
 #endif
 
+// Chassis joint motor 底盘关节电机
 #if ROBOT_LEAGUE_HERO
 Motor hip_l(Motor::MIT, -1.0f, Motor::TORQUE, PID(), PID(), true);
 Motor hip_r(Motor::MIT, 1.0f, Motor::TORQUE, PID(), PID(), true);
