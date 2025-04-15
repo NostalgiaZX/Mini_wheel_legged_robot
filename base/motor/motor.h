@@ -155,18 +155,19 @@ class Motor {
     float feedforward_speed, feedforward_intensity;
   } control_data_;
 
-  // motor data 电机自身角度/转速信息，在update中更新
+  // motor data 电机自身角度/转速信息，接收电机反馈报文后更新
   struct MotorData {
-    float angle;           // deg 电机累计角度
+    float angle;           // deg 电机输出轴累计角度
     float ecd_angle;       // deg 编码器角度
     float last_ecd_angle;  // deg 前一次编码器角度
-    float rotate_speed;    // dps, 反馈角速度
+    float rotate_speed;    // dps 输出轴角速度
     float current;         // 转矩电流反馈
     float temp;            // 温度反馈
   } motor_data_;
 
   // algorithm 控制算法
   PID ppid_, spid_;  // 位置/速度pid
+
   // Kalman filter 卡尔曼滤波相关
   bool use_kf_ = false;
   KalmanFilter kf_;
