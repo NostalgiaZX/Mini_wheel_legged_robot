@@ -51,13 +51,13 @@ void DMMotorDriver::canTxMsg(uint8_t can_channel,
     motor_id_base_ = 4;
   }
   for (int i = 0; i < 4; i++) {
-    if (can_motor[i + motor_id_base_] == nullptr) {
+    Motor* motor = can_motor[i + motor_id_base_];
+    if (motor == nullptr) {
       can_tx_data_[2 * i] = 0;
       can_tx_data_[2 * i + 1] = 0;
     } else {
-      can_tx_data_[2 * i] = (can_motor[i + motor_id_base_]->intensity_ & 0xFF);
-      can_tx_data_[2 * i + 1] =
-          (can_motor[i + motor_id_base_]->intensity_ >> 8);
+      can_tx_data_[2 * i] = (motor->intensity_ & 0xFF);
+      can_tx_data_[2 * i + 1] = (motor->intensity_ >> 8);
     }
   }
 
