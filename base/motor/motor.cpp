@@ -173,9 +173,9 @@ void Motor::handle(void) {
     intensity_float_ = 0;
   }
   // 根据减速比确定输出方向
+  // 输出限幅
   intensity_float_ = math::limit(intensity_float_ * math::sign(ratio_),
                                  -info_.max_intensity, info_.max_intensity);
-  // 输出限幅
   intensity_ = intensity_float_;
 }
 
