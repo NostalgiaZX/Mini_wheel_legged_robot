@@ -17,7 +17,18 @@
 // 电机参数配置
 
 float TorqueToC620Intensity(const float& torque, const float& speed = 0) {
-  float intensity = torque * 3.7e3f;
+  // 系数计算方式：k = 线性映射系数/转矩系数
+  // 其中 线性映射系数 = 控制量最大值/Imax = 16384/20
+  // 3508在19.2减速比下的转矩系数为0.3
+  // 转矩系数 = 0.3 / 19.2 * 减速比
+  // TODO: 将电机的转矩系数用Motor初始化得到的ratio_计算
+#if ROBOT_NATIONAL_SILVER
+  float intensity = torque * (16384.f / 20.f) / (0.3f / 19.2f * 16.3f);
+#elif ROBOT_NATIONAL_BLACK
+  float intensity = torque * (16384.f / 20.f) / (0.3f / 19.2f * 13.3f);
+#elif ROBOT_LEAGUE_HERO
+  float intensity = torque * (16384.f / 20.f) / (0.3f / 19.2f * 16.3f);
+#endif
   return intensity;
 }
 
