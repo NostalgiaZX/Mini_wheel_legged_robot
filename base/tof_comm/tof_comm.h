@@ -71,6 +71,9 @@ class TOFComm {
       -0.02f + 0.225f;  // tof的偏移量(偏大) + tof离车中心的距离(靠前)
                         // tof测量的距离加offset等于底盘中心的距离
 
+  const uint8_t max_distance_change_per_tick =
+      3;  // mm per ms, equivalent to max speed
+
   const uint16_t tof_id_ = 0x666;
   const uint16_t board_id_ = 0x667;
 };

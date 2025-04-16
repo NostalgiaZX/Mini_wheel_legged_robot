@@ -43,8 +43,18 @@ void TOFComm::canRxMsgCallback(CAN_HandleTypeDef* hcan,
                                uint8_t rx_data[8]) {
   memcpy(&rx_msg_, rx_data, 8);
 
-  tof_distance_right_ = rx_msg_.tof_distance_right * 0.001;  // 单位m
-  tof_distance_left_ = rx_msg_.tof_distance_left * 0.001;    // 单位m
+  // tof_distance_right_ = rx_msg_.tof_distance_right * 0.001;  // 单位m
+  // tof_distance_left_ = rx_msg_.tof_distance_left * 0.001;    // 单位m
+
+  float max_distance_change = max_distance_change_per_tick *
+                              (HAL_GetTick() - connect_.lastTick()) * 0.001;
+
+  tof_distance_right_ = math::limit(rx_msg_.tof_distance_right * 0.001,
+                                    tof_distance_right_ - max_distance_change,
+                                    tof_distance_right_ + max_distance_change);
+  tof_distance_left_ = math::limit(rx_msg_.tof_distance_left * 0.001,
+                                   tof_distance_left_ - max_distance_change,
+                                   tof_distance_left_ + max_distance_change);
 
   if (tof_distance_left_ != 0 && tof_distance_right_ != 0) {
     angle_ = math::rad2deg(
