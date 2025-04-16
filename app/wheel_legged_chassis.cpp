@@ -53,7 +53,8 @@ void WheelLeggedChassis::Initialize() {
   tall_mode_ = TallMode::OFF;
 
   // Initialize leg control
-  target_height_ = 0.15f;
+  // target_height_ = 0.15f;
+  SetLegLength(LegLengthPreset::DEFAULT);
 
   // Initialize motor control
   wheel_l_->method_ = Motor::TORQUE;
