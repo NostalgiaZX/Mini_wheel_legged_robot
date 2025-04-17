@@ -528,7 +528,7 @@ void robotControl(void) {
       // 起跳时离台阶距离 x = 0.38 * v - 0.465 / 2 +- 0.05
       // chassis.JumpStart();
       float robot_target_distance =
-          0.367f * chassis.x().s_dot - 0.2325f;  // 车的中心的目标距离
+          0.367f * chassis.x().s_dot - 0.2325f*0;  // 车的中心的目标距离
       robot_target_distance = math::limitMin(robot_target_distance, 0);
       target_distance_ = robot_target_distance;
       if (can_jump && chassis.x().s_dot > 2.4f &&
