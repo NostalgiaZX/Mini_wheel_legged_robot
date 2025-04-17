@@ -589,6 +589,11 @@ void WheelLeggedChassis::Reference() {
   x_d_.theta_b = 0.f;
   x_d_.theta_b_dot = 0.f;
 
+  if (chassis_mode_ == ChassisMode::JUMP_HOLD || chassis_mode_ == ChassisMode::JUMP_LAND) {
+    x_d_.theta_ll = 0;
+    x_d_.theta_lr = 0;
+  }
+
   float l = target_height_;
   if (startup_state_ != StartupState::STARTUP_FINISHED) {
     l = 0.f;
