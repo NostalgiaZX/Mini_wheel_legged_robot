@@ -69,7 +69,7 @@ class TOFComm {
   float tof_distance_left_;   // 左侧tof测距
   float center_distance_;     // 底盘中心距离
   float closest_distance_;    // 底盘离台阶最近距离
-  float error_distance_;     // 左右tof测距差值
+  float error_distance_;      // 左右tof测距差值
 
   // 单位 度
   float angle_;  // 台阶法向与底盘前进方向的夹角

@@ -47,10 +47,13 @@ void TOFComm::canRxMsgCallback(CAN_HandleTypeDef* hcan,
   // tof_distance_left_ = rx_msg_.tof_distance_left * 0.001;    // 单位m
 
   if (rx_msg_.tof_distance_left != 0 && rx_msg_.tof_distance_right != 0) {
-    // tof_distance_right_ = math::limit(rx_msg_.tof_distance_right * 0.001 + tof_offset_,
-    //                                 tof_distance_right_ - max_distance_change,
-    //                                 tof_distance_right_ + max_distance_change);
-    // tof_distance_left_ = math::limit(rx_msg_.tof_distance_left * 0.001 + tof_offset_,
+    // tof_distance_right_ = math::limit(rx_msg_.tof_distance_right * 0.001 +
+    // tof_offset_,
+    //                                 tof_distance_right_ -
+    //                                 max_distance_change, tof_distance_right_
+    //                                 + max_distance_change);
+    // tof_distance_left_ = math::limit(rx_msg_.tof_distance_left * 0.001 +
+    // tof_offset_,
     //                                tof_distance_left_ - max_distance_change,
     //                                tof_distance_left_ + max_distance_change);
     float max_distance_change = max_distance_change_per_tick *
@@ -59,26 +62,34 @@ void TOFComm::canRxMsgCallback(CAN_HandleTypeDef* hcan,
     tof_distance_right_ = rx_msg_.tof_distance_right * 0.001 + tof_offset_;
     tof_distance_left_ = rx_msg_.tof_distance_left * 0.001 + tof_offset_;
 
-    // tof_distance_right_ = right_dis_filter_.update(tof_distance_right_ * 1000) * 0.001;
-    // tof_distance_left_ = left_dis_filter_.update(tof_distance_left_ * 1000) * 0.001;
+    // tof_distance_right_ = right_dis_filter_.update(tof_distance_right_ *
+    // 1000) * 0.001; tof_distance_left_ =
+    // left_dis_filter_.update(tof_distance_left_ * 1000) * 0.001;
 
     // mon = tof_distance_left_ - tof_distance_right_;
-    error_distance_ = math::limit(tof_distance_left_ - tof_distance_right_, -tof_spacing, tof_spacing);
-    // error_distance_ = dis_error_filter.update(error_distance_ * 1000) * 0.001;
+    error_distance_ = math::limit(tof_distance_left_ - tof_distance_right_,
+                                  -tof_spacing, tof_spacing);
+    // error_distance_ = dis_error_filter.update(error_distance_ * 1000) *
+    // 0.001;
 
-    angle_ = math::limit(math::rad2deg(atanf(error_distance_ / tof_spacing)),-45,45);
+    angle_ = math::limit(math::rad2deg(atanf(error_distance_ / tof_spacing)),
+                         -45, 45);
 
-    center_distance_ = math::limit((tof_distance_left_ + tof_distance_right_) / 2,
-                                  center_distance_ - max_distance_change,
-                                  center_distance_ + max_distance_change);
+    center_distance_ =
+        math::limit((tof_distance_left_ + tof_distance_right_) / 2,
+                    center_distance_ - max_distance_change,
+                    center_distance_ + max_distance_change * 1.5);
     // center_distance_ = (tof_distance_left_ + tof_distance_right_) / 2;
 
-    // closest_distance_ = center_distance_ - wheel_base / 2 * fabs(tanf(math::deg2rad(angle_)));
-    closest_distance_ = math::limit(center_distance_ - wheel_base / 2 * fabs(tanf(math::deg2rad(angle_))),
-      closest_distance_ - max_distance_change,
-      closest_distance_ + max_distance_change);
+    // closest_distance_ = center_distance_ - wheel_base / 2 *
+    // fabs(tanf(math::deg2rad(angle_)));
+    closest_distance_ = math::limit(
+        center_distance_ - wheel_base / 2 * fabs(tanf(math::deg2rad(angle_))),
+        closest_distance_ - max_distance_change,
+        closest_distance_ + max_distance_change * 1.5);
     // mon = closest_distance_;
-    // closest_distance_ = closest_dis_filter_.update(closest_distance_*1000)*0.001;
+    // closest_distance_ =
+    // closest_dis_filter_.update(closest_distance_*1000)*0.001;
     closest_distance_ = closest_distance_filter_.update(closest_distance_);
 
     connect_.refresh();
