@@ -104,9 +104,10 @@ enum RobotPowerState_e {
   STARTUP = 1,
   WORKING = 2,
 } robot_state;
+
 // 初始化标志
 bool robot_init_flag = false;
-bool allow_init_flag = false;  // 允许进入底盘初始化
+
 // 遥控器挡位记录
 #ifdef RF206S
 WFLY::RCSwitch last_rc_switch;
@@ -119,6 +120,14 @@ RCKey last_key;
 
 bool IsPressed(uint16_t key) {
   return (rc.key_ & key) == key;
+}
+
+// 执行翻倒起身
+bool IfExecuteSelfRecovery() {
+  return (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::UP &&
+          rc.channel_.dial_wheel < -500) ||
+         (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::MID &&
+          IsPressed(KEY_RESET));
 }
 
 // 控制初始化
@@ -216,25 +225,12 @@ void robotReset(void) {
 }
 
 void gimbalChassisStartup() {
-  if (!chassis.IsWideRangeStartupState()) {
-    gimbal.need_full_init_ = true;
-  } else {
-    gimbal.need_full_init_ = false;
-  }
-
-  if ((rc.switch_.l == RC::DOWN && rc.switch_.r == RC::UP &&
-       rc.channel_.dial_wheel < -500) ||
-      (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::MID &&
-       IsPressed(KEY_RESET))) {
-    allow_init_flag = true;
-  } else {
-    allow_init_flag = false;
-  }
+  gimbal.need_full_init_ = !chassis.IsWideRangeStartupState();
 
   if (chassis.IsWideRangeStartupState()) {
     gimbal.init();
-    gimbal.handle();
-    if (allow_init_flag) {
+    gimbal.handle();  // TODO: redundant
+    if (IfExecuteSelfRecovery()) {
       chassis.Working();
     } else {
       chassis.Stop();
@@ -242,7 +238,7 @@ void gimbalChassisStartup() {
   } else if (chassis.GetStartupState() ==
              WheelLeggedChassis::StartupState::ROTATE) {
     gimbal.init();
-    gimbal.handle();
+    gimbal.handle();  // TODO: redundant
     if (!gimbal.initFinish()) {
       // when rotating leg will interfere with gimbal
       if (!(GMY.connect_.check() &&
@@ -261,54 +257,32 @@ void gimbalChassisStartup() {
   } else {
     chassis.Working();
   }
-  allow_init_flag = false;
 }
 
 bool robotStartup(void) {
-  bool flag = true;
-
   // 等待双板通信连通
   if (!board_comm.connect_.check()) {
     return false;
   }
 
-  if ((rc.switch_.l == RC::DOWN && rc.switch_.r == RC::UP &&
-       rc.channel_.dial_wheel < -500) ||
-      (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::MID &&
-       IsPressed(KEY_RESET))) {
-    allow_init_flag = true;
-  } else {
-    allow_init_flag = false;
-  }
-
-  if (!chassis.IsWideRangeStartupState()) {
-    gimbal.need_full_init_ = true;
-  } else {
-    gimbal.need_full_init_ = false;
-  }
+  gimbal.need_full_init_ = !chassis.IsWideRangeStartupState();
 
 #ifndef NO_GIMBAL
   gimbal.init();
-  gimbal.handle();
-  if (allow_init_flag) {
+  gimbal.handle();  // TODO: redundant
+  if (IfExecuteSelfRecovery()) {
     chassis.Working();
   } else {
     chassis.Stop();
   }
-
-  if (!gimbal.initFinish()) {
-    flag = false;
-  }
 #endif
-
-  allow_init_flag = false;
 
 #if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK
   shoot.initStir();
 #endif
   shoot.setShootParam(120, 10);
 
-  return flag;
+  return gimbal.initFinish();
 }
 
 float target_velocity;
