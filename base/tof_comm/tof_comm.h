@@ -13,6 +13,7 @@
 
 #include <math.h>
 #include "base/common/connect.h"
+#include "base/common/filter.h"
 #include "base/common/math.h"
 #include "can.h"
 
@@ -55,11 +56,20 @@ class TOFComm {
   uint8_t can_tx_data_[8];
   uint32_t can_tx_mail_box_;
 
+  // filter
+  // MedianFilter right_dis_filter_{10};
+  // MedianFilter left_dis_filter_{10};
+  // MedianFilter closest_dis_filter_{3};
+  // MedianFilter dis_error_filter{10};
+  LowPassFilter closest_distance_filter_{0.69};  // TODO: 调整滤波系数
+  // LowPassFilter dis_error_filter{0.1};
+
   // 单位 m
   float tof_distance_right_;  // 右侧tof测距
   float tof_distance_left_;   // 左侧tof测距
   float center_distance_;     // 底盘中心距离
   float closest_distance_;    // 底盘离台阶最近距离
+  float error_distance_;      // 左右tof测距差值
 
   // 单位 度
   float angle_;  // 台阶法向与底盘前进方向的夹角
@@ -70,6 +80,9 @@ class TOFComm {
   const float tof_offset_ =
       -0.02f + 0.225f;  // tof的偏移量(偏大) + tof离车中心的距离(靠前)
                         // tof测量的距离加offset等于底盘中心的距离
+
+  const uint8_t max_distance_change_per_tick =
+      3;  // mm per ms, equivalent to max speed
 
   const uint16_t tof_id_ = 0x666;
   const uint16_t board_id_ = 0x667;
