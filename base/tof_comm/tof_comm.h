@@ -61,7 +61,7 @@ class TOFComm {
   // MedianFilter left_dis_filter_{10};
   // MedianFilter closest_dis_filter_{3};
   // MedianFilter dis_error_filter{10};
-  LowPassFilter closest_distance_filter_{0.7};
+  LowPassFilter closest_distance_filter_{0.69};  // TODO: 调整滤波系数
   // LowPassFilter dis_error_filter{0.1};
 
   // 单位 m
