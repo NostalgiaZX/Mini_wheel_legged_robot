@@ -848,6 +848,7 @@ void WheelLeggedChassis::VirtualModelControl() {
   motor_torque_.hip_right = torque_right.at(0);
   motor_torque_.knee_right = torque_right.at(1);
 
+  // TODO: should be moved to observer?
   // Calculate feedback virtual support force and torque of hip
   // For ground support force calculation
   static Matrix_f32<2, 1> torque_left_feedback;
@@ -1039,6 +1040,7 @@ void WheelLeggedChassis::Predictor() {
 }
 
 void WheelLeggedChassis::WheelTorqueController() {
+  // TODO: 修改转矩常数
   motor_torque_.wheel_left = math::limit(motor_torque_.wheel_left,
                                          -16384.f / 3.7e3f, 16384.f / 3.7e3f);
   motor_torque_.wheel_right = math::limit(motor_torque_.wheel_right,
@@ -2260,13 +2262,13 @@ bool WheelLeggedChassis::IsLegPossiblyInterfereWithGimbal() {
          x_.theta_lr < math::deg2rad(-100);  // TODO: measure accurate para
 }
 
-bool WheelLeggedChassis::IsWideRangeStartupState() {  // exclude ROTATE
-  return startup_state_ != StartupState::ADJUST_LEG_ANGLE &&
-         startup_state_ != StartupState::STARTUP_FINISHED &&
+bool WheelLeggedChassis::IsWideRangeStartupState() {
+  return startup_state_ != StartupState::PITCH_RECOVERED &&
          startup_state_ != StartupState::ROTATE &&
-         startup_state_ != StartupState::PITCH_RECOVERED;
+         startup_state_ != StartupState::ADJUST_LEG_ANGLE &&
+         startup_state_ != StartupState::STARTUP_FINISHED;
 }
-
+// Unused
 bool WheelLeggedChassis::IsLeftLegInterfereState() {
   return startup_state_ ==
              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG ||
@@ -2277,7 +2279,7 @@ bool WheelLeggedChassis::IsLeftLegInterfereState() {
          startup_state_ ==
              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY;
 }
-
+// Unused
 bool WheelLeggedChassis::IsRightLegInterfereState() {
   return startup_state_ ==
              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG ||

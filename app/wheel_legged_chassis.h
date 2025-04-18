@@ -37,6 +37,7 @@ class WheelLeggedChassis {
       float z;
     } spring;
   };
+  // TODO: remove simplified leg
   enum class LegType { SIMILAR, SIMPLIFIED };
   enum class HipType { DIRECT, SLIP_RING };
   enum class SpringType { NO_SPRING, MPA9, MPA12, MPA15 };
@@ -336,6 +337,7 @@ class WheelLeggedChassis {
                                    // chassis power
 
   // Virtual model control: leg Jacobian matrix
+  // TODO: remove simplified leg
   float SimilarPartialLHip(float);
   float SimilarPartialLKnee(float);
   float SimilarPartialThetaHip();
