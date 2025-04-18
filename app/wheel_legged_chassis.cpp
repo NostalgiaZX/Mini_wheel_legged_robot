@@ -799,8 +799,6 @@ void WheelLeggedChassis::SupportForce(SupportForceMode support_force_mode) {
   F_v_r_ -= WheelTorqueEquivalentForce(motor_torque_.wheel_right, l_.phi_2_r);
 }
 
-Matrix_f32<2, 2> left_leg_jacobian1;
-Matrix_f32<2, 2> left_leg_jacobian2;
 void WheelLeggedChassis::VirtualModelControl() {
   // p = [l, theta_li], l and theta_li are leg length and leg angle respectively
   // q = [alpha, beta], alpha and beta are the angle of thigh and mirrored thigh
