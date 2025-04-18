@@ -871,11 +871,13 @@ void WheelLeggedChassis::VirtualModelControl() {
   virtual_right_feedback =
       right_leg_jacobian.inverse().transpose() * torque_right_feedback;
 
-  v_l_.F =
-      virtual_left_feedback.at(0) + SpringEquivalentForce(l_.l_l, l_.phi_2_l);
+  v_l_.F = virtual_left_feedback.at(0) +
+           SpringEquivalentForce(l_.l_l, l_.phi_2_l) +
+           WheelTorqueEquivalentForce(motor_torque_.wheel_left, l_.phi_2_l);
   v_l_.T_h = virtual_left_feedback.at(1);
-  v_r_.F =
-      virtual_right_feedback.at(0) + SpringEquivalentForce(l_.l_r, l_.phi_2_r);
+  v_r_.F = virtual_right_feedback.at(0) +
+           SpringEquivalentForce(l_.l_r, l_.phi_2_r) +
+           WheelTorqueEquivalentForce(motor_torque_.wheel_right, l_.phi_2_r);
   v_r_.T_h = virtual_right_feedback.at(1);
 }
 
