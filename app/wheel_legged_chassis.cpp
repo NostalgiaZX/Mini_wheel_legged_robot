@@ -19,7 +19,7 @@ WheelLeggedChassis::WheelLeggedChassis(MechanicalDesign mechanical_design,
                                        Motor* wheel_l, Motor* wheel_r,
                                        Motor* hip_l, Motor* hip_r,
                                        Motor* knee_l, Motor* knee_r, IMU* imu,
-                                       CapComm* cap_comm,
+                                       CapComm* cap_comm, TOFComm* tof_comm,
                                        RefereeComm* referee_comm)
     : p_(chassis_param::parameter),
       leg_type_(mechanical_design.leg_type),
@@ -35,6 +35,7 @@ WheelLeggedChassis::WheelLeggedChassis(MechanicalDesign mechanical_design,
       body_imu_(imu),
       cap_comm_(cap_comm),
       referee_comm_(referee_comm),
+      tof_comm_(tof_comm),
       velocity_max_filter(1e-2, 3),
       yaw_velocity_max_filter(1e-2, 3) {
   power_limit_.chassis_power_fdb_filter.setK(5e-2);
@@ -508,8 +509,9 @@ void WheelLeggedChassis::JumpFSM() {
     if (step_hold_count_ > kStepHoldTime) {
       chassis_mode_ = ChassisMode::NORMAL;
     }
-  } else if (chassis_mode_ == ChassisMode::JUMP_SQUAT) {
-    if (l_.height < 0.18f) {
+  } else if (chassis_mode_ == ChassisMode::JUMP_READY) {
+    if (l_.height < 0.18f && x_.s_dot > 2.4f &&
+        fabs(tof_comm_->closest_distance() - jump_target_distance_) < 0.05f) {
       chassis_mode_ = ChassisMode::JUMP_JUMP;
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
@@ -528,6 +530,13 @@ void WheelLeggedChassis::JumpFSM() {
     if (jump_land_count_ > kJumpLandTime) {
       chassis_mode_ = ChassisMode::NORMAL;
     }
+  }
+
+  if (chassis_mode_ == ChassisMode::JUMP_READY &&
+      fabs(math::degNormalize180(GMY.motor_data_.angle)) < 2.0f &&
+      fabs(x_.phi_dot) < 0.05 && tof_reset_flag) {
+    tof_comm_->reset();
+    tof_reset_flag = false;
   }
 }
 
@@ -582,12 +591,22 @@ void WheelLeggedChassis::Reference() {
   x_d_.theta_b = 0.f;
   x_d_.theta_b_dot = 0.f;
 
+  // Jumping
+  // jump_target_distance_ =
+  //     math::limitMin(x_.s_dot * kJumpTime + 0.15f, 0);  // 倒飞坡
+  jump_target_distance_ =
+      math::limitMin(x_.s_dot * kJumpTime - 0.2325f, 0);  // 两级台阶
+  if (chassis_mode_ == ChassisMode::JUMP_READY) {
+    x_d_.theta_b = math::deg2rad(2.0f);
+  }
+
   if (chassis_mode_ == ChassisMode::JUMP_HOLD ||
       chassis_mode_ == ChassisMode::JUMP_LAND) {
     x_d_.theta_ll = 0;
     x_d_.theta_lr = 0;
   }
 
+  // Leg length
   float l = target_height_;
   if (startup_state_ != StartupState::STARTUP_FINISHED) {
     l = 0.f;
@@ -596,8 +615,9 @@ void WheelLeggedChassis::Reference() {
     l = 0.30f;
   } else if (chassis_mode_ == ChassisMode::STEP_HOLD) {
     l = kLimit_.leg_length_min;
-  } else if (chassis_mode_ == ChassisMode::JUMP_SQUAT) {
-    l = 0.1f;
+  } else if (chassis_mode_ == ChassisMode::JUMP_READY &&
+             fabs(reference_.delta_yaw) < 1.6f) {
+    l = 0.16f;
   } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
     l = 0.1f;
   } else if (slope_mode_ == SlopeMode::ON) {

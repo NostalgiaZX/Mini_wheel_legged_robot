@@ -9,6 +9,7 @@
 #include "base/common/pid.h"
 #include "base/motor/motor.h"
 #include "base/referee_comm/referee_comm.h"
+#include "base/tof_comm/tof_comm.h"
 
 class WheelLeggedChassis {
  public:
@@ -83,7 +84,7 @@ class WheelLeggedChassis {
   WheelLeggedChassis(MechanicalDesign mechanical_design, Motor* wheel_l,
                      Motor* wheel_r, Motor* hip_l, Motor* hip_r, Motor* knee_l,
                      Motor* knee_r, IMU* body_imu, CapComm* cap_comm,
-                     RefereeComm* referee_comm);
+                     TOFComm* tof_comm, RefereeComm* referee_comm);
 
   // Robot power on initialization / STOP mode handle
   void Initialize();
@@ -103,9 +104,15 @@ class WheelLeggedChassis {
       chassis_mode_ = ChassisMode::STEP_READY;
     }
   }
+  // void JumpStart() {
+  //   if (chassis_mode_ == ChassisMode::NORMAL) {
+  //     chassis_mode_ = ChassisMode::JUMP_SQUAT;
+  //   }
+  // }
   void JumpStart() {
     if (chassis_mode_ == ChassisMode::NORMAL) {
-      chassis_mode_ = ChassisMode::JUMP_SQUAT;
+      chassis_mode_ = ChassisMode::JUMP_READY;
+      tof_reset_flag = true;
     }
   }
   void SetSlopeMode(SlopeMode mode) { slope_mode_ = mode; }
@@ -203,10 +210,11 @@ class WheelLeggedChassis {
     STEP_READY,  // Extend legs, ready to jump
     STEP_HOLD,  // Hold the legs at its shortest length for a while to make sure
                 // the robot is stable
-    JUMP_SQUAT,
-    JUMP_JUMP,
-    JUMP_HOLD,
-    JUMP_LAND
+    // JUMP_SQUAT,
+    JUMP_READY,  // Squat down, ready to jump
+    JUMP_JUMP,   // Jumping
+    JUMP_HOLD,   // Hold its legs in the air
+    JUMP_LAND    // Extend its leg to land
   };
 
   enum class WorkMode { STOP, WORKING };
@@ -473,6 +481,7 @@ class WheelLeggedChassis {
 
   CapComm* cap_comm_;
   RefereeComm* referee_comm_;
+  TOFComm* tof_comm_;
 
   // The results of these PIDs contribute to the support force
   PID leg_length_controller_ = PID(1.2e3, 0, 8e4, 0, 100, 0.05);
@@ -541,12 +550,17 @@ class WheelLeggedChassis {
   // the body)
   const JointMotorOffset joint_motor_offset_;
 
+  // Terrain crossing: Step and jump
   uint16_t step_hold_count_ = 0;
   const uint16_t kStepHoldTime = 500;
   uint16_t jump_hold_count_ = 0;
   const uint16_t kJumpHoldTime = 200 + 100;  // + 25 ms
   uint16_t jump_land_count_ = 0;
   const uint16_t kJumpLandTime = 200;
+
+  float jump_target_distance_;
+  const float kJumpTime = 0.367f;
+  bool tof_reset_flag = false;
 
   AverageDerivative l_l_ddot_calculator_ = AverageDerivative(100);
   AverageDerivative l_r_ddot_calculator_ = AverageDerivative(100);

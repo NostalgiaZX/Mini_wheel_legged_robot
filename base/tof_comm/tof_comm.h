@@ -34,6 +34,8 @@ class TOFComm {
   float closest_distance() const { return closest_distance_; }
   float angle() const { return angle_; }
 
+  void reset();
+
  public:
   // connect state TOF连接状态
   Connect connect_;

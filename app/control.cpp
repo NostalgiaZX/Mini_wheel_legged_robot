@@ -81,7 +81,7 @@ const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
 
 WheelLeggedChassis chassis(kMechanicalDesign, &wheel_l, &wheel_r, &hip_l,
                            &hip_r, &knee_l, &knee_r, &body_imu, &ultra_cap,
-                           &referee);
+                           &tof_comm, &referee);
 Gimbal gimbal(&GMY, &GMP, &gimbal_imu);
 Shoot shoot(&FRICL, &FRICR, &STIR);
 BoardLed led;
@@ -360,6 +360,8 @@ void ChassisTargetCalculation(float x, float y, SpinningTop mode) {
     if (fabs(body_imu.wzWorld()) < 300.f) {
       if (chassis.GetChassisState() ==
               WheelLeggedChassis::ChassisMode::STEP_READY ||
+          chassis.GetChassisState() ==
+              WheelLeggedChassis::ChassisMode::JUMP_READY ||
           chassis.GetFlyMode() == WheelLeggedChassis::FlyMode::ON) {
         gimbal_chassis_target = 0.f;
         chassis_error = math::deg2rad(math::degNormalize180(
@@ -487,33 +489,45 @@ void robotControl(void) {
   else if (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::UP) {
     gimbalChassisStartup();
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
+    // ChassisTargetCalculation(
+    //     (float)math::deadBand(rc.channel_.r_col, -10, 10) * remote::x_K
+    //     * 1.f,
+    //     -(float)math::deadBand(rc.channel_.r_row, -10, 10) * remote::x_K
+    //     * 1.f, -abs(rc.channel_.dial_wheel) > 10 ? SpinningTop::ON :
+    //     SpinningTop::OFF);
     ChassisTargetCalculation(
         (float)math::deadBand(rc.channel_.r_col, -10, 10) * remote::x_K * 1.f,
         -(float)math::deadBand(rc.channel_.r_row, -10, 10) * remote::x_K * 1.f,
-        abs(rc.channel_.dial_wheel) > 10 ? SpinningTop::ON : SpinningTop::OFF);
+        SpinningTop::OFF);
     chassis.SetTarget(target_velocity, target_yaw_velocity, chassis_error);
     chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
 #if ROBOT_NATIONAL_SILVER
     chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
     // 银翼，使用tof自动跳跃
-    if (rc.channel_.l_col < -600) {
-      // 最高点在第一级台阶中点，第一级台阶宽0.465m，从起跳到最高点时间0.38s
-      // 速度为v，v > 2.4m/s
-      // 起跳时离台阶距离 x = 0.38 * v - 0.465 / 2 +- 0.05
-      // chassis.JumpStart();
-      float robot_target_distance =
-          0.367f * chassis.x().s_dot - 0.2325f*0;  // 车的中心的目标距离
-      robot_target_distance = math::limitMin(robot_target_distance, 0);
-      target_distance_ = robot_target_distance;
-      if (can_jump && chassis.x().s_dot > 2.4f &&
-          tof_comm.closest_distance() < robot_target_distance + 0.05f &&
-          tof_comm.closest_distance() > robot_target_distance - 0.05f) {
-        chassis.JumpStart();
-        can_jump = false;
-      }
-    } else if (rc.channel_.l_col > 600) {
-      can_jump = true;
+    // if (rc.channel_.l_col < -600) {
+    //   // 最高点在第一级台阶中点，第一级台阶宽0.465m，从起跳到最高点时间0.38s
+    //   // 速度为v，v > 2.4m/s
+    //   // 起跳时离台阶距离 x = 0.38 * v - 0.465 / 2 +- 0.05
+    //   // chassis.JumpStart();
+    //   float robot_target_distance =
+    //       0.367f * chassis.x().s_dot - 0.2325f * 0;  // 车的中心的目标距离
+    //   robot_target_distance = math::limitMin(robot_target_distance, 0);
+    //   target_distance_ = robot_target_distance;
+    //   if (can_jump && chassis.x().s_dot > 2.4f &&
+    //       tof_comm.closest_distance() < robot_target_distance + 0.05f &&
+    //       tof_comm.closest_distance() > robot_target_distance - 0.05f) {
+    //     chassis.JumpStart();
+    //     can_jump = false;
+    //   }
+    // } else if (rc.channel_.l_col > 600) {
+    //   can_jump = true;
+    // }
+    if (rc.channel_.dial_wheel < -200) {
+      chassis.JumpStart();
+    } else if (rc.channel_.dial_wheel > 200) {
+      chassis.ForceNormal();
     }
+
 #else
     if (rc.channel_.l_col < -600) {
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);

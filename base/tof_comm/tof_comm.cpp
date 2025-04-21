@@ -95,3 +95,19 @@ void TOFComm::canRxMsgCallback(CAN_HandleTypeDef* hcan,
     connect_.refresh();
   }
 }
+
+void TOFComm::reset() {
+  tof_distance_right_ =
+      rx_msg_.tof_distance_right * 0.001 + tof_offset_ + right_tof_offset_;
+  tof_distance_left_ =
+      rx_msg_.tof_distance_left * 0.001 + tof_offset_ + left_tof_offset_;
+  error_distance_ = math::limit(tof_distance_left_ - tof_distance_right_,
+                                -tof_spacing, tof_spacing);
+  angle_ =
+      math::limit(math::rad2deg(atanf(error_distance_ / tof_spacing)), -45, 45);
+  center_distance_ = (tof_distance_left_ + tof_distance_right_) / 2;
+  closest_distance_ =
+      center_distance_ - wheel_base / 2 * fabs(tanf(math::deg2rad(angle_)));
+  closest_distance_filter_.reset(closest_distance_);
+}
+
