@@ -63,7 +63,10 @@ class TOFComm {
   // MedianFilter left_dis_filter_{10};
   // MedianFilter closest_dis_filter_{3};
   // MedianFilter dis_error_filter{10};
-  LowPassFilter closest_distance_filter_{0.69};  // TODO: 调整滤波系数
+  // LowPassFilter closest_distance_filter_{0.69};  // TODO: 调整滤波系数
+  LowPassFilter closest_distance_filter_{0.88};
+  // no: 0.9 0.8
+  // yes:
   // LowPassFilter dis_error_filter{0.1};
 
   // 单位 m
@@ -79,9 +82,11 @@ class TOFComm {
   // 单位 m
   const float tof_spacing = 0.175f;  // tof间距，单位m
   const float wheel_base = 0.475f;   // 轮距，单位m
-  const float tof_offset_ =
-      -0.02f + 0.225f;  // tof的偏移量(偏大) + tof离车中心的距离(靠前)
-                        // tof测量的距离加offset等于底盘中心的距离
+
+  // tof测量的距离加offset等于底盘中心的距离
+  const float tof_offset_ = 0.225f;       // tof离车中心的距离(靠前)
+  const float left_tof_offset_ = 0.02f;   // 左tof偏小
+  const float right_tof_offset_ = 0.023;  // 右tof偏小
 
   const uint8_t max_distance_change_per_tick =
       3;  // mm per ms, equivalent to max speed
