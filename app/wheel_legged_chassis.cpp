@@ -596,6 +596,7 @@ void WheelLeggedChassis::Reference() {
   //     math::limitMin(x_.s_dot * kJumpTime + 0.15f, 0);  // 倒飞坡
   jump_target_distance_ =
       math::limitMin(x_.s_dot * kJumpTime - 0.2325f, 0);  // 两级台阶
+  // 将机体目标角度上仰一点有助于抑制机体前倾 TODO: find a better way
   if (chassis_mode_ == ChassisMode::JUMP_READY) {
     x_d_.theta_b = math::deg2rad(2.0f);
   }
