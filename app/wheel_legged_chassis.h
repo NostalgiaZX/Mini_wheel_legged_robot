@@ -292,25 +292,30 @@ class WheelLeggedChassis {
   bool IsRightLegInterfereState();
   bool IsLegPossiblyInterfereWithGimbal();
 
-  inline bool IfSlopeReady() {
-    return fabs(x_.phi_dot) < 5.f && fly_mode_ == FlyMode::OFF;
+  // 键鼠挡位切换判断
+  bool IfSlopeReady() {
+    return fabs(x_.phi_dot) < 5.f && chassis_mode_ == ChassisMode::NORMAL &&
+           fly_mode_ == FlyMode::OFF;
   }
 
-  inline bool IfStepReady() {
-    return fabs(x_.phi_dot) < 5.f && fly_mode_ == FlyMode::OFF &&
-           slope_mode_ == SlopeMode::OFF;
+  bool IfStepReady() {
+    return fabs(x_.phi_dot) < 5.f && chassis_mode_ == ChassisMode::NORMAL &&
+           fly_mode_ == FlyMode::OFF && slope_mode_ == SlopeMode::OFF;
   }
 
-  inline bool IfTallReady() {
-    return fabs(x_.phi_dot) < 5.f && fly_mode_ == FlyMode::OFF &&
-           slope_mode_ == SlopeMode::OFF &&
-           chassis_mode_ == ChassisMode::NORMAL;
+  bool IfJumpReady() {
+    return fabs(x_.phi_dot) < 5.f && chassis_mode_ == ChassisMode::NORMAL &&
+           fly_mode_ == FlyMode::OFF && slope_mode_ == SlopeMode::OFF;
   }
 
-  inline bool IfDispReady() {
-    return fabs(x_.phi_dot) < 5.f && fly_mode_ == FlyMode::OFF &&
-           slope_mode_ == SlopeMode::OFF &&
-           chassis_mode_ == ChassisMode::NORMAL;
+  bool IfTallReady() {
+    return fabs(x_.phi_dot) < 5.f && chassis_mode_ == ChassisMode::NORMAL &&
+           fly_mode_ == FlyMode::OFF && slope_mode_ == SlopeMode::OFF;
+  }
+
+  bool IfDispReady() {
+    return fabs(x_.phi_dot) < 5.f && chassis_mode_ == ChassisMode::NORMAL &&
+           fly_mode_ == FlyMode::OFF && slope_mode_ == SlopeMode::OFF;
   }
 
   bool CheckMotorConnect();  // Check if all motors are connected
