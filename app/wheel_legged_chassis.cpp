@@ -493,6 +493,9 @@ void WheelLeggedChassis::Observer() {
     power_limit_.referee_power_limit = 60;
     power_limit_.referee_buffer = 10;
   }
+
+  // tof data process
+  tof_data_.handle(x_.s_dot, x_.phi_dot, tof_comm_);
 }
 
 void WheelLeggedChassis::JumpFSM() {
@@ -510,8 +513,16 @@ void WheelLeggedChassis::JumpFSM() {
       chassis_mode_ = ChassisMode::NORMAL;
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_READY) {
-    if (l_.height < 0.18f && x_.s_dot > 2.4f &&
-        fabs(tof_comm_->closest_distance() - jump_target_distance_) < 0.05f) {
+    // 车身稳定后, 重置TOF数据
+    if (fabs(math::degNormalize180(GMY.motor_data_.angle)) < 2.0f &&
+        fabs(x_.phi_dot) < 0.05 && tof_data_.reset_flag) {
+      tof_data_.reset(tof_comm_);
+      tof_data_.reset_flag = false;
+    }
+    // TOF数据重置后, 进行跳跃判断
+    if (!tof_data_.reset_flag && tof_comm_->connect_.check() &&
+        l_.height < 0.18f && x_.s_dot > 2.4f &&
+        fabs(tof_data_.closest_distance - jump_target_distance_) < 0.05f) {
       chassis_mode_ = ChassisMode::JUMP_JUMP;
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
@@ -530,13 +541,6 @@ void WheelLeggedChassis::JumpFSM() {
     if (jump_land_count_ > kJumpLandTime) {
       chassis_mode_ = ChassisMode::NORMAL;
     }
-  }
-
-  if (chassis_mode_ == ChassisMode::JUMP_READY &&
-      fabs(math::degNormalize180(GMY.motor_data_.angle)) < 2.0f &&
-      fabs(x_.phi_dot) < 0.05 && tof_reset_flag) {
-    tof_comm_->reset();
-    tof_reset_flag = false;
   }
 }
 
@@ -2499,4 +2503,59 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
   kinematic_limit_.velocity_max = velocity_max;
   kinematic_limit_.yaw_velocity_max = yaw_velocity_max;
   kinematic_limit_.acceleration_max = acceleration_max;
+}
+
+void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
+                                         TOFComm* tof_comm) {
+  uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
+           raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
+  float max_angle_change = math::radps2dps(fabs(phi_dot)) * 0.001f * tolerate_k;
+  float max_dis_change = fabs(s_dot) * 0.001f * tolerate_k;
+
+  // not credible when raw data is 0 or disconnect
+  if (raw_dis_left == 0 || raw_dis_right == 0 || !tof_comm->connect_.check()) {
+    return;
+  }
+
+  // left and right distance
+  left_distance = raw_dis_left * 0.001f + tof_offset + left_offset;
+  right_distance = raw_dis_right * 0.001f + tof_offset + right_offset;
+  // error distance
+  error_distance = left_distance - right_distance;
+  // angle
+  angle = math::limit(
+      math::limit(math::rad2deg(atanf(error_distance / tof_spacing)), -45.f,
+                  45.f),
+      angle - max_angle_change, angle + max_angle_change);
+  // center distance
+  center_distance = math::limit((left_distance + right_distance) / 2.f,
+                                center_distance - max_dis_change,
+                                center_distance + max_dis_change);
+  // closest distance
+  closest_distance = math::limit(
+      center_distance - wheel_base / 2.f * fabs(tanf(math::deg2rad(angle))),
+      center_distance - max_dis_change, center_distance + max_dis_change);
+  // filter
+  closest_distance = closest_distance_filter.update(closest_distance);
+}
+
+void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
+  uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
+           raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
+
+  // reset left and right distance
+  left_distance = raw_dis_left * 0.001f + tof_offset + left_offset;
+  right_distance = raw_dis_right * 0.001f + tof_offset + right_offset;
+  // reset error distance
+  error_distance = left_distance - right_distance;
+  // reset angle
+  angle = math::limit(math::rad2deg(atanf(error_distance / tof_spacing)), -45.f,
+                      45.f);
+  // reset center distance
+  center_distance = (left_distance + right_distance) / 2.f;
+  // reset closest distance
+  closest_distance =
+      center_distance - wheel_base / 2.f * fabs(tanf(math::deg2rad(angle)));
+  // reset filter
+  closest_distance_filter.reset(closest_distance);
 }

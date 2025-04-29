@@ -104,15 +104,10 @@ class WheelLeggedChassis {
       chassis_mode_ = ChassisMode::STEP_READY;
     }
   }
-  // void JumpStart() {
-  //   if (chassis_mode_ == ChassisMode::NORMAL) {
-  //     chassis_mode_ = ChassisMode::JUMP_SQUAT;
-  //   }
-  // }
   void JumpStart() {
     if (chassis_mode_ == ChassisMode::NORMAL) {
       chassis_mode_ = ChassisMode::JUMP_READY;
-      tof_reset_flag = true;
+      tof_data_.reset_flag = true;
     }
   }
   void SetSlopeMode(SlopeMode mode) { slope_mode_ = mode; }
@@ -560,7 +555,35 @@ class WheelLeggedChassis {
 
   float jump_target_distance_;
   const float kJumpTime = 0.367f;
-  bool tof_reset_flag = false;
+
+  // tof data processing in Observer()
+  struct TofData {
+    // true when tof data need to be reset
+    bool reset_flag = false;
+    // 单位 m
+    float left_distance;     // 左侧tof测距
+    float right_distance;    // 右侧tof测距
+    float error_distance;    // 左右tof测距差值
+    float center_distance;   // 底盘中心距离
+    float closest_distance;  // 底盘离台阶最近距离
+    // filter
+    LowPassFilter closest_distance_filter{0.88};
+    float tolerate_k = 1.1f;  // 变化率系数
+    // 单位 度
+    float angle;  // 台阶法向与底盘前进方向的夹角
+    // 单位 m
+    const float tof_spacing = 0.175f;  // tof间距，单位m
+    const float wheel_base = 0.475f;   // 轮距，单位m
+    // tof测量的距离加offset等于底盘中心的距离
+    // 单位 m
+    const float tof_offset = 0.225f;   // tof离车中心的距离(靠前)
+    const float left_offset = 0.02f;   // 左tof偏小
+    const float right_offset = 0.023;  // 右tof偏小
+
+    void handle(float s_dot, float phi_dot,
+                TOFComm* tof_comm);  // 处理tof数据, called in Observer()
+    void reset(TOFComm* tof_comm);  // 重置tof数据, called when prepare for jump
+  } tof_data_;
 
   AverageDerivative l_l_ddot_calculator_ = AverageDerivative(100);
   AverageDerivative l_r_ddot_calculator_ = AverageDerivative(100);
