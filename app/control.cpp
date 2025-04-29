@@ -176,7 +176,6 @@ void controlLoop(void) {
   cv_comm.handle();
   boardLedHandle();
   boardBuzzerHandle();
-  buzzer.Handle();
 }
 
 // IWDG处理，true持续刷新，false进入STOP状态并停止刷新
@@ -888,4 +887,5 @@ void boardBuzzerHandle() {
   } else {
     buzzer.SetBuzzer(0, 0);
   }
+  buzzer.Handle();
 }
