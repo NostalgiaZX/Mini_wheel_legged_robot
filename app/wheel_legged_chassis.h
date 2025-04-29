@@ -298,6 +298,11 @@ class WheelLeggedChassis {
            fly_mode_ == FlyMode::OFF;
   }
 
+  bool IfFlyReady() {
+    return fabs(x_.phi_dot) < 5.f && chassis_mode_ == ChassisMode::NORMAL &&
+           slope_mode_ == SlopeMode::OFF;
+  }
+
   bool IfStepReady() {
     return fabs(x_.phi_dot) < 5.f && chassis_mode_ == ChassisMode::NORMAL &&
            fly_mode_ == FlyMode::OFF && slope_mode_ == SlopeMode::OFF;
