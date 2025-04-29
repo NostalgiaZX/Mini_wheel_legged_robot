@@ -710,7 +710,7 @@ void robotControl(void) {
 
     // 鼠标云台控制
     gimbal.addAngle(-(float)rc.mouse_.x * remote::mouse_K,
-                    (float)rc.mouse_.y * remote::mouse_K);
+                    -(float)rc.mouse_.y * remote::mouse_K);
 
     shoot.fricOn();
 
