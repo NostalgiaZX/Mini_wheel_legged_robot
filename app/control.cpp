@@ -90,13 +90,18 @@ Autoaim autoaim;
 BoardBuzzer buzzer;
 
 namespace remote {
-const float x_K = 5e-3f;
+const float chassis_speed_rate = 5e-3f;
 const float gimbal_rate = 6e-4f;
-const float mouse_K = 3e-3f;
 const float top_speed = 15.f;  // rad/s
+const float leg_length_rate = 2e-4f;
 }  // namespace remote
 
-const float kAutoAimAdjustRate = 0.2f;
+namespace keyboard {
+const float gimbal_rate = 3e-3f;
+const float chassis_default_speed = 2.5f;
+const float autoaim_adjust_rate = 0.2f;
+const float leg_length_rate = 2e-4f;
+}  // namespace keyboard
 
 // 上电状态
 enum RobotPowerState_e {
@@ -118,8 +123,19 @@ RC::RCChannel last_rc_channel;
 RCKey last_key;
 #endif
 
+// 持续按下
 bool IsPressed(uint16_t key) {
   return (rc.key_ & key) == key;
+}
+
+// 上次按下
+bool IsLastPressed(uint16_t key) {
+  return (last_key & key) == key;
+}
+
+// 新按下
+bool IsNewPressed(uint16_t key) {
+  return IsPressed(key) && !IsLastPressed(key);
 }
 
 // 执行翻倒起身
@@ -284,12 +300,13 @@ bool robotStartup(void) {
   return gimbal.initFinish();
 }
 
+enum class SpinningTop { OFF, ON };
+
 float target_velocity;
 float target_yaw_velocity;  // rad/s
 float chassis_error;        // rad
+SpinningTop spinning_mode;
 bool fixed_speed_mode = false;
-
-enum class SpinningTop { OFF, ON };
 
 bool boost_mode = false;
 
@@ -415,19 +432,21 @@ void robotControl(void) {
 
   float l_col = math::deadBand((float)rc.channel_.l_col, -10, 10);
   float l_row = math::deadBand((float)rc.channel_.l_row, -10, 10);
+  float r_col = math::deadBand((float)rc.channel_.r_col, -10, 10);
+  float r_row = math::deadBand((float)rc.channel_.r_row, -10, 10);
 
   // 遥控器挡位左上右上
   if (rc.switch_.l == RC::UP && rc.switch_.r == RC::UP) {
     gimbalChassisStartup();
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
 #ifndef NO_GIMBAL
-    ChassisTargetCalculation(
-        (float)math::deadBand(rc.channel_.r_col, -10, 10) * remote::x_K,
-        -(float)math::deadBand(rc.channel_.r_row, -10, 10) * remote::x_K,
-        SpinningTop::OFF);
+    ChassisTargetCalculation(r_col * remote::chassis_speed_rate,
+                             -r_row * remote::chassis_speed_rate,
+                             SpinningTop::OFF);
     chassis.SetTarget(
         target_velocity,
-        target_yaw_velocity + math::deg2rad(gimbal.gm_yaw_->realSpeed()),
+        target_yaw_velocity +
+            math::deg2rad(gimbal.gm_yaw_->realSpeed()),  // 底盘前馈
         chassis_error);
 #else
     chassis.SetTarget(
@@ -435,9 +454,9 @@ void robotControl(void) {
         (float)math::deadBand(rc.channel_.l_row, -10, 10) * -0.01f);
 #endif
     if (rc.channel_.dial_wheel > 200) {
-      chassis.AddLegLength(-0.0002f);
+      chassis.AddLegLength(-remote::leg_length_rate);
     } else if (rc.channel_.dial_wheel < -200) {
-      chassis.AddLegLength(0.0002f);
+      chassis.AddLegLength(remote::leg_length_rate);
     }
 
     if (rc.channel_.l_col < -600) {
@@ -459,10 +478,9 @@ void robotControl(void) {
     gimbalChassisStartup();
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::CONTROL);
 #ifndef NO_GIMBAL
-    ChassisTargetCalculation(
-        (float)math::deadBand(rc.channel_.r_col, -10, 10) * remote::x_K,
-        -(float)math::deadBand(rc.channel_.r_row, -10, 10) * remote::x_K,
-        SpinningTop::OFF);
+    ChassisTargetCalculation(r_col * remote::chassis_speed_rate,
+                             -r_row * remote::chassis_speed_rate,
+                             SpinningTop::OFF);
     chassis.SetTarget(target_velocity, target_yaw_velocity, chassis_error);
 #else
     chassis.SetTarget(
@@ -488,33 +506,27 @@ void robotControl(void) {
     gimbalChassisStartup();
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
     // ChassisTargetCalculation(
-    //     (float)math::deadBand(rc.channel_.r_col, -10, 10) * remote::x_K
-    //     * 1.f,
-    //     -(float)math::deadBand(rc.channel_.r_row, -10, 10) * remote::x_K
-    //     * 1.f, abs(rc.channel_.dial_wheel) > 10 ? SpinningTop::ON :
+    //     r_col * remote::x_K, -r_row * remote::x_K,
+    //     abs(rc.channel_.dial_wheel) > 10 ? SpinningTop::ON :
     //     SpinningTop::OFF);
-    ChassisTargetCalculation(
-        (float)math::deadBand(rc.channel_.r_col, -10, 10) * remote::x_K * 1.f,
-        -(float)math::deadBand(rc.channel_.r_row, -10, 10) * remote::x_K * 1.f,
-        SpinningTop::OFF);
+    ChassisTargetCalculation(r_col * remote::chassis_speed_rate,
+                             -r_row * remote::chassis_speed_rate,
+                             SpinningTop::OFF);
     chassis.SetTarget(target_velocity, target_yaw_velocity, chassis_error);
     chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
 #if ROBOT_NATIONAL_SILVER
-    chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
-
     chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP);
     if (rc.channel_.dial_wheel < -200) {
       chassis.JumpStart();
     } else if (rc.channel_.dial_wheel > 200) {
       chassis.ForceNormal();
     }
-#else
+#endif
     if (rc.channel_.l_col < -600) {
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
     } else {
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
     }
-#endif
 
     gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
 
@@ -579,16 +591,19 @@ void robotControl(void) {
       }
     }
   }
-  // 遥控器挡位左下右中
+  // 遥控器挡位左下右中(键鼠)
   else if (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::MID) {
+    // 初始化
+    // ------------------------------------------------------------------------
     gimbalChassisStartup();
-    static SpinningTop mnk_mode = SpinningTop::OFF;
+    // 新切换到键鼠档初始化
     if (last_rc_switch.l != rc.switch_.l || last_rc_switch.r != rc.switch_.r) {
-      mnk_mode = SpinningTop::OFF;
+      spinning_mode = SpinningTop::OFF;
       chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::LOWEST);
       chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
       chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
+      chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP);
       chassis.ForceNormal();
       cv_comm.mode_ = CVMode::AUTOAIM;
     }
@@ -597,129 +612,196 @@ void robotControl(void) {
     // 高优先级模式强制覆盖低优先级模式
     // 低优先级模式在高优先级模式全部符合条件时触发
 
-    if (IsPressed(KEY_RESET)) {
-      mnk_mode = SpinningTop::OFF;
-      fixed_speed_mode = false;
-    } else if (IsPressed(KEY_TOP)) {
-      mnk_mode = SpinningTop::ON;
-      chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
-      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
-      chassis.ForceNormal();
-      chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::TOP);
-      chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
-      fixed_speed_mode = false;
-    } else if (IsPressed(KEY_TOP_SLOW) && !IsPressed(KEY_CTRL) &&
-               !IsPressed(KEY_SHIFT)) {
-      mnk_mode = SpinningTop::ON;
-      chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
-      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
-      chassis.ForceNormal();
-      chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::TOP);
-      chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
-      fixed_speed_mode = true;
-    }
-
-    if ((rc.key_ & KEY_ENERGY) == KEY_ENERGY) {
-      cv_comm.mode_ = CVMode::ENERGY;
-      chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
-      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
-      chassis.ForceNormal();
-      chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::LOWEST);
-      chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
-    } else if ((rc.key_ & KEY_DISTURB) == KEY_DISTURB) {
-      cv_comm.mode_ = CVMode::ENERGY_DISTURB;
-      chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
-      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
-      chassis.ForceNormal();
-      chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::LOWEST);
-      chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
-    } else if ((rc.key_ & KEY_RESET) == KEY_RESET) {
-      cv_comm.mode_ = CVMode::AUTOAIM;
-    }
-
-    if (IsPressed(KEY_FLY) && !IsPressed(KEY_CTRL) &&
-        mnk_mode == SpinningTop::OFF && cv_comm.mode_ == CVMode::AUTOAIM) {
-      chassis.SetFlyMode(WheelLeggedChassis::FlyMode::ON);
-      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
-      chassis.ForceNormal();
-      chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
+    // 底盘
+    // ------------------------------------------------------------------------
+    // 陀螺模式
+    if (IsPressed(KEY_CONFIGURE)) {
     } else {
-      chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
+      if (IsPressed(KEY_RESET)) {
+        spinning_mode = SpinningTop::OFF;
+        fixed_speed_mode = false;
+      } else if (IsPressed(KEY_TOP)) {
+        spinning_mode = SpinningTop::ON;
+        chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
+        chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
+        chassis.ForceNormal();
+        chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::TOP);
+        chassis.SetDisplacementMode(
+            WheelLeggedChassis::Displacement::NO_CONTROL);
+        fixed_speed_mode = false;
+      } else if (IsPressed(KEY_TOP_FIXED)) {
+        spinning_mode = SpinningTop::ON;
+        chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
+        chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
+        chassis.ForceNormal();
+        chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::TOP);
+        chassis.SetDisplacementMode(
+            WheelLeggedChassis::Displacement::NO_CONTROL);
+        fixed_speed_mode = true;
+      }
     }
 
-    if (IsPressed(KEY_SLOPE) && !IsPressed(KEY_SHIFT) &&
-        mnk_mode == SpinningTop::OFF && cv_comm.mode_ == CVMode::AUTOAIM &&
-        chassis.IfSlopeReady()) {
-      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
-      chassis.ForceNormal();
-      chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
+    // 自瞄模式切换
+    if (IsPressed(KEY_CONFIGURE)) {
     } else {
-      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
+      if (IsPressed(KEY_ENERGY)) {
+        cv_comm.mode_ = CVMode::ENERGY;
+        chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
+        chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
+        chassis.ForceNormal();
+        chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::LOWEST);
+        chassis.SetDisplacementMode(
+            WheelLeggedChassis::Displacement::NO_CONTROL);
+      } else if (IsPressed(KEY_DISTURB)) {
+        cv_comm.mode_ = CVMode::ENERGY_DISTURB;
+        chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
+        chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
+        chassis.ForceNormal();
+        chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::LOWEST);
+        chassis.SetDisplacementMode(
+            WheelLeggedChassis::Displacement::NO_CONTROL);
+      } else if (IsPressed(KEY_RESET)) {
+        cv_comm.mode_ = CVMode::AUTOAIM;
+      }
     }
 
-    if (IsPressed(KEY_STEP) && mnk_mode == SpinningTop::OFF &&
-        cv_comm.mode_ == CVMode::AUTOAIM && chassis.IfStepReady()) {
-      chassis.StepStart();
-    } else if (IsPressed(KEY_RESET)) {
-      chassis.ForceNormal();
-    }
-
-    if (IsPressed(KEY_TALL) && mnk_mode == SpinningTop::OFF &&
-        cv_comm.mode_ == CVMode::AUTOAIM && chassis.IfTallReady()) {
-      chassis.tall_mode_ = WheelLeggedChassis::TallMode::ON;
+    // 飞坡模式
+    if (IsPressed(KEY_CONFIGURE)) {
     } else {
-      chassis.tall_mode_ = WheelLeggedChassis::TallMode::OFF;
+      if (IsPressed(KEY_FLY) && !IsPressed(KEY_SLOPE) &&
+          spinning_mode == SpinningTop::OFF &&
+          cv_comm.mode_ == CVMode::AUTOAIM && chassis.IfFlyReady()) {
+        chassis.SetFlyMode(WheelLeggedChassis::FlyMode::ON);
+        chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
+        chassis.ForceNormal();
+        chassis.SetDisplacementMode(
+            WheelLeggedChassis::Displacement::NO_CONTROL);
+      } else {
+        chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
+      }
     }
 
-    if (IsPressed(KEY_DISP) && mnk_mode == SpinningTop::OFF &&
-        chassis.IfDispReady()) {
-      chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::CONTROL);
-    } else if (IsPressed(KEY_RESET)) {
-      chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
+    // 爬坡模式
+    if (IsPressed(KEY_CONFIGURE)) {
+    } else {
+      if (IsPressed(KEY_SLOPE) && !IsPressed(KEY_FLY) &&
+          spinning_mode == SpinningTop::OFF &&
+          cv_comm.mode_ == CVMode::AUTOAIM && chassis.IfSlopeReady()) {
+        chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
+        chassis.ForceNormal();
+        chassis.SetDisplacementMode(
+            WheelLeggedChassis::Displacement::NO_CONTROL);
+      } else {
+        chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
+      }
     }
 
-    if ((rc.key_ & KEY_RESET) == KEY_RESET) {
-      chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::DEFAULT);
+    // 台阶模式
+    if (IsPressed(KEY_CONFIGURE)) {
+    } else {
+      if (IsPressed(KEY_STEP) && spinning_mode == SpinningTop::OFF &&
+          cv_comm.mode_ == CVMode::AUTOAIM && chassis.IfStepReady()) {
+        chassis.StepStart();
+      } else if (IsPressed(KEY_RESET)) {
+        chassis.ForceNormal();
+      }
     }
 
+    // 跳跃模式
+    if (IsPressed(KEY_CONFIGURE)) {
+      if (IsPressed(KEY_JUMP_STEP)) {
+        chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP);
+      } else if (IsPressed(KEY_JUMP_SLOPE)) {
+        chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::SLOPE);
+      }
+    } else {
+      if (IsPressed(KEY_JUMP) && spinning_mode == SpinningTop::OFF &&
+          cv_comm.mode_ == CVMode::AUTOAIM && chassis.IfJumpReady()) {
+        chassis.JumpStart();
+      } else if (IsPressed(KEY_RESET)) {
+        chassis.ForceNormal();
+      }
+    }
+
+    // 站高模式
+    if (IsPressed(KEY_CONFIGURE)) {
+    } else {
+      if (IsPressed(KEY_TALL) && spinning_mode == SpinningTop::OFF &&
+          cv_comm.mode_ == CVMode::AUTOAIM && chassis.IfTallReady()) {
+        chassis.tall_mode_ = WheelLeggedChassis::TallMode::ON;
+      } else {
+        chassis.tall_mode_ = WheelLeggedChassis::TallMode::OFF;
+      }
+    }
+
+    // 定心模式
+    if (IsPressed(KEY_CONFIGURE)) {
+    } else {
+      if (IsPressed(KEY_DISPLACE) && spinning_mode == SpinningTop::OFF &&
+          chassis.IfDispReady()) {
+        chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::CONTROL);
+      } else if (IsPressed(KEY_RESET)) {
+        chassis.SetDisplacementMode(
+            WheelLeggedChassis::Displacement::NO_CONTROL);
+      }
+    }
+
+    // 腿长设置
+    if (IsPressed(KEY_CONFIGURE)) {
+    } else {
+      chassis.AddLegLength(rc.mouse_.z / 100 * keyboard::leg_length_rate);
+      if (IsPressed(KEY_RESET)) {
+        chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::DEFAULT);
+      }
+    }
+
+    // 底盘运动
     float velocity_x = 0.f;
     float velocity_y = 0.f;
 
-    if ((rc.key_ & KEY_FORWARD) == KEY_FORWARD &&
-        (rc.key_ & KEY_BACKWARD) != KEY_BACKWARD) {
-      velocity_x = kSpeedNormal;
-    }
-    if ((rc.key_ & KEY_BACKWARD) == KEY_BACKWARD &&
-        (rc.key_ & KEY_FORWARD) != KEY_FORWARD) {
-      velocity_x = -kSpeedNormal;
-    }
-    if ((rc.key_ & KEY_LEFT) == KEY_LEFT &&
-        (rc.key_ & KEY_RIGHT) != KEY_RIGHT) {
-      velocity_y = kSpeedNormal;
-    }
-    if ((rc.key_ & KEY_RIGHT) == KEY_RIGHT &&
-        (rc.key_ & KEY_LEFT) != KEY_LEFT) {
-      velocity_y = -kSpeedNormal;
-    }
-    if (IsPressed(KEY_CTRL) && IsPressed(KEY_SHIFT)) {
+    if (IsPressed(KEY_CONFIGURE)) {
       velocity_x = velocity_y = 0;
+    } else {
+      // 前后运动
+      if (IsPressed(KEY_FORWARD) && !IsPressed(KEY_BACKWARD)) {
+        velocity_x = keyboard::chassis_default_speed;
+      }
+      if (IsPressed(KEY_BACKWARD) && !IsPressed(KEY_FORWARD)) {
+        velocity_x = -keyboard::chassis_default_speed;
+      }
+      // 左右运动
+      if (IsPressed(KEY_LEFT) && !IsPressed(KEY_RIGHT)) {
+        velocity_y = keyboard::chassis_default_speed;
+      }
+      if (IsPressed(KEY_RIGHT) && !IsPressed(KEY_LEFT)) {
+        velocity_y = -keyboard::chassis_default_speed;
+      }
     }
-    ChassisTargetCalculation(velocity_x, velocity_y, mnk_mode);
+    ChassisTargetCalculation(velocity_x, velocity_y, spinning_mode);
     chassis.SetTarget(target_velocity, target_yaw_velocity, chassis_error);
 
-    // 鼠标云台控制
-    gimbal.addAngle(-(float)rc.mouse_.x * remote::mouse_K,
-                    -(float)rc.mouse_.y * remote::mouse_K);
+    // 云台控制
+    // ------------------------------------------------------------------------
+    gimbal.addAngle(-(float)rc.mouse_.x * keyboard::gimbal_rate,
+                    -(float)rc.mouse_.y * keyboard::gimbal_rate);
 
+    // 发射
+    // ------------------------------------------------------------------------
     shoot.fricOn();
 
-    if ((rc.key_ & KEY_B) && !(last_key & KEY_B)) {
-      shoot.ManualCalibration();
+    if (IsPressed(KEY_CONFIGURE)) {
+      if (IsNewPressed(KEY_B)) {
+        shoot.ManualCalibration();
+      }
     }
 
+    // 自瞄
+    // ------------------------------------------------------------------------
+    // 装甲板
     if (cv_comm.mode_ == CVMode::AUTOAIM) {
       // 右键开启自瞄
       if (rc.mouse_.press_r) {
+        // 左键发射
         if (rc.mouse_.press_l) {
           autoaim.setState(true, true);
           shoot.setCD(40);
@@ -727,20 +809,22 @@ void robotControl(void) {
           autoaim.setState(true, false);
           shoot.setCD(500);
         }
-        if (rc.key_ & KEY_CTRL && rc.key_ & KEY_SHIFT) {
-          if (rc.key_ & KEY_W && !(last_key & KEY_W)) {
-            autoaim.offset_.pitch -= kAutoAimAdjustRate;
+        // 自瞄调整
+        if (IsPressed(KEY_CONFIGURE)) {
+          // pitch
+          if (IsNewPressed(KEY_PITCH_UP)) {
+            autoaim.offset_.pitch -= keyboard::autoaim_adjust_rate;
+          } else if (IsNewPressed(KEY_PITCH_DOWN)) {
+            autoaim.offset_.pitch += keyboard::autoaim_adjust_rate;
           }
-          if (rc.key_ & KEY_S && !(last_key & KEY_S)) {
-            autoaim.offset_.pitch += kAutoAimAdjustRate;
+          // yaw
+          else if (IsNewPressed(KEY_YAW_LEFT)) {
+            autoaim.offset_.yaw += keyboard::autoaim_adjust_rate;
+          } else if (IsNewPressed(KEY_YAW_RIGHT)) {
+            autoaim.offset_.yaw -= keyboard::autoaim_adjust_rate;
           }
-          if (rc.key_ & KEY_A && !(last_key & KEY_A)) {
-            autoaim.offset_.yaw += kAutoAimAdjustRate;
-          }
-          if (rc.key_ & KEY_D && !(last_key & KEY_D)) {
-            autoaim.offset_.yaw -= kAutoAimAdjustRate;
-          }
-          if (rc.key_ & KEY_E && !(last_key & KEY_E)) {
+          // reset
+          else if (IsNewPressed(KEY_CLEAR_AIM_OFFSET)) {
             autoaim.offset_.yaw = 0;
             autoaim.offset_.pitch = 0;
           }
@@ -755,28 +839,33 @@ void robotControl(void) {
           shoot.shootOneBullet();
         }
       }
-    } else if (cv_comm.mode_ == CVMode::ENERGY ||
-               cv_comm.mode_ == CVMode::ENERGY_DISTURB) {
+    }
+    // 打符 or 反符
+    else if (cv_comm.mode_ == CVMode::ENERGY ||
+             cv_comm.mode_ == CVMode::ENERGY_DISTURB) {
       chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::LOWEST);
       autoaim.setState(true, true);
       shoot.setCD(200);
+      // 左键发射
       if (rc.mouse_.press_l) {
         shoot.shootOneBullet();
       }
-      if (rc.key_ & KEY_CTRL && rc.key_ & KEY_SHIFT) {
-        if (rc.key_ & KEY_W && !(last_key & KEY_W)) {
-          autoaim.offset_.energy_pitch -= kAutoAimAdjustRate;
+      // 打符自瞄调整
+      if (IsPressed(KEY_CONFIGURE)) {
+        // pitch
+        if (IsNewPressed(KEY_PITCH_UP)) {
+          autoaim.offset_.energy_pitch -= keyboard::autoaim_adjust_rate;
+        } else if (IsNewPressed(KEY_PITCH_DOWN)) {
+          autoaim.offset_.energy_pitch += keyboard::autoaim_adjust_rate;
         }
-        if (rc.key_ & KEY_S && !(last_key & KEY_S)) {
-          autoaim.offset_.energy_pitch += kAutoAimAdjustRate;
+        // yaw
+        else if (IsNewPressed(KEY_YAW_LEFT)) {
+          autoaim.offset_.energy_yaw += keyboard::autoaim_adjust_rate;
+        } else if (IsNewPressed(KEY_YAW_RIGHT)) {
+          autoaim.offset_.energy_yaw -= keyboard::autoaim_adjust_rate;
         }
-        if (rc.key_ & KEY_A && !(last_key & KEY_A)) {
-          autoaim.offset_.energy_yaw += kAutoAimAdjustRate;
-        }
-        if (rc.key_ & KEY_D && !(last_key & KEY_D)) {
-          autoaim.offset_.energy_yaw -= kAutoAimAdjustRate;
-        }
-        if (rc.key_ & KEY_E && !(last_key & KEY_E)) {
+        // reset
+        else if (IsNewPressed(KEY_CLEAR_AIM_OFFSET)) {
           autoaim.offset_.energy_yaw = 0;
           autoaim.offset_.energy_pitch = 0;
         }
