@@ -900,6 +900,8 @@ void boardBuzzerHandle() {
     buzzer.SetBuzzer(5, L1);
   } else if (!referee.connect_.check()) {
     buzzer.SetBuzzer(1, H7);
+  } else if (!tof_comm.connect_.check()) {
+    buzzer.SetBuzzer(3, H7);
   } else if (!cv_comm.aim_shoot_connect_.check()) {
     buzzer.SetBuzzer(2, H7);
   } else {
