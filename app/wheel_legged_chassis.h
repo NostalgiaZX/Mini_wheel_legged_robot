@@ -68,6 +68,9 @@ class WheelLeggedChassis {
   };
   enum class RaceMode { OFF, ON } race_mode_ = RaceMode::OFF;
   enum class TallMode { OFF, ON } tall_mode_ = TallMode::OFF;
+
+  enum class JumpTarget { STEP, SLOPE };  // 跳台阶 or 倒飞坡
+
   struct JointMotorOffset {
     float hip_l;
     float hip_r;
@@ -110,6 +113,9 @@ class WheelLeggedChassis {
       tof_data_.reset_flag = true;
     }
   }
+
+  void SetJumpTarget(JumpTarget target) { jump_target_ = target; }
+
   void SetSlopeMode(SlopeMode mode) { slope_mode_ = mode; }
 
   void SetDisplacementMode(Displacement mode) { displacement_mode_ = mode; }
@@ -205,7 +211,6 @@ class WheelLeggedChassis {
     STEP_READY,  // Extend legs, ready to jump
     STEP_HOLD,  // Hold the legs at its shortest length for a while to make sure
                 // the robot is stable
-    // JUMP_SQUAT,
     JUMP_READY,  // Squat down, ready to jump
     JUMP_JUMP,   // Jumping
     JUMP_HOLD,   // Hold its legs in the air
@@ -555,6 +560,8 @@ class WheelLeggedChassis {
 
   float jump_target_distance_;
   const float kJumpTime = 0.367f;
+
+  JumpTarget jump_target_ = JumpTarget::STEP;
 
   // tof data processing in Observer()
   struct TofData {

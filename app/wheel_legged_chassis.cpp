@@ -52,6 +52,7 @@ void WheelLeggedChassis::Initialize() {
   slope_mode_ = SlopeMode::OFF;
   fly_mode_ = FlyMode::OFF;
   tall_mode_ = TallMode::OFF;
+  jump_target_ = JumpTarget::STEP;
 
   // Initialize leg control
   target_height_ = 0.15f;
@@ -595,11 +596,14 @@ void WheelLeggedChassis::Reference() {
   x_d_.theta_b = 0.f;
   x_d_.theta_b_dot = 0.f;
 
-  // Jumping
-  // jump_target_distance_ =
-  //     math::limitMin(x_.s_dot * kJumpTime + 0.15f, 0);  // 倒飞坡
-  jump_target_distance_ =
-      math::limitMin(x_.s_dot * kJumpTime - 0.2325f, 0);  // 两级台阶
+  // Target distance for jumping
+  if (jump_target_ == JumpTarget::STEP) {
+    jump_target_distance_ =
+        math::limitMin(x_.s_dot * kJumpTime - 0.2325f, 0);  // 两级台阶
+  } else if (jump_target_ == JumpTarget::SLOPE) {
+    jump_target_distance_ =
+        math::limitMin(x_.s_dot * kJumpTime + 0.15f, 0);  // 倒飞坡
+  }
   // 将机体目标角度上仰一点有助于抑制机体前倾 TODO: find a better way
   if (chassis_mode_ == ChassisMode::JUMP_READY) {
     x_d_.theta_b = math::deg2rad(2.0f);
