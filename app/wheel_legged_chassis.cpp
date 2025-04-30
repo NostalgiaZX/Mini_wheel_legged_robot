@@ -1035,15 +1035,17 @@ float WheelLeggedChassis::Phi1ToLegLengthDot(float phi_1, float phi_1_dot) {
 }
 
 float WheelLeggedChassis::Phi2ToLegLength(float phi_2) {
-  return cosf(phi_2) * p_.leg.A +
-         sqrtf(powf(cosf(phi_2), 2) * powf(p_.leg.A, 2) - powf(p_.leg.A, 2) +
-               powf(p_.leg.B, 2));
+  const float& A = p_.leg.A;
+  const float& B = p_.leg.B;
+  return A * cosf(phi_2) + sqrtf(powf(B, 2) - powf(A * sinf(phi_2), 2));
 }
 
 float WheelLeggedChassis::Phi2ToLegLengthDot(float phi_2, float phi_2_dot) {
-  return -sinf(phi_2) * p_.leg.A * phi_2_dot -
-         (sinf(2 * phi_2) * phi_2_dot) /
-             (2 * sqrtf(powf(cosf(phi_2), 2) - p_.leg.A + p_.leg.B));
+  const float& A = p_.leg.A;
+  const float& B = p_.leg.B;
+  return -A * sinf(phi_2) * phi_2_dot -
+         (powf(A, 2) * sinf(2 * phi_2) * phi_2_dot) /
+             (2 * sqrtf(powf(B, 2) - powf(A * sinf(phi_2), 2)));
 }
 
 float WheelLeggedChassis::LegLengthToPhi2(float l) {
