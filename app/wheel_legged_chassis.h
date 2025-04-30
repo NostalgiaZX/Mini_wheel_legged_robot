@@ -38,9 +38,6 @@ class WheelLeggedChassis {
       float z;
     } spring;
   };
-  // TODO: remove simplified leg
-  enum class LegType { SIMILAR, SIMPLIFIED };
-  enum class HipType { DIRECT, SLIP_RING };
   enum class SpringType { NO_SPRING, MPA9, MPA12, MPA15 };
   enum class Displacement { NO_CONTROL, CONTROL };
   enum class SlopeMode { OFF, ON };
@@ -78,8 +75,6 @@ class WheelLeggedChassis {
     float knee_r;
   };
   struct MechanicalDesign {
-    LegType leg_type;
-    HipType hip_type;
     SpringType spring_type;
     JointMotorOffset joint_motor_offset;
   };
@@ -355,15 +350,10 @@ class WheelLeggedChassis {
                                    // chassis power
 
   // Virtual model control: leg Jacobian matrix
-  // TODO: remove simplified leg
   float SimilarPartialLHip(float);
   float SimilarPartialLKnee(float);
   float SimilarPartialThetaHip();
   float SimilarPartialThetaKnee();
-  float SimplifiedPartialLHip(float);
-  float SimplifiedPartialLKnee(float);
-  float SimplifiedPartialThetaHip(float);
-  float SimplifiedPartialThetaKnee(float);
 
   float Phi1ToLegLength(float);            // phi_1 to leg length calculator
   float Phi1ToLegLengthDot(float, float);  // phi_1_dot to leg length dot
@@ -407,8 +397,6 @@ class WheelLeggedChassis {
   float RotateLeftLeg(const float& rotate_speed);
   float RotateRightLeg(const float& rotate_speed);
 
-  const LegType leg_type_;
-  const HipType hip_type_;
   const SpringType spring_type_;
 
   WorkMode work_mode_;

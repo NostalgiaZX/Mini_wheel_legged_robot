@@ -22,8 +22,6 @@ WheelLeggedChassis::WheelLeggedChassis(MechanicalDesign mechanical_design,
                                        CapComm* cap_comm, TOFComm* tof_comm,
                                        RefereeComm* referee_comm)
     : p_(chassis_param::parameter),
-      leg_type_(mechanical_design.leg_type),
-      hip_type_(mechanical_design.hip_type),
       spring_type_(mechanical_design.spring_type),
       joint_motor_offset_(mechanical_design.joint_motor_offset),
       wheel_l_(wheel_l),
@@ -120,30 +118,17 @@ void WheelLeggedChassis::StartupController() {
     }
   } else if (startup_state_ == StartupState::ADJUST_LEG_ANGLE) {
     SupportForce(SupportForceMode::STARTUP);
-    if (hip_l_->realAngle() > 0.f && hip_r_->realAngle() > 0.f &&
-        hip_type_ == HipType::DIRECT) {
-      u_.T_hl = math::limit(-20.f * x_.theta_ll, -30.f, 30.f);
+    u_.T_hl = math::limit(-30.f * x_.theta_ll, -50.f, 50.f);
+    u_.T_hr = math::limit(-30.f * x_.theta_lr, -50.f, 50.f);
 
-      // Thigh pole vault
-      if (hip_l_->realAngle() > 0 && hip_l_->realAngle() < 35.f) {
-        u_.T_hl -= p_.m_b * p_.g / 2.f * p_.leg.A *
-                   sinf(math::deg2rad(hip_l_->realAngle()));
-      }
-
-      u_.T_hr = 0.f;
-    } else {
-      u_.T_hl = math::limit(-30.f * x_.theta_ll, -50.f, 50.f);
-      u_.T_hr = math::limit(-30.f * x_.theta_lr, -50.f, 50.f);
-
-      // Thigh pole vault
-      if (hip_l_->realAngle() > 0 && hip_l_->realAngle() < 35.f) {
-        u_.T_hl -= p_.m_b * p_.g / 2.f * p_.leg.A *
-                   sinf(math::deg2rad(hip_l_->realAngle()));
-      }
-      if (hip_r_->realAngle() > 0 && hip_r_->realAngle() < 35.f) {
-        u_.T_hr -= p_.m_b * p_.g / 2.f * p_.leg.A *
-                   sinf(math::deg2rad(hip_r_->realAngle()));
-      }
+    // Thigh pole vault
+    if (hip_l_->realAngle() > 0 && hip_l_->realAngle() < 35.f) {
+      u_.T_hl -= p_.m_b * p_.g / 2.f * p_.leg.A *
+                 sinf(math::deg2rad(hip_l_->realAngle()));
+    }
+    if (hip_r_->realAngle() > 0 && hip_r_->realAngle() < 35.f) {
+      u_.T_hr -= p_.m_b * p_.g / 2.f * p_.leg.A *
+                 sinf(math::deg2rad(hip_r_->realAngle()));
     }
   } else if (startup_state_ == StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG) {
     // BACK_ROTATE_LEG
@@ -352,41 +337,20 @@ void WheelLeggedChassis::Observer() {
   float wheel_r_radps = math::dps2radps(wheel_r_->realSpeed());
 
   // Calculate leg length and its derivative
-  if (leg_type_ == LegType::SIMILAR) {
-    // Knee motor angle must lead hip motor angle
-    // Or the angular bisector may be in the opposite direction
-    float knee_l_rad_use =
-        knee_l_rad < hip_l_rad ? knee_l_rad + 2 * PI : knee_l_rad;
-    float knee_r_rad_use =
-        knee_r_rad < hip_r_rad ? knee_r_rad + 2 * PI : knee_r_rad;
-    l_.phi_2_l = (knee_l_rad_use - hip_l_rad) / 2;
-    l_.phi_2_r = (knee_r_rad_use - hip_r_rad) / 2;
-    l_.phi_2_l_dot = (knee_l_radps - hip_l_radps) / 2;
-    l_.phi_2_r_dot = (knee_r_radps - hip_r_radps) / 2;
-    l_.l_l = Phi2ToLegLength(l_.phi_2_l);
-    l_.l_r = Phi2ToLegLength(l_.phi_2_r);
-    l_.l_l_dot = Phi2ToLegLengthDot(l_.phi_2_l, l_.phi_2_l_dot);
-    l_.l_r_dot = Phi2ToLegLengthDot(l_.phi_2_r, l_.phi_2_r_dot);
-  } else if (leg_type_ == LegType::SIMPLIFIED) {
-    // Hip motor angle must lead knee motor angle
-    // Or the angular bisector may be in the opposite direction
-    float knee_l_rad_use =
-        knee_l_rad > hip_l_rad ? knee_l_rad - 2 * PI : knee_l_rad;
-    float knee_r_rad_use =
-        knee_r_rad > hip_r_rad ? knee_r_rad - 2 * PI : knee_r_rad;
-    l_.phi_1_l = p_.leg.gamma - (PI - hip_l_rad + knee_l_rad_use);
-    l_.phi_1_r = p_.leg.gamma - (PI - hip_r_rad + knee_r_rad_use);
-    float phi_1_l_dot = hip_l_radps - knee_l_radps;
-    float phi_1_r_dot = hip_r_radps - knee_r_radps;
-    l_.l_l = Phi1ToLegLength(l_.phi_1_l);
-    l_.l_r = Phi1ToLegLength(l_.phi_1_r);
-    l_.l_l_dot = Phi1ToLegLengthDot(l_.phi_1_l, phi_1_l_dot);
-    l_.l_r_dot = Phi1ToLegLengthDot(l_.phi_1_r, phi_1_r_dot);
-    l_.phi_2_l = LegLengthToPhi2(l_.l_l);
-    l_.phi_2_r = LegLengthToPhi2(l_.l_r);
-    l_.phi_2_l_dot = LegLengthToPhi2Dot(l_.l_l, l_.l_l_dot);
-    l_.phi_2_r_dot = LegLengthToPhi2Dot(l_.l_r, l_.l_r_dot);
-  }
+  // Knee motor angle must lead hip motor angle
+  // Or the angular bisector may be in the opposite direction
+  float knee_l_rad_use =
+      knee_l_rad < hip_l_rad ? knee_l_rad + 2 * PI : knee_l_rad;
+  float knee_r_rad_use =
+      knee_r_rad < hip_r_rad ? knee_r_rad + 2 * PI : knee_r_rad;
+  l_.phi_2_l = (knee_l_rad_use - hip_l_rad) / 2;
+  l_.phi_2_r = (knee_r_rad_use - hip_r_rad) / 2;
+  l_.phi_2_l_dot = (knee_l_radps - hip_l_radps) / 2;
+  l_.phi_2_r_dot = (knee_r_radps - hip_r_radps) / 2;
+  l_.l_l = Phi2ToLegLength(l_.phi_2_l);
+  l_.l_r = Phi2ToLegLength(l_.phi_2_r);
+  l_.l_l_dot = Phi2ToLegLengthDot(l_.phi_2_l, l_.phi_2_l_dot);
+  l_.l_r_dot = Phi2ToLegLengthDot(l_.phi_2_r, l_.phi_2_r_dot);
 
   // Sensor feedback to state vector
   float last_theta_ll_dot = x_.theta_ll_dot;
@@ -399,25 +363,15 @@ void WheelLeggedChassis::Observer() {
   x_.phi_dot = math::deg2rad(body_imu_->wzSensor());
   x_.theta_b = math::deg2rad(body_imu_->pitch());
   x_.theta_b_dot = math::deg2rad(body_imu_->wySensor());
-  if (leg_type_ == LegType::SIMILAR) {
-    // Knee motor angle must lead hip motor angle
-    // Or the angular bisector may be in the opposite direction
-    float knee_l_rad_use =
-        knee_l_rad < hip_l_rad ? knee_l_rad + 2 * PI : knee_l_rad;
-    float knee_r_rad_use =
-        knee_r_rad < hip_r_rad ? knee_r_rad + 2 * PI : knee_r_rad;
-    x_.theta_ll =
-        math::radNormalizePI((hip_l_rad + knee_l_rad_use) / 2.f + x_.theta_b);
-    x_.theta_ll_dot = (hip_l_radps + knee_l_radps) / 2.f + x_.theta_b_dot;
-    x_.theta_lr =
-        math::radNormalizePI((hip_r_rad + knee_r_rad_use) / 2.f + x_.theta_b);
-    x_.theta_lr_dot = (hip_r_radps + knee_r_radps) / 2.f + x_.theta_b_dot;
-  } else if (leg_type_ == LegType::SIMPLIFIED) {
-    x_.theta_ll = math::radNormalizePI(l_.phi_2_l + hip_l_rad + x_.theta_b);
-    x_.theta_ll_dot = l_.phi_2_l_dot + hip_l_radps + x_.theta_b_dot;
-    x_.theta_lr = math::radNormalizePI(l_.phi_2_r + hip_r_rad + x_.theta_b);
-    x_.theta_lr_dot = l_.phi_2_r_dot + hip_r_radps + x_.theta_b_dot;
-  }
+
+  // Knee motor angle must lead hip motor angle
+  // Or the angular bisector may be in the opposite direction
+  x_.theta_ll =
+      math::radNormalizePI((hip_l_rad + knee_l_rad_use) / 2.f + x_.theta_b);
+  x_.theta_ll_dot = (hip_l_radps + knee_l_radps) / 2.f + x_.theta_b_dot;
+  x_.theta_lr =
+      math::radNormalizePI((hip_r_rad + knee_r_rad_use) / 2.f + x_.theta_b);
+  x_.theta_lr_dot = (hip_r_radps + knee_r_radps) / 2.f + x_.theta_b_dot;
 
   absolute_pose_.yaw = body_imu_->yaw();
   if (body_imu_->roll() >= -90.f && body_imu_->roll() <= 90.f) {
@@ -962,41 +916,6 @@ float WheelLeggedChassis::SimilarPartialThetaHip() {
 
 float WheelLeggedChassis::SimilarPartialThetaKnee() {
   return 0.5f;
-}
-
-float WheelLeggedChassis::SimplifiedPartialLHip(float phi_1) {
-  const float& A = p_.leg.A;
-  const float& B = p_.leg.B;
-  return (-A * B * sinf(phi_1 - PI)) /
-         (sqrtf(powf(A, 2) + powf(B, 2) + 2 * A * B * cosf(phi_1 - PI)));
-}
-
-float WheelLeggedChassis::SimplifiedPartialLKnee(float phi_1) {
-  const float& A = p_.leg.A;
-  const float& B = p_.leg.B;
-  return (A * B * sinf(phi_1 - PI)) /
-         (sqrtf(powf(A, 2) + powf(B, 2) + 2 * A * B * cosf(phi_1 - PI)));
-}
-
-float WheelLeggedChassis::SimplifiedPartialThetaHip(float phi_1) {
-  // 0.2m: 0.15625
-  if (phi_1 < 0.8) {  // l < 0.22m
-    return 0.15625f;
-  }
-  const float& A = p_.leg.A;
-  const float& B = p_.leg.B;
-  return (A * (A + B * cosf(phi_1 - PI))) /
-         (powf(A, 2) + 2 * A * B * cosf(phi_1 - PI) + powf(B, 2));
-}
-
-float WheelLeggedChassis::SimplifiedPartialThetaKnee(float phi_1) {
-  if (phi_1 < 0.8) {  // l < 0.22m
-    return 1.f - 0.15625f;
-  }
-  const float& A = p_.leg.A;
-  const float& B = p_.leg.B;
-  return (B * (A * cosf(phi_1 - PI) + B)) /
-         (powf(A, 2) + 2 * A * B * cosf(phi_1 - PI) + powf(B, 2));
 }
 
 void WheelLeggedChassis::SetMotor() {
