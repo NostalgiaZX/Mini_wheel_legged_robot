@@ -424,11 +424,7 @@ void WheelLeggedChassis::Observer() {
 
   // Power mode Schmitt trigger
   if (cap_comm_->rx_msg_.cap_voltage < 18000) {
-    if (referee_comm_->robot_status_.current_HP < 100) {
-      power_mode_ = PowerMode::MINIMUM;
-    } else {
-      power_mode_ = PowerMode::ECONOMY;
-    }
+    power_mode_ = PowerMode::ECONOMY;
   } else if (cap_comm_->rx_msg_.cap_voltage > 20000) {
     power_mode_ = PowerMode::NORMAL;
   }
