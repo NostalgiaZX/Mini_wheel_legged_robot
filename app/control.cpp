@@ -8,13 +8,12 @@
  ******************************************************************************
  */
 
-#include "app/control.h"
-#include "app/board_comm.h"
-
 #include "iwdg.h"
 
 #include "app/_robot_switch.h"
 #include "app/autoaim.h"
+#include "app/board_comm.h"
+#include "app/control.h"
 #include "app/gimbal.h"
 #include "app/imu_monitor.h"
 #include "app/key_mapping.h"
