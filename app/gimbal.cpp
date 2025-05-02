@@ -22,7 +22,9 @@ const float yaw_zero_ecd = 328.27f - 0.f;
 const float pitch_zero_ecd = 181.71f - 25.f;
 #elif ROBOT_LEAGUE_HERO
 const float yaw_zero_ecd = -96.1962891f;
-const float pitch_zero_ecd = -110.786133;
+#elif  ROBOT_REGIONAL_GOLD
+const float yaw_zero_ecd = 328.27f - 0.f;
+const float pitch_zero_ecd = 181.71f - 25.f;
 #endif
 
 // Speed limit for initialization(dps). 云台初始化限速(dps)

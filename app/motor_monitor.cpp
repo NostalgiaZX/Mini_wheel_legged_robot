@@ -28,6 +28,8 @@ float TorqueToC620Intensity(const float& torque, const float& speed = 0) {
   float intensity = torque * (16384.f / 20.f) / (0.3f / 19.2f * 13.3f);
 #elif ROBOT_LEAGUE_HERO
   float intensity = torque * (16384.f / 20.f) / (0.3f / 19.2f * 16.3f);
+#elif ROBOT_REGIONAL_GOLD
+  float intensity = torque * (16384.f / 20.f) / (0.3f / 19.2f * 13.3f);
 #endif
   return intensity;
 }
@@ -53,6 +55,11 @@ Motor wheel_l(Motor::M3508, 16.3f, Motor::TORQUE, PID(), PID(), true,
 Motor wheel_r(Motor::M3508, -16.3f, Motor::TORQUE, PID(), PID(), true,
               wheel_kf_param, TorqueToC620Intensity);
 #elif ROBOT_NATIONAL_BLACK
+Motor wheel_l(Motor::M3508, 13.3f, Motor::TORQUE, PID(), PID(), true,
+              wheel_kf_param, TorqueToC620Intensity);
+Motor wheel_r(Motor::M3508, -13.3f, Motor::TORQUE, PID(), PID(), true,
+              wheel_kf_param, TorqueToC620Intensity);
+#elif ROBOT_REGIONAL_GOLD
 Motor wheel_l(Motor::M3508, 13.3f, Motor::TORQUE, PID(), PID(), true,
               wheel_kf_param, TorqueToC620Intensity);
 Motor wheel_r(Motor::M3508, -13.3f, Motor::TORQUE, PID(), PID(), true,
@@ -84,6 +91,19 @@ Motor knee_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(), PID(), true,
              joint_kf_param, TorqueTo_DM8009_Intensity);
 Motor knee_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(), PID(), true,
              joint_kf_param, TorqueTo_DM8009_Intensity);
+#elif ROBOT_REGIONAL_GOLD
+Motor hip_l(Motor::DM8009, -20.0f/15, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
+            PID(0.2, 0.01, 0, 2, 5), true,
+            Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
+Motor hip_r(Motor::DM8009, 20.0f/15, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
+            PID(0.2, 0.01, 0, 2, 5), true,
+            Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
+Motor knee_l(Motor::DM8009, -20.0f/16, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
+             PID(0.2, 0.01, 0, 2, 5), true,
+             Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
+Motor knee_r(Motor::DM8009, 20.0f/16, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
+             PID(0.2, 0.01, 0, 2, 5), true,
+             Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
 #endif
 
 // Friction wheel motors
@@ -183,6 +203,33 @@ Motor* can2_dji_motor[11] = {
     &wheel_r,  // id:5
     &wheel_l,  // id:6
     nullptr,   // id:7
+    nullptr,   // id:8
+    nullptr,   // id:9
+    nullptr,   // id:10
+    nullptr    // id:11
+};
+#elif ROBOT_REGIONAL_GOLD
+Motor* can1_dji_motor[11] = {
+    nullptr,  // id:1
+    nullptr,  // id:2
+    nullptr,  // id:3
+    nullptr,  // id:4
+    &GMY,     // id:5
+    &GMP,     // id:6
+    &FRICL,   // id:7
+    &FRICR,   // id:8
+    nullptr,  // id:9
+    nullptr,  // id:10
+    nullptr   // id:11
+};
+Motor* can2_dji_motor[11] = {
+    nullptr,   // id:1
+    nullptr,   // id:2
+    nullptr,   // id:3
+    nullptr,   // id:4
+    &wheel_r,   // id:5
+    &wheel_l,  // id:6
+    nullptr,  // id:7
     nullptr,   // id:8
     nullptr,   // id:9
     nullptr,   // id:10
@@ -312,6 +359,29 @@ Motor* can2_dm_motor[8] = {
 };
 
 #elif ROBOT_NATIONAL_SILVER
+MITMotorDriver mit_motor_driver[] = {};
+
+Motor* can1_dm_motor[8] = {
+    nullptr,  // id:1
+    nullptr,  // id:2
+    nullptr,  // id:3
+    nullptr,  // id:4
+    nullptr,  // id:5
+    nullptr,  // id:6
+    nullptr,  // id:7
+    nullptr,  // id:8
+};
+Motor* can2_dm_motor[8] = {
+    &knee_l,  // id:1
+    &hip_l,   // id:2
+    &hip_r,   // id:3
+    &knee_r,  // id:4
+    nullptr,  // id:5
+    nullptr,  // id:6
+    nullptr,  // id:7
+    nullptr,  // id:8
+};
+#elif ROBOT_REGIONAL_GOLD
 MITMotorDriver mit_motor_driver[] = {};
 
 Motor* can1_dm_motor[8] = {

@@ -1072,6 +1072,9 @@ float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
          2.706f * leg_length - 0.3923f;
 #elif ROBOT_LEAGUE_HERO
   return 0.f;  // todo
+#elif ROBOT_REGIONAL_GOLD
+  return 5.865f * powf(leg_length, 3) - 6.854f * powf(leg_length, 2) +
+         2.706f * leg_length - 0.3923f;
 #endif
 }
 
@@ -2314,7 +2317,9 @@ float WheelLeggedChassis::SpringEquivalentForce(float l, float phi_2) {
                 216.75f - spring_force;
 #elif ROBOT_NATIONAL_BLACK
   calibration = 0.f;  // todo
-#elif RROBOT_NATIONAL_SILVER
+#elif ROBOT_NATIONAL_SILVER
+  calibration = 0.f;  // todo
+#elif ROBOT_REGIONAL_GOLD
   calibration = 0.f;  // todo
 #endif
   return spring_force + calibration;
