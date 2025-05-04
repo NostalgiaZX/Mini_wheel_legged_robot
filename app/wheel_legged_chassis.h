@@ -588,14 +588,25 @@ class WheelLeggedChassis {
     float tolerate_k = 1.1f;  // 变化率系数
     // 单位 度
     float angle;  // 台阶法向与底盘前进方向的夹角
+
     // 单位 m
+#if ROBOT_LEAGUE_HERO
     const float tof_spacing = 0.175f;  // tof间距，单位m
     const float wheel_base = 0.475f;   // 轮距，单位m
     // tof测量的距离加offset等于底盘中心的距离
     // 单位 m
     const float tof_offset = 0.225f;   // tof离车中心的距离(靠前)
-    const float left_offset = 0.02f;   // 左tof偏小
-    const float right_offset = 0.023;  // 右tof偏小
+    const float left_offset = 0.017f;  // 左tof偏小
+    const float right_offset = 0.02f;  // 右tof偏小
+#elif ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK
+    const float tof_spacing = 0.175f;  // tof间距，单位m
+    const float wheel_base = 0.475f;   // 轮距，单位m
+    // tof测量的距离加offset等于底盘中心的距离
+    // 单位 m
+    const float tof_offset = 0.225f;   // tof离车中心的距离(靠前)
+    const float left_offset = 0.017f;  // 左tof偏小
+    const float right_offset = 0.02f;  // 右tof偏小
+#endif
 
     void handle(float s_dot, float phi_dot,
                 TOFComm* tof_comm);  // 处理tof数据, called in Observer()
