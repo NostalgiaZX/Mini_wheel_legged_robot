@@ -564,9 +564,9 @@ class WheelLeggedChassis {
   uint16_t step_hold_count_ = 0;
   const uint16_t kStepHoldTime = 500;
   uint16_t jump_hold_count_ = 0;
-  const uint16_t kJumpHoldTime = 200 + 100;  // + 25 ms
+  const uint16_t kJumpHoldTime = 330;
   uint16_t jump_land_count_ = 0;
-  const uint16_t kJumpLandTime = 200;
+  const uint16_t kJumpLandTime = 225;
 
   float jump_target_distance_;
   const float kJumpTime = 0.367f;
