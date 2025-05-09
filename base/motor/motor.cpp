@@ -29,7 +29,7 @@ const float kf_x0[2] = {0, 0};
 Motor::Motor(const Type_e& type, const float& ratio,
              const ControlMethod_e& method, const PID& ppid, const PID& spid,
              bool use_kf, const KFParam_t& kf_param,
-             float (*model)(const float&, const float&))
+             float (*model)(const Motor&, const float&, const float&))
     : connect_(motor::connect_timeout),
       ratio_(ratio),
       method_(method),
@@ -153,7 +153,7 @@ void Motor::handle(void) {
       if (model_ != nullptr) {
         // 有电机输出模型-力矩控制
         intensity_float_ =
-            model_(control_data_.target_torque, control_data_.fdb_speed);
+            model_(*this, control_data_.target_torque, control_data_.fdb_speed);
       } else {
         // 无电机输出模型-直接设置控制量
         intensity_float_ = control_data_.target_torque;
@@ -194,7 +194,7 @@ void Motor::setAngleSpeed(const float& target_angle, const float& ff_speed,
   control_data_.feedforward_speed = ff_speed;
   if (model_ != nullptr) {
     control_data_.feedforward_intensity =
-        model_(ff_intensity, control_data_.fdb_speed);
+        model_(*this, ff_intensity, control_data_.fdb_speed);
   } else {
     control_data_.feedforward_intensity = ff_intensity;
   }
@@ -206,7 +206,7 @@ void Motor::setAngle(const float& target_angle, const float& ff_intensity) {
   control_data_.target_angle = target_angle;
   if (model_ != nullptr) {
     control_data_.feedforward_intensity =
-        model_(ff_intensity, control_data_.fdb_speed);
+        model_(*this, ff_intensity, control_data_.fdb_speed);
   } else {
     control_data_.feedforward_intensity = ff_intensity;
   }
@@ -218,7 +218,7 @@ void Motor::setSpeed(const float& target_speed, const float& ff_intensity) {
   control_data_.target_speed = target_speed;
   if (model_ != nullptr) {
     control_data_.feedforward_intensity =
-        model_(ff_intensity, control_data_.fdb_speed);
+        model_(*this, ff_intensity, control_data_.fdb_speed);
   } else {
     control_data_.feedforward_intensity = ff_intensity;
   }
