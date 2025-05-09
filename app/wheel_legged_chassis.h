@@ -13,7 +13,6 @@
 
 class WheelLeggedChassis {
  public:
-  float d_l,d_r,c_l,c_r;
   struct Parameter {
     float g;
 
@@ -44,7 +43,8 @@ class WheelLeggedChassis {
   enum class SlopeMode { OFF, ON };
   enum class FlyMode { OFF, ON };
   enum class StartupState {
-    ZERO_CALIBRATION, // Calibrate the zero points of joint motors under the longest leg length
+    ZERO_CALIBRATION,  // Calibrate the zero points of joint motors under the
+                       // longest leg length
     ROTATE,  // For hip with slip ring, put the leg behind the body first. Saves
              // energy when starting up
     ADJUST_LEG_ANGLE,  // Control joint motors to make the legs perpendicular to
@@ -71,12 +71,6 @@ class WheelLeggedChassis {
   enum class JumpTarget { STEP, SLOPE };  // 跳台阶 or 倒飞坡
 
   struct JointMotorOffset {
-    float hip_l;
-    float hip_r;
-    float knee_l;
-    float knee_r;
-  };
-  struct JointMotorZeroCalibration {
     float hip_l = 0;
     float hip_r = 0;
     float knee_l = 0;
@@ -331,11 +325,11 @@ class WheelLeggedChassis {
  private:
   enum class SupportForceMode { STARTUP, NORMAL };
 
-  void MotorOffset();  // Absolute encoder offset
-  bool ZeroCalibrated();//Calibrate zero points of joint motors
-  void Observer();     // Function converting from sensor feedback to state
-  void Reference();    // Calculate x_d vector
-  void Controller();   // Function calculating torques of all motors
+  void MotorOffset();     // Absolute encoder offset
+  bool ZeroCalibrated();  // Calibrate zero points of joint motors
+  void Observer();        // Function converting from sensor feedback to state
+  void Reference();       // Calculate x_d vector
+  void Controller();      // Function calculating torques of all motors
   void StartupController();  // Rotate the legs to lift the knee off the ground
   void SimplifiedModel();    // Function calculating wheel motor torques and
                              // virtual hip motor torques
@@ -556,7 +550,7 @@ class WheelLeggedChassis {
   // - (Actual measured motor_data.angle when the leg is extended in front of
   // the body)
   const JointMotorOffset joint_motor_offset_;
-  JointMotorZeroCalibration joint_motor_zero_calibration_;
+  JointMotorOffset joint_motor_zero_calibration_;
 
   // Terrain crossing: Step and jump
   uint16_t step_hold_count_ = 0;

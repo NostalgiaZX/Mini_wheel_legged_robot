@@ -106,7 +106,7 @@ void WheelLeggedChassis::StartupController() {
   }
 
   if (startup_state_ == StartupState::ZERO_CALIBRATION) {
-    F_v_l_ = F_v_r_ = 0.f;//TODO 加入标定零点时的蹬腿力以及判断腿已伸直的条件
+    F_v_l_ = F_v_r_ = 0.f;  // TODO 加入标定零点时的蹬腿力以及判断腿已伸直的条件
   } else if (startup_state_ == StartupState::ROTATE) {
     F_v_l_ = F_v_r_ = 0.f;
 
@@ -319,54 +319,46 @@ void WheelLeggedChassis::Handle() {
 
 void WheelLeggedChassis::MotorOffset() {
   hip_l_->resetFeedbackAngle(math::degNormalize180(
-      hip_l_->motor_data_.angle + joint_motor_offset_.hip_l + joint_motor_zero_calibration_.hip_l));
+      hip_l_->motor_data_.angle + joint_motor_zero_calibration_.hip_l));
   hip_r_->resetFeedbackAngle(math::degNormalize180(
-      hip_r_->motor_data_.angle + joint_motor_offset_.hip_r + joint_motor_zero_calibration_.hip_r));
+      hip_r_->motor_data_.angle + joint_motor_zero_calibration_.hip_r));
   knee_l_->resetFeedbackAngle(math::degNormalize180(
-      knee_l_->motor_data_.angle + joint_motor_offset_.knee_l + joint_motor_zero_calibration_.knee_l));
+      knee_l_->motor_data_.angle + joint_motor_zero_calibration_.knee_l));
   knee_r_->resetFeedbackAngle(math::degNormalize180(
-      knee_r_->motor_data_.angle + joint_motor_offset_.knee_r + joint_motor_zero_calibration_.knee_r));
+      knee_r_->motor_data_.angle + joint_motor_zero_calibration_.knee_r));
 }
 
 bool WheelLeggedChassis::ZeroCalibrated() {
-  float h_l,k_l,h_r,k_r;
-  float delta_l = (hip_l_->motor_data_.angle + joint_motor_offset_.hip_l + 15.f)
-                - (knee_l_->motor_data_.angle + joint_motor_offset_.knee_l - 15.f);
-  float delta_r = (hip_r_->motor_data_.angle + joint_motor_offset_.hip_r + 15.f)
-                - (knee_r_->motor_data_.angle + joint_motor_offset_.knee_r - 15.f);//TODO:此处角度应改腿伸直时大小腿夹角的一半
-  delta_l = delta_l / 360 * 20;
-  delta_r = delta_r / 360 * 20;
-  d_l = delta_l;
-  d_r = delta_r;
+  float normalize_hip_l = math::loopLimit(
+      hip_l_->motor_data_.angle + joint_motor_offset_.hip_l + 31.f,
+      -180 / fabs(hip_l_->ratio_), 180 / fabs(hip_l_->ratio_));
+  float normalize_knee_l = math::loopLimit(
+      knee_l_->motor_data_.angle + joint_motor_offset_.knee_l - 31.f,
+      -180 / fabs(knee_l_->ratio_), 180 / fabs(knee_l_->ratio_));
+  float normalize_hip_r = math::loopLimit(
+      hip_r_->motor_data_.angle + joint_motor_offset_.hip_r + 31.f,
+      -180 / fabs(hip_r_->ratio_), 180 / fabs(hip_r_->ratio_));
+  float normalize_knee_r = math::loopLimit(
+      knee_r_->motor_data_.angle + joint_motor_offset_.knee_r - 31.f,
+      -180 / fabs(knee_r_->ratio_), 180 / fabs(knee_r_->ratio_));
+  float delta_hip_l = normalize_hip_l - hip_l_->motor_data_.angle - 31;
+  float delta_knee_l = normalize_knee_l - knee_l_->motor_data_.angle + 31;
+  float delta_hip_r = normalize_hip_r - hip_r_->motor_data_.angle - 31;
+  float delta_knee_r = normalize_knee_r - knee_r_->motor_data_.angle + 31;
+  float delta_l = normalize_hip_l - normalize_knee_l;
+  float delta_r = normalize_hip_r - normalize_knee_r;
   if (true) {
-    float circle_l = math::round(delta_l);
-    float circle_r = math::round(delta_r);
-    c_l = circle_l;
-    c_r = circle_r;
-    if (circle_l > 7) {
-      h_l = circle_l - 16.f;
-      k_l = circle_l - 15.f;
-    }else if (circle_l < -7) {
-      h_l = circle_l + 16;
-      k_l = circle_l + 15;
-    }else {
-      h_l = circle_l;
-      k_l = circle_l;
-    }
-    if (circle_r > 7) {
-      h_r = circle_r - 16.f;
-      k_r = circle_r - 15.f;
-    }else if (circle_r < -7) {
-      h_r = circle_r + 16.f;
-      k_r = circle_r + 15.f;
-    }else {
-      h_r = circle_r;
-      k_r = circle_r;
-    }
-    joint_motor_zero_calibration_.hip_l = h_l * 360.0f / fabs(hip_l_->ratio_);
-    joint_motor_zero_calibration_.hip_r = h_r * 360.0f / fabs(hip_r_->ratio_);
-    joint_motor_zero_calibration_.knee_l = k_l * 360.0f / fabs(knee_l_->ratio_);
-    joint_motor_zero_calibration_.knee_r = k_r * 360.0f / fabs(knee_r_->ratio_);
+    float circle_l = math::round(delta_l / 360 * 20);
+    float circle_r = math::round(delta_r / 360 * 20);
+
+    joint_motor_zero_calibration_.hip_l =
+        circle_l * 360.0f / fabs(hip_l_->ratio_) + delta_hip_l;
+    joint_motor_zero_calibration_.hip_r =
+        circle_r * 360.0f / fabs(hip_r_->ratio_) + delta_hip_r;
+    joint_motor_zero_calibration_.knee_l =
+        circle_l * 360.0f / fabs(knee_l_->ratio_) + delta_knee_l;
+    joint_motor_zero_calibration_.knee_r =
+        circle_r * 360.0f / fabs(knee_r_->ratio_) + delta_knee_r;
 
     return true;
   }else{return false;}
