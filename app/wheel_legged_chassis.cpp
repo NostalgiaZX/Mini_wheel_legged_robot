@@ -733,8 +733,8 @@ void WheelLeggedChassis::SimplifiedModel() {
   // Wheel motor torques have been calculated
   // Hip and knee motor torques need to be calculated by VMC (virtual model
   // control)
-  motor_torque_.wheel_left = u_.T_wl;
-  motor_torque_.wheel_right = u_.T_wr;
+  motor_torque_.wheel_left = u_.T_wl / fabs(wheel_l_->ratio_);
+  motor_torque_.wheel_right = u_.T_wr / fabs(wheel_r_->ratio_);
 }
 
 void WheelLeggedChassis::TorqueCompensation() {
@@ -828,10 +828,10 @@ void WheelLeggedChassis::VirtualModelControl() {
   torque_right = right_leg_jacobian.transpose() * virtual_right;
 
   // Save the result
-  motor_torque_.hip_left = torque_left.at(0);
-  motor_torque_.knee_left = torque_left.at(1);
-  motor_torque_.hip_right = torque_right.at(0);
-  motor_torque_.knee_right = torque_right.at(1);
+  motor_torque_.hip_left = torque_left.at(0) / fabs(hip_l_->ratio_);
+  motor_torque_.knee_left = torque_left.at(1) / fabs(knee_l_->ratio_);
+  motor_torque_.hip_right = torque_right.at(0) / fabs(hip_r_->ratio_);
+  motor_torque_.knee_right = torque_right.at(1) / fabs(knee_r_->ratio_);
 
   // TODO: should be moved to observer?
   // Calculate feedback virtual support force and torque of hip
