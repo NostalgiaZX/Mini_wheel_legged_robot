@@ -45,8 +45,7 @@ class CapComm {
 
   // capacity to board
   struct RxMsg {
-    uint8_t cap_state;
-    uint8_t reserve;
+    uint16_t input_voltage;
     uint16_t cap_voltage;
     float chassis_power;
   } rx_msg_;
@@ -64,6 +63,7 @@ class CapComm {
   const uint16_t capacity_id_ = 0x103;
 #endif
   const uint16_t board_id_ = 0x302;
+  float input_current_;
 };
 
 #endif  // CAP_COMM_H

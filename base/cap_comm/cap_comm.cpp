@@ -18,6 +18,7 @@ CapComm::CapComm(CAN_HandleTypeDef* hcan)
 
 void CapComm::handle(void) {
   connect_.check();
+  input_current_ = rx_msg_.chassis_power / (rx_msg_.input_voltage / 1000);
 }
 
 // Transmit data to capacity
@@ -35,7 +36,7 @@ void CapComm::canTxMsg(void) {
 // Check CAN channel and id of received CAN message
 // 校验接收信息的CAN通道和ID
 bool CapComm::canRxMsgCheck(CAN_HandleTypeDef* hcan,
-                             CAN_RxHeaderTypeDef rx_header) {
+                            CAN_RxHeaderTypeDef rx_header) {
   return hcan == hcan_ && rx_header.StdId == capacity_id_;
 }
 
@@ -43,8 +44,8 @@ bool CapComm::canRxMsgCheck(CAN_HandleTypeDef* hcan,
 // HAL_CAN_RxFifo0MsgPendingCallback()
 // 电容信息接收回调，在HAL_CAN_RxFifo0MsgPendingCallback中调用
 void CapComm::canRxMsgCallback(CAN_HandleTypeDef* hcan,
-                                CAN_RxHeaderTypeDef rx_header,
-                                uint8_t rx_data[8]) {
+                               CAN_RxHeaderTypeDef rx_header,
+                               uint8_t rx_data[8]) {
   memcpy(&rx_msg_, rx_data, 8);
   connect_.refresh();
 }
