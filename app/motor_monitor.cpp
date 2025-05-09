@@ -199,12 +199,12 @@ Motor STIR(Motor::LK_MG4005, -1, Motor::POSITION_SPEED,  // type, ratio, method
            PID(550, 1, 1000, 1000, 20000, 0.1),          // ppid
            PID(0.07, 0, 0, 0, 1000));                    // spid
 // Gimbal motor 云台电机
-Motor GMY(Motor::GM6020_CURRENT, -1,
+Motor GMY(Motor::GM6020_VOLTAGE, -1,
           Motor::POSITION_SPEED,            // type, ratio, method
           PID(30, 0.3, 110, 20, 480, 0.1),  // ppid
           PID(230, 0, 0, 500, 30000),       // spid
           false);                           // use kf
-Motor GMP(Motor::GM6020_CURRENT, 1,
+Motor GMP(Motor::GM6020_VOLTAGE, 1,
           Motor::POSITION_SPEED,            // type, ratio, method
           PID(25, 0.5, 350, 5, 1800, 0.1),  // ppid
           PID(120, 1, 0, 500, 30000),       // spid
@@ -289,12 +289,12 @@ Motor STIR(Motor::LK_MG4005, -1, Motor::POSITION_SPEED,  // type, ratio, method
            PID(550, 1, 1000, 1000, 20000, 0.1),          // ppid
            PID(0.07, 0, 0, 0, 1000));                    // spid
 // Gimbal motor 云台电机
-Motor GMY(Motor::GM6020_CURRENT, -1,
+Motor GMY(Motor::GM6020_VOLTAGE, -1,
           Motor::POSITION_SPEED,            // type, ratio, method
           PID(30, 0.3, 110, 20, 480, 0.1),  // ppid
           PID(230, 0, 0, 500, 30000),       // spid
           false);                           // use kf
-Motor GMP(Motor::GM6020_CURRENT, 1,
+Motor GMP(Motor::GM6020_VOLTAGE, 1,
           Motor::POSITION_SPEED,            // type, ratio, method
           PID(25, 0.5, 350, 5, 1800, 0.1),  // ppid
           PID(120, 1, 0, 500, 30000),       // spid
@@ -384,12 +384,12 @@ Motor STIR(Motor::LK_MG4005, -1, Motor::POSITION_SPEED,  // type, ratio, method
            PID(550, 1, 1000, 1000, 20000, 0.1),          // ppid
            PID(0.07, 0, 0, 0, 1000));                    // spid
 // Gimbal motor 云台电机
-Motor GMY(Motor::GM6020_VOLTAGE, -1,
+Motor GMY(Motor::GM6020_CURRENT, -1,
           Motor::POSITION_SPEED,            // type, ratio, method
           PID(30, 0.3, 110, 20, 480, 0.1),  // ppid
           PID(230, 0, 0, 500, 30000),       // spid
           false);                           // use kf
-Motor GMP(Motor::GM6020_VOLTAGE, 1,
+Motor GMP(Motor::GM6020_CURRENT, 1,
           Motor::POSITION_SPEED,            // type, ratio, method
           PID(25, 0.5, 350, 5, 1800, 0.1),  // ppid
           PID(120, 1, 0, 500, 30000),       // spid
