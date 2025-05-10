@@ -50,10 +50,11 @@ void canFilterInit(void) {
 // CAN通信发送管理
 void canTxMonitor(void) {
   if (HAL_GetTick() % 2 == 0) {
-    dji_motor_driver.canTxMsg(1, djimotor::ID_5_8);
-    dji_motor_driver.canTxMsg(2, djimotor::ID_9_11);
-  } else {
     dji_motor_driver.canTxMsg(1, djimotor::ID_1_4);
+    dji_motor_driver.canTxMsg(2, djimotor::ID_5_8);
+  } else {
+    dji_motor_driver.canTxMsg(1, djimotor::ID_5_8);
+    dji_motor_driver.canTxMsg(1, djimotor::ID_9_11);
   }
 
   // note: 每个通道一次只能发送3个包
