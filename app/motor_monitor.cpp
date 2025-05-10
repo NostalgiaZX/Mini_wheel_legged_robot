@@ -386,14 +386,14 @@ Motor FRICL(Motor::M3508, -1, Motor::SPEED,  // type, ratio, method
 Motor FRICR(Motor::M3508, -1, Motor::SPEED,  // type, ratio, method
             PID(), fricr_spid);              // ppid, spid
 // Stir motor 拨盘电机
-Motor STIR(Motor::LK_MG4005, -1, Motor::POSITION_SPEED,  // type, ratio, method
-           PID(550, 1, 1000, 1000, 20000, 0.1),          // ppid
-           PID(0.07, 0, 0, 0, 1000));                    // spid
+Motor STIR(Motor::LK_MG4005, -10, Motor::POSITION_SPEED,  // type, ratio, method
+           PID(55, 1, 1000, 1000, 20000, 0.1),            // ppid
+           PID(0.7, 0, 0, 0, 1000));                      // spid
 // Gimbal motor 云台电机
 Motor GMY(Motor::GM6020_CURRENT, -1,
           Motor::POSITION_SPEED,            // type, ratio, method
           PID(30, 0.3, 110, 20, 480, 0.1),  // ppid
-          PID(230, 0, 0, 500, 30000),       // spid
+          PID(180, 0, 0, 500, 30000),       // spid
           false);                           // use kf
 Motor GMP(Motor::GM6020_CURRENT, 1,
           Motor::POSITION_SPEED,            // type, ratio, method
