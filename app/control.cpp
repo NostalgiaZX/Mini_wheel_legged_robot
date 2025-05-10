@@ -70,6 +70,12 @@ const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
     101.923f - (-18.2919579f), 101.923f - (6.01452637f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA12, chassis_joint_offset};
+#elif ROBOT_REGIONAL_GOLD
+const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
+  47.45f - (-6.86f), 47.45f - (62.66f), 109.45f - (-130.47f),
+  109.45f - (-29.17f)};
+const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
+  WheelLeggedChassis::SpringType::MPA15, chassis_joint_offset};
 #endif
 
 WheelLeggedChassis chassis(kMechanicalDesign, &wheel_l, &wheel_r, &hip_l,
@@ -285,7 +291,7 @@ bool robotStartup(void) {
   }
 #endif
 
-#if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK
+#if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_REGIONAL_GOLD
   shoot.initStir();
 #endif
   shoot.setShootParam(120, 10);
@@ -507,7 +513,7 @@ void robotControl(void) {
                              SpinningTop::OFF);
     chassis.SetTarget(target_velocity, target_yaw_velocity, chassis_error);
     chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
-#if ROBOT_NATIONAL_SILVER
+#if ROBOT_NATIONAL_SILVER || ROBOT_REGIONAL_GOLD
     chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP);
     if (rc.channel_.dial_wheel < -200) {
       chassis.JumpStart();

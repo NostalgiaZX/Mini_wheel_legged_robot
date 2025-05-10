@@ -67,6 +67,8 @@ class BoardComm {
   const uint16_t board_comm_id_base_ = 0x100;
 #elif ROBOT_LEAGUE_HERO
   const uint16_t board_comm_id_base_ = 0x100;
+#elif ROBOT_REGIONAL_GOLD
+  const uint16_t board_comm_id_base_ = 0x103;
 #endif
 };
 

@@ -67,7 +67,7 @@ class Motor {
   Motor(const Type_e& type, const float& ratio, const ControlMethod_e& method,
         const PID& ppid, const PID& spid, bool use_kf = false,
         const KFParam_t& kf_param = KFParam_t(2, 1e4, 1, 0.75, 50),
-        float (*model)(const float&, const float&) = nullptr);
+        float (*model)(const Motor&, const float&, const float&) = nullptr);
 
   // Reset motor
   // 初始化/重置电机
@@ -180,7 +180,7 @@ class Motor {
 
   // output model, control_value = model(torque,rotate_speed,...)
   // 电机输出模型
-  float (*model_)(const float&, const float&);  // todo
+  float (*model_)(const Motor&,const float&, const float&);  // todo
 };
 
 #endif  // MOTOR_H

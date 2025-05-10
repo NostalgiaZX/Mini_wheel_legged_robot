@@ -66,7 +66,7 @@ SerialStudio serial_tool;
 CapComm ultra_cap(&hcan1);
 BoardComm board_comm(&hcan1);
 ImuComm imu_comm(&hcan2);
-TOFComm tof_comm(&hcan1);
+TOFComm tof_comm(&hcan2);
 
 /* FreeRTOS tasks-----------------------------------------------------------*/
 osThreadId controlTaskHandle;

@@ -4,7 +4,8 @@ clear; clc; tic;
 robot_switch_options = [
   "银翼杀手", "national_silver"; 
   "暗黑骑士", "national_black";
-  "省赛平衡英雄", "league_hero"
+  "省赛平衡英雄", "league_hero";
+  "25区域赛步兵","regional_gold"
 ];
 is_debug_mode = false; % true - 展示拟合图像等详细信息
 is_reset_mode = false; % true - clear cache record and rebuild
@@ -23,14 +24,6 @@ is_reset_mode = false; % true - clear cache record and rebuild
 % diag([1.5e3,100,3e3,1,3e4,1,3e4,1,1e5,1]);
 % diag([200,200,5,5]);
 
-
-% 分区赛 简化连杆
-LQR_param.regional.Q = diag([1/(0.15)^2, 1/(0.15)^2, ...
-                            1/(0.07)^2, 1/(0.25)^2, ...
-                            1/(0.023)^2, 1/(2.00)^2, ...
-                            1/(0.023)^2, 1/(2.00)^2, ...
-                            1/(0.011)^2, 1/(0.50)^2]);
-LQR_param.regional.R = diag([1/(0.4)^2, 1/(0.4)^2, 1/(1.8)^2, 1/(1.8)^2]);
 
 % 国赛 相似连杆 银翼杀手
 LQR_param.national_silver.Q = diag([1/(0.12)^2, 1/(0.15)^2, ...
@@ -52,6 +45,14 @@ LQR_param.league_hero.Q = diag([
   1 / (0.01) ^ 2, 1 / (0.25) ^ 2
 ]);
 LQR_param.league_hero.R = diag([ 1 / (0.18) ^ 2, 1 / (0.18) ^ 2, 1 / (1.4) ^ 2, 1 / (1.4) ^ 2 ]);
+
+% 2025分区赛 相似连杆
+LQR_param.regional_gold.Q = diag([1/(0.12)^2, 1/(0.15)^2, ...
+                                1/(0.12)^2, 1/(0.20)^2, ...
+                                1/(0.030)^2, 1/(0.8)^2, ...
+                                1/(0.030)^2, 1/(0.8)^2, ...
+                                1/(0.01)^2, 1/(0.25)^2]);
+LQR_param.regional_gold.R = diag([1/(0.18)^2, 1/(0.18)^2, 1/(1.4)^2, 1/(1.4)^2]);
 
 %% 计算各车LQR并保存
 for robot_idx = 1:length(robot_switch_options)
