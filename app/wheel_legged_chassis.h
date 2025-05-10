@@ -13,6 +13,7 @@
 
 class WheelLeggedChassis {
  public:
+  float d_l, d_r, c_l, c_r;
   struct Parameter {
     float g;
 

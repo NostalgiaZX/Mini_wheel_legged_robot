@@ -350,6 +350,10 @@ bool WheelLeggedChassis::ZeroCalibrated() {
   if (true) {
     float circle_l = math::round(delta_l / 360 * 20);
     float circle_r = math::round(delta_r / 360 * 20);
+    d_l = delta_l / 360 * 20;
+    d_r = delta_r / 360 * 20;
+    c_l = circle_l;
+    c_r = circle_r;
 
     joint_motor_zero_calibration_.hip_l =
         circle_l * 360.0f / fabs(hip_l_->ratio_) + delta_hip_l;
