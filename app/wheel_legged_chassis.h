@@ -71,6 +71,12 @@ class WheelLeggedChassis {
   enum class JumpTarget { STEP, SLOPE };  // 跳台阶 or 倒飞坡
 
   struct JointMotorOffset {
+    float hip_l;
+    float hip_r;
+    float knee_l;
+    float knee_r;
+  };
+  struct JointMotorZeroCalibration {
     float hip_l = 0;
     float hip_r = 0;
     float knee_l = 0;
@@ -550,7 +556,7 @@ class WheelLeggedChassis {
   // - (Actual measured motor_data.angle when the leg is extended in front of
   // the body)
   const JointMotorOffset joint_motor_offset_;
-  JointMotorOffset joint_motor_zero_calibration_;
+  JointMotorZeroCalibration joint_motor_zero_calibration_;
 
   // Terrain crossing: Step and jump
   uint16_t step_hold_count_ = 0;
