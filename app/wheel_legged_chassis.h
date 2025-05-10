@@ -459,8 +459,8 @@ class WheelLeggedChassis {
 
   // Physical limit of the robot
   const struct Limit {
-    float leg_length_min = 0.13f;
-    float leg_length_max = 0.38f;
+    float leg_length_min = 0.11f;
+    float leg_length_max = 0.39f;
 
     float velocity_max_normal = 2.5f;
     float velocity_max_economy = 1.0f;
