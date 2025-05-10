@@ -520,6 +520,9 @@ void robotControl(void) {
     } else {
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
     }
+    if (rc.channel_.l_col > 600) {
+      chassis.JumpStart_Hand();
+    }
 
     gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
 

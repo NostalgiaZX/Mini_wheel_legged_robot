@@ -116,6 +116,11 @@ class WheelLeggedChassis {
       tof_data_.reset_flag = true;
     }
   }
+  void JumpStart_Hand() {
+    if (chassis_mode_ == ChassisMode::NORMAL) {
+      chassis_mode_ = ChassisMode::JUMP_READY_HAND;
+    }
+  }
 
   void SetJumpTarget(JumpTarget target) { jump_target_ = target; }
 
@@ -211,13 +216,15 @@ class WheelLeggedChassis {
 
   enum class ChassisMode {
     NORMAL,      // Normal mode, whole robot model control
-    STEP_READY,  // Extend legs, ready to jump
+    STEP_READY,  // Extend legs, ready to jum
     STEP_HOLD,  // Hold the legs at its shortest length for a while to make sure
                 // the robot is stable
-    JUMP_READY,  // Squat down, ready to jump
-    JUMP_JUMP,   // Jumping
-    JUMP_HOLD,   // Hold its legs in the air
-    JUMP_LAND    // Extend its leg to land
+    JUMP_READY,      // Squat down, ready to jump
+    JUMP_JUMP,       // Jumping
+    JUMP_HOLD,       // Hold its legs in the air
+    JUMP_LAND,       // Extend its leg to
+    JUMP_READY_HAND  // jump by hand
+
   };
 
   enum class WorkMode { STOP, WORKING };

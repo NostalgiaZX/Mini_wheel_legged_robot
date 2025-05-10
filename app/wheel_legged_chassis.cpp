@@ -506,6 +506,10 @@ void WheelLeggedChassis::JumpFSM() {
     if (step_hold_count_ > kStepHoldTime) {
       chassis_mode_ = ChassisMode::NORMAL;
     }
+  } else if (chassis_mode_ == ChassisMode::JUMP_READY_HAND) {
+    if (l_.height < 0.18f) {
+      chassis_mode_ = ChassisMode::JUMP_JUMP;
+    }
   } else if (chassis_mode_ == ChassisMode::JUMP_READY) {
     // 车身稳定后, 重置TOF数据
     if (fabs(math::degNormalize180(GMY.motor_data_.angle)) < 2.0f &&
@@ -620,6 +624,8 @@ void WheelLeggedChassis::Reference() {
   } else if (chassis_mode_ == ChassisMode::JUMP_READY &&
              fabs(reference_.delta_yaw) < 1.6f) {
     l = 0.16f;
+  } else if (chassis_mode_ == ChassisMode::JUMP_READY_HAND) {
+    l = 0.1f;
   } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
     l = 0.1f;
   } else if (slope_mode_ == SlopeMode::ON) {
