@@ -596,6 +596,11 @@ void WheelLeggedChassis::Reference() {
   x_d_.theta_lr_dot = 0.f;
   x_d_.theta_b = 0.f;
   x_d_.theta_b_dot = 0.f;
+  if (chassis_mode_ == ChassisMode::JUMP_READY_HAND ||
+      chassis_mode_ == ChassisMode::JUMP_JUMP) {
+    x_d_.theta_ll = ReferenceLegAngle(l_.l_l) - math::deg2rad(3.f);
+    x_d_.theta_lr = ReferenceLegAngle(l_.l_r) - math::deg2rad(3.f);
+  }
 
   // Target distance for jumping
   if (jump_target_ == JumpTarget::STEP) {
