@@ -365,9 +365,10 @@ bool WheelLeggedChassis::ZeroCalibrated() {
         circle_r * 360.0f / fabs(knee_r_->ratio_) + delta_knee_r;
 
     return true;
-  }else{return false;}
+  } else {
+    return false;
+  }
 }
-
 
 void WheelLeggedChassis::Observer() {
   float hip_l_rad = math::deg2rad(hip_l_->realAngle());
@@ -1123,8 +1124,8 @@ float WheelLeggedChassis::LegLengthToPhi2Dot(float l, float l_dot) {
 
 float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
 #if ROBOT_NATIONAL_SILVER
-  return -1.351822f * powf(leg_length, 3) - 0.43156f * powf(leg_length, 2) +
-         0.904228f * leg_length - 0.33788f + 0.06;
+  return 5.865f * powf(leg_length, 3) - 6.854f * powf(leg_length, 2) +
+         2.706f * leg_length - 0.3923f;
 #elif ROBOT_NATIONAL_BLACK
   return 5.865f * powf(leg_length, 3) - 6.854f * powf(leg_length, 2) +
          2.706f * leg_length - 0.3923f;
