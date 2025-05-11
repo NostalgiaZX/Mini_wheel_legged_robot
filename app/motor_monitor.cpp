@@ -180,9 +180,9 @@ LKMotorDriver lk_motor_driver[] = {LKMotorDriver(&STIR, &hcan1, 0x146)};
 
 #elif ROBOT_NATIONAL_SILVER
 // Chassis wheel motor 底盘轮电机
-Motor wheel_l(Motor::M3508, 16.3f, Motor::TORQUE, PID(), PID(), true,
+Motor wheel_l(Motor::M3508, 13.3f, Motor::TORQUE, PID(), PID(), true,
               wheel_kf_param, TorqueToC620Intensity);
-Motor wheel_r(Motor::M3508, -16.3f, Motor::TORQUE, PID(), PID(), true,
+Motor wheel_r(Motor::M3508, -13.3f, Motor::TORQUE, PID(), PID(), true,
               wheel_kf_param, TorqueToC620Intensity);
 // Chassis joint motor 底盘关节电机
 Motor hip_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(), PID(), true,
@@ -270,9 +270,9 @@ LKMotorDriver lk_motor_driver[] = {LKMotorDriver(&STIR, &hcan1, 0x146)};
 
 #elif ROBOT_NATIONAL_BLACK
 // Chassis wheel motor 底盘轮电机
-Motor wheel_l(Motor::M3508, 13.3f, Motor::TORQUE, PID(), PID(), true,
+Motor wheel_l(Motor::M3508, 16.3f, Motor::TORQUE, PID(), PID(), true,
               wheel_kf_param, TorqueToC620Intensity);
-Motor wheel_r(Motor::M3508, -13.3f, Motor::TORQUE, PID(), PID(), true,
+Motor wheel_r(Motor::M3508, -16.3f, Motor::TORQUE, PID(), PID(), true,
               wheel_kf_param, TorqueToC620Intensity);
 // Chassis joint motor 底盘关节电机
 Motor hip_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(), PID(), true,
