@@ -304,21 +304,21 @@ Motor GMP(Motor::GM6020_VOLTAGE, 1,
           Motor::POSITION_SPEED,            // type, ratio, method
           PID(25, 0.5, 350, 5, 1800, 0.1),  // ppid
           PID(120, 1, 0, 500, 30000),       // spid
-          false)
+          false);
 
-    // DJI电机ID配置，M3508，M2006可配置范围为1~8，GM6020可配置范围为5~11
-    Motor* can1_dji_motor[11] = {
-        nullptr,  // id:1
-        nullptr,  // id:2
-        nullptr,  // id:3
-        nullptr,  // id:4
-        &GMY,     // id:5
-        &GMP,     // id:6
-        &FRICL,   // id:7
-        &FRICR,   // id:8
-        nullptr,  // id:9
-        nullptr,  // id:10
-        nullptr   // id:11
+// DJI电机ID配置，M3508，M2006可配置范围为1~8，GM6020可配置范围为5~11
+Motor* can1_dji_motor[11] = {
+    nullptr,  // id:1
+    nullptr,  // id:2
+    nullptr,  // id:3
+    nullptr,  // id:4
+    &GMY,     // id:5
+    &GMP,     // id:6
+    &FRICL,   // id:7
+    &FRICR,   // id:8
+    nullptr,  // id:9
+    nullptr,  // id:10
+    nullptr   // id:11
 };
 Motor* can2_dji_motor[11] = {
     nullptr,   // id:1
@@ -346,8 +346,8 @@ Motor* can1_dm_motor[8] = {
     nullptr,  // id:8
 };
 Motor* can2_dm_motor[8] = {
-    &knee_l,  // id:1
-    &hip_l,   // id:2
+    &hip_l,   // id:1
+    &knee_l,  // id:2
     &hip_r,   // id:3
     &knee_r,  // id:4
     nullptr,  // id:5
