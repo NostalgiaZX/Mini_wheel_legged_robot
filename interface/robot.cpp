@@ -126,14 +126,14 @@ void refereeCommTask(void const* argument) {
   }
 }
 
-osThreadId serialToolTaskHandle;
-void serialToolTask(void const* argument) {
-  uint32_t tick = osKernelSysTick();
-  for (;;) {
-    serial_tool.handle();
-    osDelayUntil(&tick, 20);
-  }
-}
+// osThreadId serialToolTaskHandle;
+// void serialToolTask(void const* argument) {
+//   uint32_t tick = osKernelSysTick();
+//   for (;;) {
+//     serial_tool.handle();
+//     osDelayUntil(&tick, 20);
+//   }
+// }
 
 // Create and config tasks
 void rtosTaskInit(void) {
@@ -155,6 +155,6 @@ void rtosTaskInit(void) {
   osThreadDef(referee_comm_task, refereeCommTask, osPriorityNormal, 0, 512);
   refereeCommTaskHandle = osThreadCreate(osThread(referee_comm_task), NULL);
 
-  osThreadDef(serial_tool_task, serialToolTask, osPriorityLow, 0, 1024);
-  serialToolTaskHandle = osThreadCreate(osThread(serial_tool_task), NULL);
+  // osThreadDef(serial_tool_task, serialToolTask, osPriorityLow, 0, 1024);
+  // serialToolTaskHandle = osThreadCreate(osThread(serial_tool_task), NULL);
 }
