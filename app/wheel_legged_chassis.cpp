@@ -640,8 +640,8 @@ void WheelLeggedChassis::Reference() {
     x_d_.theta_ll = math::deg2rad(8.0f);
     x_d_.theta_lr = math::deg2rad(8.0f);
 #elif ROBOT_NATIONAL_BLACK
-    x_d_.theta_ll = math::deg2rad(9.0f);
-    x_d_.theta_lr = math::deg2rad(9.0f);
+    x_d_.theta_ll = math::deg2rad(5.0f);
+    x_d_.theta_lr = math::deg2rad(5.0f);
 #endif
   }
 
