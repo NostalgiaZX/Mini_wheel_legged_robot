@@ -525,10 +525,22 @@ void WheelLeggedChassis::JumpFSM() {
     // TOF数据重置后, 进行跳跃判断
     if (!tof_data_.reset_flag && tof_comm_->connect_.check() &&
         l_.height < 0.18f && x_.s_dot > 2.1f &&  // TODO: speed threshold
-        tof_data_.closest_distance < jump_target_distance_ + 0.06f) {
-      chassis_mode_ = ChassisMode::JUMP_JUMP;
+        tof_data_.closest_distance < jump_target_distance_ + 0.06f &&
+        slip_factor_ > 0.88f) {
+      // 姿态不稳终止跳跃
+      if (fabs(math::degNormalize180(GMY.motor_data_.angle)) >
+              tof_data_.jump_abort_threshold.delta_yaw &&
+          !tof_data_.reset_flag) {
+        chassis_mode_ = ChassisMode::NORMAL;
+      } else {
+        chassis_mode_ = ChassisMode::JUMP_JUMP;
+      }
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
+    if (fabs(math::degNormalize180(GMY.motor_data_.angle)) >
+        tof_data_.jump_abort_threshold.delta_yaw) {
+      chassis_mode_ = ChassisMode::NORMAL;
+    }
     if (l_.height > 0.36f) {
       chassis_mode_ = ChassisMode::JUMP_HOLD;
       jump_hold_count_ = 0;

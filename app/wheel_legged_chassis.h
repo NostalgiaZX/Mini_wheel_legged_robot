@@ -603,6 +603,10 @@ class WheelLeggedChassis {
     // 单位 度
     float angle;  // 台阶法向与底盘前进方向的夹角
 
+    struct {
+      const float delta_yaw = 17.f;  // 云台与底盘的角度差
+    } jump_abort_threshold;
+
     // 单位 m
 #if ROBOT_LEAGUE_HERO
     const float tof_spacing = 0.175f;  // tof间距，单位m
