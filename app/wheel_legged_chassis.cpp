@@ -523,7 +523,7 @@ void WheelLeggedChassis::JumpFSM() {
     // TOF数据重置后, 进行跳跃判断
     if (!tof_data_.reset_flag && tof_comm_->connect_.check() &&
         l_.height < 0.18f && x_.s_dot > 2.1f &&  // TODO: speed threshold
-        fabs(tof_data_.closest_distance - jump_target_distance_) < 0.06f) {
+        tof_data_.closest_distance < jump_target_distance_ + 0.06f) {
       chassis_mode_ = ChassisMode::JUMP_JUMP;
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
