@@ -641,7 +641,7 @@ void WheelLeggedChassis::Reference() {
   } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
     l = 0.1f;
   } else if (slope_mode_ == SlopeMode::ON) {
-    l = 0.29f;
+    l = 0.25f;
   } else if (fly_mode_ == FlyMode::ON) {
     l = 0.27f;
   } else if (tall_mode_ == TallMode::ON) {
@@ -2502,6 +2502,8 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
 
   if (fly_mode_ == FlyMode::ON) {
     velocity_max = math::limitMax(velocity_max, kLimit_.velocity_max_fly);
+    acceleration_max =
+        math::limitMax(acceleration_max, kLimit_.acceleration_max_fly);
   }
 
   if (slope_mode_ == SlopeMode::ON) {

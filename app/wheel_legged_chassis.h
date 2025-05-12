@@ -466,6 +466,7 @@ class WheelLeggedChassis {
     float acceleration_max_normal = 1.3f;
     float acceleration_max_economy = 0.8f;
     float acceleration_max_displacement = 0.8f;
+    float acceleration_max_fly = 1.3f;
     float acceleration_max_slope = 1.5f;
 
     float motor_max_speed = 50;  // rad/s
