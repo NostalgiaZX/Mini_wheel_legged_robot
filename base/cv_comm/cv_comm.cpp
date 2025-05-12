@@ -25,7 +25,7 @@ CVComm::CVComm(UART_HandleTypeDef* huart)
     : huart_(huart),
       unpack_step_(WAIT),
       general_connect_(200),
-      aim_shoot_connect_(25),
+      aim_shoot_connect_(30),
       navigation_connect_(200),
       game_status_connect_(1000) {}
 

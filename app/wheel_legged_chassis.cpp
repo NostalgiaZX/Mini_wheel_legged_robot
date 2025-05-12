@@ -524,8 +524,8 @@ void WheelLeggedChassis::JumpFSM() {
     }
     // TOF数据重置后, 进行跳跃判断
     if (!tof_data_.reset_flag && tof_comm_->connect_.check() &&
-        l_.height < 0.18f && x_.s_dot > 2.4f &&
-        fabs(tof_data_.closest_distance - jump_target_distance_) < 0.05f) {
+        l_.height < 0.18f && x_.s_dot > 2.1f &&  // TODO: speed threshold
+        tof_data_.closest_distance < jump_target_distance_ + 0.06f) {
       chassis_mode_ = ChassisMode::JUMP_JUMP;
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
@@ -606,20 +606,31 @@ void WheelLeggedChassis::Reference() {
   // Target distance for jumping
   if (jump_target_ == JumpTarget::STEP) {
     jump_target_distance_ =
-        math::limitMin(x_.s_dot * kJumpTime - 0.2325f, 0);  // 两级台阶
+        math::limitMin(x_.s_dot * kJumpTime - 0.2325f + 0.15f, 0);  // 两级台阶
   } else if (jump_target_ == JumpTarget::SLOPE) {
     jump_target_distance_ =
         math::limitMin(x_.s_dot * kJumpTime + 0.15f, 0);  // 倒飞坡
   }
-  // 将机体目标角度上仰一点有助于抑制机体前倾 TODO: find a better way
-  if (chassis_mode_ == ChassisMode::JUMP_READY) {
-    x_d_.theta_b = math::deg2rad(2.0f);
+  // 调整空中姿态, 支持力点靠后则前倾, 靠前则后仰
+  if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
+#if ROBOT_NATIONAL_SILVER
+    x_d_.theta_ll /= 2.5f;
+    x_d_.theta_lr /= 2.5f;
+#elif ROBOT_NATIONAL_BLACK
+    x_d_.theta_ll /= 1.f;
+    x_d_.theta_lr /= 1.f;
+#endif
   }
-
-  if (chassis_mode_ == ChassisMode::JUMP_HOLD ||
-      chassis_mode_ == ChassisMode::JUMP_LAND) {
-    x_d_.theta_ll = 0;
-    x_d_.theta_lr = 0;
+  // 调整落地姿态
+  else if (chassis_mode_ == ChassisMode::JUMP_HOLD ||
+           chassis_mode_ == ChassisMode::JUMP_LAND) {
+#if ROBOT_NATIONAL_SILVER
+    x_d_.theta_ll = math::deg2rad(8.0f);
+    x_d_.theta_lr = math::deg2rad(8.0f);
+#elif ROBOT_NATIONAL_BLACK
+    x_d_.theta_ll = math::deg2rad(9.0f);
+    x_d_.theta_lr = math::deg2rad(9.0f);
+#endif
   }
 
   // Leg length
@@ -639,7 +650,7 @@ void WheelLeggedChassis::Reference() {
   } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
     l = 0.1f;
   } else if (slope_mode_ == SlopeMode::ON) {
-    l = 0.29f;
+    l = 0.25f;
   } else if (fly_mode_ == FlyMode::ON) {
     l = 0.27f;
   } else if (tall_mode_ == TallMode::ON) {
@@ -825,9 +836,8 @@ void WheelLeggedChassis::SupportForce(SupportForceMode support_force_mode) {
       F_v_l_ = F_l_l;
       F_v_r_ = F_l_r;
     } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
-      // 防止伸腿速度不一样
-      F_v_l_ = F_l + F_g;
-      F_v_r_ = F_l + F_g;
+      F_v_l_ = -F_psi + F_l + F_g * 1.6f;
+      F_v_r_ = F_psi + F_l + F_g * 1.6f;
     } else {
       F_v_l_ = -F_psi + F_l + F_g - F_I;
       F_v_r_ = F_psi + F_l + F_g + F_I;
@@ -2481,6 +2491,8 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
 
   if (fly_mode_ == FlyMode::ON) {
     velocity_max = math::limitMax(velocity_max, kLimit_.velocity_max_fly);
+    acceleration_max =
+        math::limitMax(acceleration_max, kLimit_.acceleration_max_fly);
   }
 
   if (slope_mode_ == SlopeMode::ON) {
@@ -2502,7 +2514,8 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
                                          TOFComm* tof_comm) {
   uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
            raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
-  float max_angle_change = math::radps2dps(fabs(phi_dot)) * 0.001f * tolerate_k;
+  float max_angle_change =
+      (math::radps2dps(fabs(phi_dot)) + 5.f) * 0.001f * tolerate_k;
   float max_dis_change = fabs(s_dot) * 0.001f * tolerate_k;
 
   // not credible when raw data is 0 or disconnect
