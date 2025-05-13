@@ -463,7 +463,7 @@ class WheelLeggedChassis {
     float leg_length_min = 0.11f;
     float leg_length_max = 0.39f;
 #elif ROBOT_NATIONAL_BLACK
-    float leg_length_min = 0.13f;
+    float leg_length_min = 0.11f;
     float leg_length_max = 0.38f;
 #endif
 
@@ -598,10 +598,14 @@ class WheelLeggedChassis {
     float center_distance;   // 底盘中心距离
     float closest_distance;  // 底盘离台阶最近距离
     // filter
-    LowPassFilter closest_distance_filter{0.88};
-    float tolerate_k = 1.1f;  // 变化率系数
+    LowPassFilter closest_distance_filter{0.925};
+    float tolerate_k = 1.2f;  // 变化率系数
     // 单位 度
     float angle;  // 台阶法向与底盘前进方向的夹角
+
+    struct {
+      const float delta_yaw = 17.f;  // 云台与底盘的角度差
+    } jump_abort_threshold;
 
     // 单位 m
 #if ROBOT_LEAGUE_HERO
