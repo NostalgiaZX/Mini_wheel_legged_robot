@@ -993,6 +993,15 @@ void WheelLeggedChassis::SetLegLength(
   }
 }
 
+// 蹲起运动，frequency(Hz)频率,balance_height(m)平衡位置,amplitude(m)振幅
+void WheelLeggedChassis::OscillationSquat(const float frequency,
+                                          const float balance_height,
+                                          const float amplitude) {
+  const float cycle_time = 1000.f / frequency;  // ms
+  target_height_ =
+      amplitude * sinf(2 * PI * HAL_GetTick() / cycle_time) + balance_height;
+}
+
 void WheelLeggedChassis::SetTarget(float velocity, float yaw_velocity,
                                    float delta_yaw) {
   reference_.velocity = velocity;
