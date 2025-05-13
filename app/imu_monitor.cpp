@@ -55,7 +55,7 @@ struct Param {
   const float gyro_bias[3] = {-0.00139999983f, -0.00465000048f,
                               -0.000999999116f};
 #elif ROBOT_NATIONAL_BLACK
-  const float gyro_bias[3] = {2.4e-3f, -1.85e-3f, 1.5e-3f};
+  const float gyro_bias[3] = {-0.0048f, -0.0042f, -0.0037f};
 #elif ROBOT_LEAGUE_HERO
   const float gyro_bias[3] = {0.f, 0.f, 0.f};
 #elif ROBOT_REGIONAL_GOLD
