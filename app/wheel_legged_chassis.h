@@ -612,7 +612,7 @@ class WheelLeggedChassis {
     const float tof_offset = 0.225f;   // tof离车中心的距离(靠前)
     const float left_offset = 0.017f;  // 左tof偏小
     const float right_offset = 0.02f;  // 右tof偏小
-#elif ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK
+#elif ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_REGIONAL_GOLD
     const float tof_spacing = 0.175f;  // tof间距，单位m
     const float wheel_base = 0.475f;   // 轮距，单位m
     // tof测量的距离加offset等于底盘中心的距离
