@@ -102,6 +102,7 @@ class WheelLeggedChassis {
   enum class LegLengthPreset { DEFAULT, LOWEST, HIGHEST, TOP };
   void SetLegLength(
       LegLengthPreset);  // Function setting the height of the body
+  void OscillationSquat(float, float, float);
   void SetTarget(float, float, float);  // Set chassis kinematics target
 
   // Chassis Mode setting functions
@@ -120,6 +121,12 @@ class WheelLeggedChassis {
   void JumpStart_Hand() {
     if (chassis_mode_ == ChassisMode::NORMAL) {
       chassis_mode_ = ChassisMode::JUMP_READY_HAND;
+    }
+  }
+
+  void SquatStart() {
+    if (chassis_mode_ == ChassisMode::NORMAL) {
+      chassis_mode_ = ChassisMode::SQUAT;
     }
   }
 
@@ -216,16 +223,20 @@ class WheelLeggedChassis {
   };
 
   enum class ChassisMode {
-    NORMAL,      // Normal mode, whole robot model control
+    NORMAL,  // Normal mode, whole robot model control
+
     STEP_READY,  // Extend legs, ready to jum
     STEP_HOLD,  // Hold the legs at its shortest length for a while to make sure
                 // the robot is stable
-    JUMP_READY,      // Squat down, ready to jump
-    JUMP_JUMP,       // Jumping
-    JUMP_HOLD,       // Hold its legs in the air
-    JUMP_LAND,       // Extend its leg to
-    JUMP_READY_HAND  // jump by hand
+    JUMP_READY,       // Squat down, ready to jump
+    JUMP_JUMP,        // Jumping
+    JUMP_HOLD,        // Hold its legs in the air
+    JUMP_LAND,        // Extend its leg to
+    JUMP_READY_HAND,  // jump by hand
 
+    CRAWL,
+
+    SQUAT,
   };
 
   enum class WorkMode { STOP, WORKING };
@@ -581,6 +592,10 @@ class WheelLeggedChassis {
   const uint16_t kJumpHoldTime = 350;
   uint16_t jump_land_count_ = 0;
   const uint16_t kJumpLandTime = 225;
+  uint16_t crawl_count_ = 0;
+  const uint16_t kCrawlTime = 2000;
+  uint16_t squat_count_ = 0;
+  const uint16_t kSquatTime = 10;
 
   float jump_target_distance_;
   const float kJumpTime = 0.367f;

@@ -305,9 +305,9 @@ void WheelLeggedChassis::Handle() {
   }
   MotorOffset();
   Observer();
-  JumpFSM();
   Reference();
   if (startup_state_ == StartupState::STARTUP_FINISHED) {
+    JumpFSM();
     Controller();
     WheelTorqueController();  // Wheel slip control
   } else {
@@ -499,6 +499,9 @@ void WheelLeggedChassis::Observer() {
 
 void WheelLeggedChassis::JumpFSM() {
   if (chassis_mode_ == ChassisMode::NORMAL) {
+    if (fabs(x_.theta_b) > math::deg2rad(7.f) && fabs(x_.s_dot) > 2.f) {
+      chassis_mode_ = ChassisMode::CRAWL;
+    }
     return;
   }
   if (chassis_mode_ == ChassisMode::STEP_READY) {
@@ -554,6 +557,17 @@ void WheelLeggedChassis::JumpFSM() {
   } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
     jump_land_count_++;
     if (jump_land_count_ > kJumpLandTime) {
+      chassis_mode_ = ChassisMode::NORMAL;
+    }
+  } else if (chassis_mode_ == ChassisMode::CRAWL) {
+    crawl_count_++;
+    if (crawl_count_ > kCrawlTime ||
+        (fabs(x_.theta_b) < math::deg2rad(5.f) && fabs(x_.s_dot) < 1.f)) {
+      chassis_mode_ = ChassisMode::NORMAL;
+    }
+  } else if (chassis_mode_ == ChassisMode::SQUAT) {
+    squat_count_++;
+    if (squat_count_ > kSquatTime) {
       chassis_mode_ = ChassisMode::NORMAL;
     }
   }
@@ -667,6 +681,10 @@ void WheelLeggedChassis::Reference() {
     l = 0.27f;
   } else if (tall_mode_ == TallMode::ON) {
     l = 0.35f;
+  } else if (chassis_mode_ == ChassisMode::CRAWL) {
+    l = kLimit_.leg_length_min;
+  } else if (chassis_mode_ == ChassisMode::SQUAT) {
+    OscillationSquat(1.2f, 0.2f, 0.065f);
   }
 
   // Recover the leg as the angle of the body gets larger
