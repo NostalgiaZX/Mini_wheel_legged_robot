@@ -648,6 +648,9 @@ void WheelLeggedChassis::Reference() {
 #elif ROBOT_NATIONAL_BLACK
     x_d_.theta_ll /= 1.f;
     x_d_.theta_lr /= 1.f;
+#elif ROBOT_REGIONAL_GOLD
+    x_d_.theta_ll /= 2.5f;
+    x_d_.theta_lr /= 2.5f;
 #endif
   }
   // 调整落地姿态
@@ -659,6 +662,9 @@ void WheelLeggedChassis::Reference() {
 #elif ROBOT_NATIONAL_BLACK
     x_d_.theta_ll = math::deg2rad(5.0f);
     x_d_.theta_lr = math::deg2rad(5.0f);
+#elif ROBOT_REGIONAL_GOLD
+    x_d_.theta_ll = math::deg2rad(8.0f);
+    x_d_.theta_lr = math::deg2rad(8.0f);
 #endif
   }
 
