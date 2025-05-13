@@ -499,7 +499,7 @@ void WheelLeggedChassis::Observer() {
 
 void WheelLeggedChassis::JumpFSM() {
   if (chassis_mode_ == ChassisMode::NORMAL) {
-    if (fabs(x_.theta_b) > math::deg2rad(7.f) && fabs(x_.s_dot) > 2.f) {
+    if (fabs(x_.theta_b) > kFullRecoveryAngle && fabs(x_.s_dot) > 2.f) {
       chassis_mode_ = ChassisMode::CRAWL;
     }
     return;
