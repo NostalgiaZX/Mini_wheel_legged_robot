@@ -635,7 +635,7 @@ void WheelLeggedChassis::Reference() {
         math::limitMin(x_.s_dot * kJumpTime - 0.2325f + 0.15f, 0);  // 两级台阶
   } else if (jump_target_ == JumpTarget::SLOPE) {
     jump_target_distance_ =
-        math::limitMin(x_.s_dot * kJumpTime + 0.15f, 0);  // 倒飞坡
+        math::limitMin(x_.s_dot * kJumpTime + 0.21f, 0);  // 倒飞坡
   }
   // 调整空中姿态, 支持力点靠后则前倾, 靠前则后仰
   if (chassis_mode_ == ChassisMode::JUMP_JUMP ||
