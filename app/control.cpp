@@ -72,9 +72,9 @@ const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA12, chassis_joint_offset};
 #elif ROBOT_REGIONAL_GOLD
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
-    47.45f - (103.49f), 47.45f - (-95.42f), 109.45f - (-8.63f),
-    109.45f - (-105.53f)};
-// ecd angle: hip_l:222.62 hip_r:233.26 knee_l:8.92 knee_r:227.94
+    47.45f - (-54.38f), 47.45f - (58.96f), 109.45f - (-34.35f),
+    109.45f - (-33.15f)};
+// ecd angle: hip_l:72.55 hip_r:78.62 knee_l:42.93 knee_r:318.56
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA15_GOLD, chassis_joint_offset};
 #endif
