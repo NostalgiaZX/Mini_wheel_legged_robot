@@ -623,11 +623,8 @@ void WheelLeggedChassis::Reference() {
   x_d_.theta_lr_dot = 0.f;
   x_d_.theta_b = 0.f;
   x_d_.theta_b_dot = 0.f;
-  if (chassis_mode_ == ChassisMode::JUMP_READY_HAND ||
-      chassis_mode_ == ChassisMode::JUMP_JUMP) {
-    x_d_.theta_ll = ReferenceLegAngle(l_.l_l) - math::deg2rad(3.f);
-    x_d_.theta_lr = ReferenceLegAngle(l_.l_r) - math::deg2rad(3.f);
-  } else if (fly_mode_ == FlyMode::ON) {
+
+  if (fly_mode_ == FlyMode::ON) {
     x_d_.theta_ll = 0;
     x_d_.theta_lr = 0;
   }
@@ -641,7 +638,8 @@ void WheelLeggedChassis::Reference() {
         math::limitMin(x_.s_dot * kJumpTime + 0.15f, 0);  // 倒飞坡
   }
   // 调整空中姿态, 支持力点靠后则前倾, 靠前则后仰
-  if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
+  if (chassis_mode_ == ChassisMode::JUMP_JUMP ||
+      chassis_mode_ == ChassisMode::JUMP_READY_HAND) {
 #if ROBOT_NATIONAL_SILVER
     x_d_.theta_ll /= 2.5f;
     x_d_.theta_lr /= 2.5f;
@@ -649,8 +647,8 @@ void WheelLeggedChassis::Reference() {
     x_d_.theta_ll /= 1.f;
     x_d_.theta_lr /= 1.f;
 #elif ROBOT_REGIONAL_GOLD
-    x_d_.theta_ll /= 2.5f;
-    x_d_.theta_lr /= 2.5f;
+    x_d_.theta_ll -= math::deg2rad(4.f);
+    x_d_.theta_lr -= math::deg2rad(4.f);
 #endif
   }
   // 调整落地姿态
@@ -663,8 +661,8 @@ void WheelLeggedChassis::Reference() {
     x_d_.theta_ll = math::deg2rad(5.0f);
     x_d_.theta_lr = math::deg2rad(5.0f);
 #elif ROBOT_REGIONAL_GOLD
-    x_d_.theta_ll = math::deg2rad(8.0f);
-    x_d_.theta_lr = math::deg2rad(8.0f);
+    x_d_.theta_ll = math::deg2rad(5.0f);
+    x_d_.theta_lr = math::deg2rad(5.0f);
 #endif
   }
 
