@@ -290,6 +290,19 @@ bool robotStartup(void) {
   } else {
     chassis.Stop();
   }
+  if (chassis.GetStartupState() == WheelLeggedChassis::StartupState::ROTATE) {
+    if (!(GMY.connect_.check() &&
+          (fabs(math::degNormalize180(GMY.motor_data_.angle -
+                                      gimbal.ref_.yaw)) <
+           gimbal.yawInitSafeRange)) &&
+        chassis.IsLegPossiblyInterfereWithGimbal()) {
+      gimbal.yawStop();
+      chassis.Working();
+    } else {
+      gimbal.Reset();
+      chassis.Stop();
+    }
+  }
 #endif
 
 #if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_REGIONAL_GOLD

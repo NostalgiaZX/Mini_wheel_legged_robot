@@ -78,6 +78,9 @@ class Gimbal {
   // 关闭云台电机输出
   void Stop();
 
+  // 翻倒起身阶段使用，关闭yaw电机输出
+  void yawStop();
+
   // Turn on all gimbal motor output by setting PID::output_max
   // 开启云台电机输出
   void Reset();

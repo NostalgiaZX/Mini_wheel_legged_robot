@@ -82,7 +82,12 @@ void Gimbal::init(void) {
 
   if (need_full_init_) {
     ref_.yaw = kYawInitTarget;
-    ref_.pitch = 0;
+    if (math::degNormalize180(gm_yaw_->motor_data_.angle) < 20 &&
+        math::degNormalize180(gm_yaw_->motor_data_.angle) > -30) {
+      ref_.pitch = 0;
+    } else {
+      ref_.pitch = -35;
+    }
   } else {
     if (math::degNormalize180(gm_yaw_->motor_data_.angle) < 67.5 &&
         math::degNormalize180(gm_yaw_->motor_data_.angle) > -110) {
@@ -273,6 +278,10 @@ bool Gimbal::isUWBInLeftInterfereRange() {
 void Gimbal::Stop() {
   gm_yaw_->spid_.out_max_ = 0;
   gm_pitch_->spid_.out_max_ = 0;
+}
+
+void Gimbal::yawStop() {
+  gm_yaw_->spid_.out_max_ = 0;
 }
 
 void Gimbal::Reset() {
