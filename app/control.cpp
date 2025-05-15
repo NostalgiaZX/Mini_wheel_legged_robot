@@ -525,7 +525,7 @@ void robotControl(void) {
     chassis.SetTarget(target_velocity, target_yaw_velocity, chassis_error);
     chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
 #if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_REGIONAL_GOLD
-    chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP);
+    chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::SLOPE);
     if (rc.channel_.dial_wheel < -200) {
       chassis.JumpStart();
     } else if (rc.channel_.dial_wheel > 200) {
@@ -616,7 +616,7 @@ void robotControl(void) {
       chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
       chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
-      chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP);
+      chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP300);
       chassis.ForceNormal();
       cv_comm.mode_ = CVMode::AUTOAIM;
     }
@@ -722,8 +722,10 @@ void robotControl(void) {
 
     // 跳跃模式
     if (IsPressed(KEY_CONFIGURE)) {
-      if (IsPressed(KEY_JUMP_STEP)) {
-        chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP);
+      if (IsPressed(KEY_JUMP_STEP300)) {
+        chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP300);
+      } else if (IsPressed(KEY_JUMP_STEP200)) {
+        chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP200);
       } else if (IsPressed(KEY_JUMP_SLOPE)) {
         chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::SLOPE);
       }

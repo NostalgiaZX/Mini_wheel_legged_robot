@@ -54,7 +54,7 @@ void WheelLeggedChassis::Initialize() {
   slope_mode_ = SlopeMode::OFF;
   fly_mode_ = FlyMode::OFF;
   tall_mode_ = TallMode::OFF;
-  jump_target_ = JumpTarget::STEP;
+  jump_target_ = JumpTarget::STEP300;
 
   // Initialize leg control
   target_height_ = 0.15f;
@@ -630,12 +630,14 @@ void WheelLeggedChassis::Reference() {
   }
 
   // Target distance for jumping
-  if (jump_target_ == JumpTarget::STEP) {
-    jump_target_distance_ =
-        math::limitMin(x_.s_dot * kJumpTime - 0.2325f + 0.15f, 0);  // 两级台阶
-  } else if (jump_target_ == JumpTarget::SLOPE) {
-    jump_target_distance_ =
-        math::limitMin(x_.s_dot * kJumpTime + 0.21f, 0);  // 倒飞坡
+  // 两级台阶
+  if (jump_target_ == JumpTarget::STEP300) {
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime - 0.2325f, 0);
+  }
+  // 200mm台阶 or 倒飞坡
+  else if (jump_target_ == JumpTarget::STEP200 ||
+           jump_target_ == JumpTarget::SLOPE) {
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.21f, 0);
   }
   // 调整空中姿态, 支持力点靠后则前倾, 靠前则后仰
   if (chassis_mode_ == ChassisMode::JUMP_JUMP ||
@@ -2548,11 +2550,16 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
   }
 
   if (chassis_mode_ == ChassisMode::JUMP_READY) {
-    if (jump_target_ == JumpTarget::STEP) {
+    if (jump_target_ == JumpTarget::STEP300) {
       velocity_max =
-          math::limitMax(velocity_max, kLimit_.velocity_max_jump_step);
-      acceleration_max =
-          math::limitMax(acceleration_max, kLimit_.acceleration_max_jump_step);
+          math::limitMax(velocity_max, kLimit_.velocity_max_jump_step300);
+      acceleration_max = math::limitMax(acceleration_max,
+                                        kLimit_.acceleration_max_jump_step300);
+    } else if (jump_target_ == JumpTarget::STEP200) {
+      velocity_max =
+          math::limitMax(velocity_max, kLimit_.velocity_max_jump_step200);
+      acceleration_max = math::limitMax(acceleration_max,
+                                        kLimit_.acceleration_max_jump_step200);
     } else if (jump_target_ == JumpTarget::SLOPE) {
       velocity_max =
           math::limitMax(velocity_max, kLimit_.velocity_max_jump_slope);

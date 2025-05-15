@@ -69,7 +69,7 @@ class WheelLeggedChassis {
   enum class RaceMode { OFF, ON } race_mode_ = RaceMode::OFF;
   enum class TallMode { OFF, ON } tall_mode_ = TallMode::OFF;
 
-  enum class JumpTarget { STEP, SLOPE };  // 跳台阶 or 倒飞坡
+  enum class JumpTarget { STEP300, STEP200, SLOPE };  // 跳台阶 or 倒飞坡
 
   struct JointMotorOffset {
     float hip_l;
@@ -131,6 +131,7 @@ class WheelLeggedChassis {
   }
 
   void SetJumpTarget(JumpTarget target) { jump_target_ = target; }
+  JumpTarget GetJumpTarget() { return jump_target_; }
 
   void SetSlopeMode(SlopeMode mode) { slope_mode_ = mode; }
 
@@ -483,7 +484,8 @@ class WheelLeggedChassis {
     float velocity_max_displacement = 1.0f;
     float velocity_max_fly = 2.0f;
     float velocity_max_slope = 2.f;
-    float velocity_max_jump_step = 2.5f;
+    float velocity_max_jump_step300 = 2.5f;
+    float velocity_max_jump_step200 = 2.5f;  // TODO:
     float velocity_max_jump_slope = 2.7f;
 
     float acceleration_max_normal = 1.3f;
@@ -491,7 +493,8 @@ class WheelLeggedChassis {
     float acceleration_max_displacement = 0.8f;
     float acceleration_max_fly = 1.3f;
     float acceleration_max_slope = 1.5f;
-    float acceleration_max_jump_step = 1.3f;
+    float acceleration_max_jump_step300 = 1.3f;
+    float acceleration_max_jump_step200 = 1.3f;  // TODO:
     float acceleration_max_jump_slope = 1.3f;
 
     float motor_max_speed = 50;  // rad/s
@@ -604,7 +607,7 @@ class WheelLeggedChassis {
   float jump_target_distance_;
   const float kJumpTime = 0.367f;
 
-  JumpTarget jump_target_ = JumpTarget::STEP;
+  JumpTarget jump_target_ = JumpTarget::STEP300;
 
   // tof data processing in Observer()
   struct TofData {

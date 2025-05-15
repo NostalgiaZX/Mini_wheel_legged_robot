@@ -15,16 +15,16 @@
 #define KEY_TOP KEY_Q        // 变速陀螺
 #define KEY_TOP_FIXED KEY_E  // 定速陀螺
 
-#define KEY_STEP KEY_V  // 磕上台阶
-#define KEY_JUMP KEY_B  // 跳跃
+#define KEY_STEP KEY_Z  // 磕上台阶
+#define KEY_JUMP KEY_C  // 跳跃
 
-#define KEY_DISPLACE KEY_C  // 定心模式
+#define KEY_DISPLACE KEY_X  // 定心模式
 
-#define KEY_FLY KEY_SHIFT   // 飞坡
-#define KEY_SLOPE KEY_CTRL  // 爬坡
+#define KEY_FLY KEY_CTRL     // 飞坡
+#define KEY_SLOPE KEY_SHIFT  // 爬坡
 
-#define KEY_ENERGY KEY_Z   // 打符
-#define KEY_DISTURB KEY_X  // 反符
+#define KEY_ENERGY KEY_V   // 打符
+#define KEY_DISTURB KEY_B  // 反符
 
 #define KEY_TALL KEY_R  // 站高
 
@@ -43,7 +43,8 @@
 #define KEY_STIR_CALIBRATION KEY_B
 
 // 跳跃目标配置
-#define KEY_JUMP_STEP KEY_Z
-#define KEY_JUMP_SLOPE KEY_X
+#define KEY_JUMP_STEP300 KEY_C  // 两级台阶
+#define KEY_JUMP_STEP200 KEY_X  // 小跳200mm台阶
+#define KEY_JUMP_SLOPE KEY_Z    // 倒飞坡
 
 #endif  // RM_WHEEL_LEGGED_ROBOT_APP_KEY_MAPPING_H_
