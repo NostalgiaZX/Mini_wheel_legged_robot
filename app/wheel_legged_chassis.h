@@ -226,9 +226,10 @@ class WheelLeggedChassis {
   enum class ChassisMode {
     NORMAL,  // Normal mode, whole robot model control
 
-    STEP_READY,  // Extend legs, ready to jum
-    STEP_HOLD,  // Hold the legs at its shortest length for a while to make sure
-                // the robot is stable
+    STEP_READY,       // Extend legs, ready to jum
+    STEP_ANGLE,       // leg lift back
+    STEP_LENGTH,      // shorten the leg length
+    STEP_RECOVER,     // adjust leg angle
     JUMP_READY,       // Squat down, ready to jump
     JUMP_JUMP,        // Jumping
     JUMP_HOLD,        // Hold its legs in the air
@@ -525,7 +526,11 @@ class WheelLeggedChassis {
   // The results of these PIDs contribute to the support force
   PID leg_length_controller_ = PID(1.2e3, 0, 8e4, 0, 100, 0.05);
   PID leg_length_controller_l_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
+#if ROBOT_NATIONAL_SILVER
+  PID leg_length_controller_r_ = PID(1.8e3, 0, 1e5, 0, 300, 0.05);
+#else
   PID leg_length_controller_r_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
+#endif
   PID roll_position_controller_ = PID(40, 0, 50, 0, 10, 0.1);
   PID roll_velocity_controller_ = PID(40, 0, 0, 0, 150);
 
@@ -593,8 +598,11 @@ class WheelLeggedChassis {
   JointMotorZeroCalibration joint_motor_zero_calibration_;
 
   // Terrain crossing: Step and jump
-  uint16_t step_hold_count_ = 0;
-  const uint16_t kStepHoldTime = 500;
+  bool step_flag_ = false;
+  uint16_t step_angle_count_ = 0;
+  const uint16_t kStepAngleTime = 50;
+  uint16_t step_length_count_ = 0;
+  const uint16_t kStepLengthTime = 300;
   uint16_t jump_hold_count_ = 0;
   const uint16_t kJumpHoldTime = 350;
   uint16_t jump_land_count_ = 0;
