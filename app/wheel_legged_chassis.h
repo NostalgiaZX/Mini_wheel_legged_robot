@@ -579,7 +579,7 @@ class WheelLeggedChassis {
   const float kStartRecoveryAngle = math::deg2rad(7.f);
   const float kFullRecoveryAngle = math::deg2rad(12.f);
 #if ROBOT_NATIONAL_SILVER
-  const float kRollAngleOffset = math::deg2rad(0.f);
+  const float kRollAngleOffset = -0.02f;
 #elif ROBOT_NATIONAL_BLACK
   const float kRollAngleOffset = -0.005f;
 #elif ROBOT_LEAGUE_HERO
