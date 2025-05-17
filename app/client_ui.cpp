@@ -7,31 +7,30 @@
 #include "app/motor_monitor.h"
 #include "app/shoot.h"
 #include "app/wheel_legged_chassis.h"
+#include "base//tof_comm/tof_comm.h"
 #include "base/cap_comm/cap_comm.h"
 #include "base/common/math.h"
 #include "base/cv_comm/cv_comm.h"
 #include "base/referee_comm/referee_comm.h"
 
+// UI function prototypes
 void DrawCap();
 void DrawError();
 void DrawMisc();
-// void DrawStirTemp();
-// void DrawTick();
-// void DrawPitch();
-// void DrawYaw();
+void DrawDirection();
+void DrawJumping();
 
 extern UI ui;
 extern CapComm ultra_cap;
 extern CVComm cv_comm;
 extern WheelLeggedChassis chassis;
 extern RefereeComm referee;
+extern TOFComm tof_comm;
 extern Shoot shoot;
 
 extern bool boost_mode;
 
-// UIFunc_t ui_func[]{DrawCap,  DrawError, DrawMisc, DrawStirTemp,
-//                    DrawTick, DrawPitch, DrawYaw};
-UIFunc_t ui_func[]{DrawCap, DrawError, DrawMisc};
+UIFunc_t ui_func[]{DrawCap, DrawError, DrawMisc, DrawDirection};
 
 void DrawCap() {
   float cap_energy =
@@ -129,6 +128,15 @@ void DrawError() {
       HAL_GetTick() - shoot.GetBlockTick() < 3000 && shoot.GetBlockTick() != 0;
   bool stir_over_temp = STIR.motor_data_.temp > 99;
 
+  bool do_jump =
+      chassis.GetChassisState() == WheelLeggedChassis::ChassisMode::JUMP_READY;
+  bool jump_step200 =
+      chassis.GetJumpTarget() == WheelLeggedChassis::JumpTarget::STEP300;
+  bool jump_step300 =
+      chassis.GetJumpTarget() == WheelLeggedChassis::JumpTarget::STEP200;
+  bool jump_slope =
+      chassis.GetJumpTarget() == WheelLeggedChassis::JumpTarget::SLOPE;
+
   // Draw UI
   uint8_t error_count = 0;
   DrawWarning(fric_l_offline, "e01", "FRIC_L_OFF", error_count, 10);
@@ -159,6 +167,10 @@ void DrawError() {
   DrawWarning(stir_over_temp, "e17", "STIR_OVER_TEMP", error_count, 15);
   DrawWarning(stir_offline, "e18", "STIR_OFF", error_count, 8);
   DrawWarning(ultra_cap_offline, "e19", "ULTRA_CAP_OFF", error_count, 12);
+
+  DrawWarning(do_jump && jump_step300, "m01", "STEP300", error_count, 7);
+  DrawWarning(do_jump && jump_step200, "m02", "STEP200", error_count, 7);
+  DrawWarning(do_jump && jump_slope, "m03", "SLOPE", error_count, 5);
 }
 
 void DrawMisc() {
@@ -166,6 +178,28 @@ void DrawMisc() {
   ui.add((new IntNum("blt", 2, YELLOW, 3, 20, 1382, 460, bullet_remaining))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
+}
+
+void DrawDirection() {
+  uint16_t start_angle = (uint16_t)(-GMY.motor_data_.angle - 15) % 360;
+  uint16_t end_angle = (uint16_t)(-GMY.motor_data_.angle + 15) % 360;
+
+  ui.add((new Arc("lr0", 3, GREEN, 5, 960, 540, 80, 80, start_angle, end_angle))
+             ->setPriority(7)
+             ->setPriorityCalcFunc(defaultPriRule));
+}
+
+void DrawJumping() {
+  // TODO
+  // 静态文字
+
+  // 跳跃开启
+  bool is_jump_ready =
+      chassis.GetChassisState() == WheelLeggedChassis::ChassisMode::JUMP_READY;
+  // 跳跃目标
+  WheelLeggedChassis::JumpTarget jump_target = chassis.GetJumpTarget();
+  // 当前距离
+  float distance = 0;
 }
 
 // void DrawStirTemp() {

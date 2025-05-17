@@ -68,6 +68,20 @@ BoardComm board_comm(&hcan1);
 ImuComm imu_comm(&hcan2);
 TOFComm tof_comm(&hcan2);
 
+// 重载new/delete
+void* operator new(size_t size) {
+  return pvPortMalloc(size);
+}
+void* operator new[](size_t size) {
+  return pvPortMalloc(size);
+}
+void operator delete(void* ptr) {
+  vPortFree(ptr);
+}
+void operator delete[](void* ptr) {
+  vPortFree(ptr);
+}
+
 /* FreeRTOS tasks-----------------------------------------------------------*/
 osThreadId controlTaskHandle;
 void controlTask(void const* argument) {
@@ -118,10 +132,10 @@ void minipcCommTask(void const* argument) {
 osThreadId refereeCommTaskHandle;
 void refereeCommTask(void const* argument) {
   referee.init();
-  // ui.init();
+  ui.init();
   for (;;) {
     referee.handle();
-    // ui.handle();
+    ui.handle();
     osDelay(1);
   }
 }
