@@ -1379,7 +1379,7 @@ void WheelLeggedChassis::StartupFSM() {
     // If the leg is too far away from balance state, go back to startup mode
     if ((fabs(x_.theta_ll) > kThetaLSafetyThreshold ||
          fabs(x_.theta_lr) > kThetaLSafetyThreshold) &&
-        (HAL_GetTick() - chassis_start_tick_) > 500) {
+        (HAL_GetTick() - chassis_start_tick_) > 500 && !step_flag_) {
       if (IfRotateNeeded()) {
         startup_state_ = StartupState::ROTATE;
       } else {
