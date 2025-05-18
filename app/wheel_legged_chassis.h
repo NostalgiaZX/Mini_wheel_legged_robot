@@ -235,9 +235,7 @@ class WheelLeggedChassis {
     JUMP_HOLD,        // Hold its legs in the air
     JUMP_LAND,        // Extend its leg to
     JUMP_READY_HAND,  // jump by hand
-
     CRAWL,
-
     SQUAT,
   };
 
@@ -486,7 +484,7 @@ class WheelLeggedChassis {
     float velocity_max_fly = 2.0f;
     float velocity_max_slope = 2.f;
     float velocity_max_jump_step300 = 2.5f;
-    float velocity_max_jump_step200 = 2.5f;  // TODO:
+    float velocity_max_jump_step200 = 2.f;
     float velocity_max_jump_slope = 2.7f;
 
     float acceleration_max_normal = 1.3f;
@@ -525,12 +523,12 @@ class WheelLeggedChassis {
 
   // The results of these PIDs contribute to the support force
   PID leg_length_controller_ = PID(1.2e3, 0, 8e4, 0, 100, 0.05);
-  PID leg_length_controller_l_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
 #if ROBOT_NATIONAL_SILVER
-  PID leg_length_controller_r_ = PID(1.8e3, 0, 1e5, 0, 300, 0.05);
+  PID leg_length_controller_l_ = PID(1.8e3, 0, 1e5, 0, 300, 0.05);
 #else
-  PID leg_length_controller_r_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
+  PID leg_length_controller_l_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
 #endif
+  PID leg_length_controller_r_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
   PID roll_position_controller_ = PID(40, 0, 50, 0, 10, 0.1);
   PID roll_velocity_controller_ = PID(40, 0, 0, 0, 150);
 
@@ -604,6 +602,7 @@ class WheelLeggedChassis {
   uint16_t step_length_count_ = 0;
   const uint16_t kStepLengthTime = 300;
   uint16_t jump_hold_count_ = 0;
+  const uint16_t kJumpHoldShorterTime = 220;
   const uint16_t kJumpHoldTime = 350;
   uint16_t jump_land_count_ = 0;
   const uint16_t kJumpLandTime = 225;
@@ -628,8 +627,8 @@ class WheelLeggedChassis {
     float center_distance;   // 底盘中心距离
     float closest_distance;  // 底盘离台阶最近距离
     // filter
-    LowPassFilter closest_distance_filter{0.925};
-    float tolerate_k = 1.2f;  // 变化率系数
+    LowPassFilter closest_distance_filter{0.88};
+    float tolerate_k = 1.05f;  // 变化率系数
     // 单位 度
     float angle;  // 台阶法向与底盘前进方向的夹角
 
@@ -646,7 +645,7 @@ class WheelLeggedChassis {
     const float tof_offset = 0.225f;   // tof离车中心的距离(靠前)
     const float left_offset = 0.017f;  // 左tof偏小
     const float right_offset = 0.02f;  // 右tof偏小
-#elif ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK
+#elif ROBOT_NATIONAL_SILVER
     const float tof_spacing = 0.175f;  // tof间距，单位m
     const float wheel_base = 0.475f;   // 轮距，单位m
     // tof测量的距离加offset等于底盘中心的距离
@@ -654,6 +653,14 @@ class WheelLeggedChassis {
     const float tof_offset = 0.225f;   // tof离车中心的距离(靠前)
     const float left_offset = 0.017f;  // 左tof偏小
     const float right_offset = 0.02f;  // 右tof偏小
+#elif ROBOT_NATIONAL_BLACK
+    const float tof_spacing = 0.175f;  // tof间距，单位m
+    const float wheel_base = 0.475f;   // 轮距，单位m
+    // tof测量的距离加offset等于底盘中心的距离
+    // 单位 m
+    const float tof_offset = 0.225f;    // tof离车中心的距离(靠前)
+    const float left_offset = 0.019f;   // 左tof偏小
+    const float right_offset = 0.016f;  // 右tof偏小
 #elif ROBOT_REGIONAL_GOLD
     const float tof_spacing = 0.175f;  // tof间距，单位m
     const float wheel_base = 0.475f;   // 轮距，单位m
