@@ -585,7 +585,7 @@ class WheelLeggedChassis {
 #elif ROBOT_LEAGUE_HERO
   const float kRollAngleOffset = 0.f;
 #elif ROBOT_REGIONAL_GOLD
-  const float kRollAngleOffset = math::deg2rad(0.f);
+  const float kRollAngleOffset = 0.03;
 #endif
   PID wheel_slip_controller_ = PID(0.12f, 0.f, 0.f, 0.f, 5.f, 0.1f);
 
