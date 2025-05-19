@@ -17,7 +17,6 @@
 void DrawCap();
 void DrawError();
 void DrawMisc();
-void DrawDirection();
 void DrawJumping();
 
 extern UI ui;
@@ -30,7 +29,7 @@ extern Shoot shoot;
 
 extern bool boost_mode;
 
-UIFunc_t ui_func[]{DrawCap, DrawError, DrawMisc, DrawDirection};
+UIFunc_t ui_func[]{DrawCap, DrawError, DrawMisc, DrawJumping};
 
 void DrawCap() {
   float cap_energy =
@@ -128,15 +127,6 @@ void DrawError() {
       HAL_GetTick() - shoot.GetBlockTick() < 3000 && shoot.GetBlockTick() != 0;
   bool stir_over_temp = STIR.motor_data_.temp > 99;
 
-  bool do_jump =
-      chassis.GetChassisState() == WheelLeggedChassis::ChassisMode::JUMP_READY;
-  bool jump_step200 =
-      chassis.GetJumpTarget() == WheelLeggedChassis::JumpTarget::STEP200;
-  bool jump_step300 =
-      chassis.GetJumpTarget() == WheelLeggedChassis::JumpTarget::STEP300;
-  bool jump_slope =
-      chassis.GetJumpTarget() == WheelLeggedChassis::JumpTarget::SLOPE;
-
   // Draw UI
   uint8_t error_count = 0;
   DrawWarning(fric_l_offline, "e01", "FRIC_L_OFF", error_count, 10);
@@ -167,10 +157,6 @@ void DrawError() {
   DrawWarning(stir_over_temp, "e17", "STIR_OVER_TEMP", error_count, 15);
   DrawWarning(stir_offline, "e18", "STIR_OFF", error_count, 8);
   DrawWarning(ultra_cap_offline, "e19", "ULTRA_CAP_OFF", error_count, 12);
-
-  DrawWarning(do_jump && jump_step300, "m01", "STEP300", error_count, 7);
-  DrawWarning(do_jump && jump_step200, "m02", "STEP200", error_count, 7);
-  DrawWarning(do_jump && jump_slope, "m03", "SLOPE", error_count, 5);
 }
 
 void DrawMisc() {
@@ -180,24 +166,64 @@ void DrawMisc() {
              ->setPriorityCalcFunc(defaultPriRule));
 }
 
-void DrawDirection() {
-  uint16_t start_angle = (uint16_t)(-GMY.motor_data_.angle - 15) % 360;
-  uint16_t end_angle = (uint16_t)(-GMY.motor_data_.angle + 15) % 360;
-
-  ui.add((new Arc("lr0", 3, GREEN, 5, 960, 540, 80, 80, start_angle, end_angle))
-             ->setPriority(7)
-             ->setPriorityCalcFunc(defaultPriRule));
-}
-
 void DrawJumping() {
-  // TODO
   // 静态文字
-
+  // j01: 跳跃目标
+  // j02: 跳跃ON / OFF
+  ui.add((new Str("j01", 4, PURPLE, 20, 13, 4, 120, 800, "Jump Target: "))
+             ->setPriority(1)
+             ->setPriorityCalcFunc(relativeStaticPriRule)
+             ->setStaticContent())
+      .add((new Str("j02", 4, PURPLE, 20, 6, 4, 120, 700, "Jump: "))
+               ->setPriority(1)
+               ->setPriorityCalcFunc(relativeStaticPriRule)
+               ->setStaticContent());
   // 跳跃开启
-  bool is_jump_ready =
-      chassis.GetChassisState() == WheelLeggedChassis::ChassisMode::JUMP_READY;
+  bool can_jump = chassis.GetChassisState() ==
+                      WheelLeggedChassis::ChassisMode::JUMP_READY &&
+                  !chassis.tof_data_.reset_flag;
+  if (can_jump) {
+    ui.add((new Str("jON", 4, YELLOW, 20, 3, 4, 0, 0, "ON!"))
+               ->setPriority(1)
+               ->setRelativePos("j02", 0, -40)
+               ->setPriorityCalcFunc(defaultPriRule));
+    ui.del("jOF");
+  } else {
+    ui.del("jON");
+    ui.add((new Str("jOF", 4, YELLOW, 20, 4, 4, 0, 0, "OFF!"))
+               ->setPriority(1)
+               ->setRelativePos("j02", 0, -40)
+               ->setPriorityCalcFunc(defaultPriRule));
+  }
   // 跳跃目标
+  // jt1: 300
+  // jt2: 200
+  // jt3: slope
   WheelLeggedChassis::JumpTarget jump_target = chassis.GetJumpTarget();
-  // 当前距离
+  if (jump_target == WheelLeggedChassis::JumpTarget::STEP300) {
+    ui.add((new Str("jt1", 4, YELLOW, 20, 4, 4, 0, 0, "STEP300"))
+               ->setPriority(4)
+               ->setRelativePos("j01", 0, -40)
+               ->setPriorityCalcFunc(defaultPriRule))
+        .del("jt2")
+        .del("jt3");
+  } else if (jump_target == WheelLeggedChassis::JumpTarget::STEP200) {
+    ui.del("jt1")
+        .add((new Str("jt2", 4, YELLOW, 20, 4, 4, 0, 0, "STEP200"))
+                 ->setPriority(4)
+                 ->setRelativePos("j01", 0, -40)
+                 ->setPriorityCalcFunc(defaultPriRule))
+        .del("jt3");
+
+  } else if (jump_target == WheelLeggedChassis::JumpTarget::SLOPE) {
+    ui.del("jt1").del("jt2").add(
+        (new Str("jt3", 4, YELLOW, 20, 4, 4, 0, 0, "SLOPE"))
+            ->setPriority(4)
+            ->setRelativePos("j01", 0, -40)
+            ->setPriorityCalcFunc(defaultPriRule));
+  } else {
+    ui.del("jt1").del("jt2").del("jt3");
+  }
+  // 当前距离 TODO
   float distance = 0;
 }
