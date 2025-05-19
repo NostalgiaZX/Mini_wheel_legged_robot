@@ -672,6 +672,16 @@ void WheelLeggedChassis::Reference() {
   }
 
   // reference for jumping
+  // tof数据初始化需要倾斜以照射台阶
+  if (chassis_mode_ == ChassisMode::JUMP_READY) {
+    if (tof_data_.reset_flag &&
+        fabs(math::degNormalize180(GMY.motor_data_.angle)) < 2.0f &&
+        fabs(x_.phi_dot) < 0.05) {
+      x_d_.theta_b = math::deg2rad(-5.f);
+    } else {
+      x_d_.theta_b = math::deg2rad(-1.f);
+    }
+  }
   // 目标距离
   // 两级台阶
   if (jump_target_ == JumpTarget::STEP300) {
