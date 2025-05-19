@@ -131,9 +131,9 @@ void DrawError() {
   bool do_jump =
       chassis.GetChassisState() == WheelLeggedChassis::ChassisMode::JUMP_READY;
   bool jump_step200 =
-      chassis.GetJumpTarget() == WheelLeggedChassis::JumpTarget::STEP300;
-  bool jump_step300 =
       chassis.GetJumpTarget() == WheelLeggedChassis::JumpTarget::STEP200;
+  bool jump_step300 =
+      chassis.GetJumpTarget() == WheelLeggedChassis::JumpTarget::STEP300;
   bool jump_slope =
       chassis.GetJumpTarget() == WheelLeggedChassis::JumpTarget::SLOPE;
 
@@ -201,41 +201,3 @@ void DrawJumping() {
   // 当前距离
   float distance = 0;
 }
-
-// void DrawStirTemp() {
-//   int32_t stir_temp = STIR.motor_data_.temp;
-//   int32_t warning_temp = 90;
-//   if (stir_temp >= warning_temp) {
-//     ui.add((new IntNum("stir_temp", 3, PURPLE, 3, 20, 1382, 360, stir_temp))
-//                ->setPriority(5)
-//                ->setPriorityCalcFunc(defaultPriRule));
-//   } else {
-//     ui.add((new IntNum("stir_temp", 3, YELLOW, 3, 20, 1382, 360, stir_temp))
-//                ->setPriority(5)
-//                ->setPriorityCalcFunc(defaultPriRule));
-//   }
-// }
-//
-// void DrawTick() {
-//   int32_t tick = HAL_GetTick() / 1000;
-//
-//   ui.add((new IntNum("tick", 4, WHITE, 3, 20, 1382, 310, tick))
-//              ->setPriority(5)
-//              ->setPriorityCalcFunc(defaultPriRule));
-// }
-//
-// void DrawPitch() {
-//   int32_t pitch = gimbal_imu.euler_deg_.pitch;
-//
-//   ui.add((new IntNum("pitch", 4, YELLOW, 3, 20, 1382, 260, pitch))
-//              ->setPriority(5)
-//              ->setPriorityCalcFunc(defaultPriRule));
-// }
-//
-// void DrawYaw() {
-//   float yaw = gimbal_imu.euler_deg_.yaw;
-//
-//   ui.add((new FloatNum("yaw", 4, YELLOW, 3, 20, 4, 1282, 260, yaw))
-//              ->setPriority(5)
-//              ->setPriorityCalcFunc(defaultPriRule));
-// }
