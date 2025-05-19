@@ -13,6 +13,7 @@
 #define MAHONY_H
 
 #include "../common/filter.h"
+#include "../app/_robot_switch.h"
 
 const float gravity_accel = 9.8f;
 
@@ -80,6 +81,11 @@ class Mahony {
   const float g_thres_;                         // threshold of g offset
 
   const float r_;         // spin radius of imu // m
+#ifdef ROBOT_NATIONAL_SILVER
+  const float r_roll = -0.0085f;
+#else
+  const float r_roll = 0.f;
+#endif
   const float ca_thres_;  // threshold of centripetal acceleration offset
   const float ka_;        // data fusion coefficient of overall acceleration
 

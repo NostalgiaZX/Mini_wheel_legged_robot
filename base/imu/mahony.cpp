@@ -104,7 +104,11 @@ void Mahony::update(float q[4], float ws[3], float as[3], float ms[3]) {
 // 计算当前向心加速度
 void Mahony::sloveCentripetalAcceleration() {
   centripetal_acceleration_ = yaw_velocity_ * yaw_velocity_ * r_;
-  ca_s_[0] = 0;
+#ifdef ROBOT_NATIONAL_SILVER
+  ca_s_[0] = -yaw_velocity_ * yaw_velocity_ * r_roll;
+#else
+  ca_s[0] = 0;
+#endif
   ca_s_[1] = -centripetal_acceleration_;
   ca_s_[2] = 0;
 }

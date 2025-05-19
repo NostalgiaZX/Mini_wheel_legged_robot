@@ -39,10 +39,10 @@ struct Param {
   const float g_thres = 0.2f;
   // 向心加速度计算参数
   const float centripetal_acceleration_thres =
-      0.2f;            // 当向心加速度大于此值时使用其矫偏
+      0.05f;            // 当向心加速度大于此值时使用其矫偏
 
 #if ROBOT_NATIONAL_SILVER
-  const float r = 0.005f;  // distance between imu and spin axis  // m
+  const float r = -0.012f;  // distance between imu and spin axis  // m
 #else
   const float r = 0.f;
 #endif
