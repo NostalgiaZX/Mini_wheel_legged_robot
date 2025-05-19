@@ -690,7 +690,7 @@ void WheelLeggedChassis::Reference() {
         math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.15f, 0);
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ =
-        math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.20f, 0);
+        math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.24f, 0);
 #elif ROBOT_REGIONAL_GOLD
     jump_target_distance_ =
         math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.15f, 0);
@@ -702,8 +702,7 @@ void WheelLeggedChassis::Reference() {
 #if ROBOT_NATIONAL_SILVER
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.21f, 0);
 #elif ROBOT_NATIONAL_BLACK
-    jump_target_distance_ = jump_target_distance_ =
-        math::limitMin(x_.s_dot * kJumpTime + 0.21f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.07f, 0);
 #elif ROBOT_REGIONAL_GOLD
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.21f, 0);
 #endif
@@ -713,7 +712,7 @@ void WheelLeggedChassis::Reference() {
 #if ROBOT_NATIONAL_SILVER
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.21f, 0);
 #elif ROBOT_NATIONAL_BLACK
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.21f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.30f, 0);
 #elif ROBOT_REGIONAL_GOLD
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.21f, 0);
 #endif

@@ -629,7 +629,7 @@ class WheelLeggedChassis {
     float closest_distance;  // 底盘离台阶最近距离
     // filter
     LowPassFilter closest_distance_filter{0.88};
-    float tolerate_k = 1.05f;  // 变化率系数
+    float tolerate_k = 1.1f;  // 变化率系数
     // 单位 度
     float angle;  // 台阶法向与底盘前进方向的夹角
 
