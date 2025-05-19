@@ -43,8 +43,11 @@
 #define KEY_STIR_CALIBRATION KEY_B
 
 // 跳跃目标配置
-#define KEY_JUMP_STEP300 KEY_C  // 两级台阶
+#define KEY_JUMP_STEP300 KEY_Z  // 两级台阶
 #define KEY_JUMP_STEP200 KEY_X  // 小跳200mm台阶
-#define KEY_JUMP_SLOPE KEY_Z    // 倒飞坡
+#define KEY_JUMP_SLOPE KEY_C    // 倒飞坡
+
+// 手动刷新UI
+#define KEY_REFRESH_UI KEY_G  // 刷新UI
 
 #endif  // RM_WHEEL_LEGGED_ROBOT_APP_KEY_MAPPING_H_
