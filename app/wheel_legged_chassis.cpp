@@ -700,11 +700,11 @@ void WheelLeggedChassis::Reference() {
   // 200mm台阶
   else if (jump_target_ == JumpTarget::STEP200) {
 #if ROBOT_NATIONAL_SILVER
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.21f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.f, 0);
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.07f, 0);
 #elif ROBOT_REGIONAL_GOLD
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.21f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.f, 0);
 #endif
   }
   // 倒飞坡
@@ -2702,9 +2702,17 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
                                 center_distance - max_dis_change,
                                 center_distance + max_dis_change);
   // closest distance
+#if ROBOT_NATIONAL_BLACK
   closest_distance = math::limit(
       center_distance - wheel_base / 2.f * fabs(tanf(math::deg2rad(angle))),
       closest_distance - max_dis_change, closest_distance + max_dis_change);
+#elif ROBOT_NATIONAL_SILVER || ROBOT_REGIONAL_GOLD
+  // 有bug的处理方法 临时用
+  // TODO
+  closest_distance = math::limit(
+      center_distance - wheel_base / 2.f * fabs(tanf(math::deg2rad(angle))),
+      center_distance - max_dis_change, center_distance + max_dis_change);
+#endif
   // filter
   closest_distance = closest_distance_filter.update(closest_distance);
 }
