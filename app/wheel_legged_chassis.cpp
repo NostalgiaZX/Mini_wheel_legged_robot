@@ -2695,7 +2695,7 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
   // closest distance
   closest_distance = math::limit(
       center_distance - wheel_base / 2.f * fabs(tanf(math::deg2rad(angle))),
-      center_distance - max_dis_change, center_distance + max_dis_change);
+      closest_distance - max_dis_change, closest_distance + max_dis_change);
   // filter
   closest_distance = closest_distance_filter.update(closest_distance);
 }
