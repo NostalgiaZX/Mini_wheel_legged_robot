@@ -617,6 +617,7 @@ class WheelLeggedChassis {
 
   JumpTarget jump_target_ = JumpTarget::STEP300;
 
+ public:
   // tof data processing in Observer()
   struct TofData {
     // true when tof data need to be reset
@@ -677,6 +678,7 @@ class WheelLeggedChassis {
     void reset(TOFComm* tof_comm);  // 重置tof数据, called when prepare for jump
   } tof_data_;
 
+ private:
   AverageDerivative l_l_ddot_calculator_ = AverageDerivative(100);
   AverageDerivative l_r_ddot_calculator_ = AverageDerivative(100);
 
