@@ -735,6 +735,7 @@ void robotControl(void) {
         chassis.JumpStart();
       } else if (IsPressed(KEY_RESET)) {
         chassis.ForceNormal();
+        chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP300);
       }
     }
 
