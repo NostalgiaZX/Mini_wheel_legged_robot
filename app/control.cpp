@@ -522,18 +522,17 @@ void robotControl(void) {
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
     ChassisTargetCalculation(
         r_col * remote::chassis_speed_rate, -r_row * remote::chassis_speed_rate,
-        false && abs(rc.channel_.dial_wheel) > 10 ? SpinningTop::ON
-                                                  : SpinningTop::OFF);
+        fabs(rc.channel_.dial_wheel) > 10 ? SpinningTop::ON : SpinningTop::OFF);
     chassis.SetTarget(target_velocity, target_yaw_velocity, chassis_error);
     chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
-#if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_REGIONAL_GOLD
-    chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::SLOPE);
-    if (rc.channel_.dial_wheel < -200) {
-      chassis.JumpStart();
-    } else if (rc.channel_.dial_wheel > 200) {
-      chassis.ForceNormal();
-    }
-#endif
+    // #if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_REGIONAL_GOLD
+    //     chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::SLOPE);
+    //     if (rc.channel_.dial_wheel < -200) {
+    //       chassis.JumpStart();
+    //     } else if (rc.channel_.dial_wheel > 200) {
+    //       chassis.ForceNormal();
+    //     }
+    // #endif
     if (rc.channel_.l_col < -600) {
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
     } else {
