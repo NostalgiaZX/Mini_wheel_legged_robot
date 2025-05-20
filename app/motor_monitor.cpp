@@ -206,10 +206,10 @@ Motor STIR(Motor::LK_MG4005, -1, Motor::POSITION_SPEED,  // type, ratio, method
            PID(0.07, 0, 0, 0, 1000));                    // spid
 // Gimbal motor 云台电机
 Motor GMY(Motor::GM6020_VOLTAGE, -1,
-          Motor::POSITION_SPEED,            // type, ratio, method
+          Motor::POSITION_SPEED,           // type, ratio, method
           PID(35, 0.3, 90, 20, 480, 0.1),  // ppid
-          PID(230, 0, 0, 500, 30000),       // spid
-          false);                           // use kf
+          PID(230, 0, 0, 500, 30000),      // spid
+          false);                          // use kf
 Motor GMP(Motor::GM6020_VOLTAGE, 1,
           Motor::POSITION_SPEED,            // type, ratio, method
           PID(25, 0.5, 350, 5, 1800, 0.1),  // ppid
@@ -363,7 +363,7 @@ LKMotorDriver lk_motor_driver[] = {LKMotorDriver(&STIR, &hcan1, 0x146)};
 // Chassis wheel motor 底盘轮电机
 Motor wheel_l(Motor::M3508, 13.3f, Motor::TORQUE, PID(), PID(), true,
               wheel_kf_param, TorqueToC620Intensity);
-Motor wheel_r(Motor::M3508, -13.3f, Motor::TORQUE, PID(), PID(), true,
+Motor wheel_r(Motor::M3508, -16.3f, Motor::TORQUE, PID(), PID(), true,
               wheel_kf_param, TorqueToC620Intensity);
 // Chassis joint motor 底盘关节电机
 Motor hip_l(Motor::DM8009, -20.0f / 15, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
