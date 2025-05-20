@@ -663,10 +663,10 @@ void WheelLeggedChassis::Reference() {
   x_d_.theta_b = 0.f;
   x_d_.theta_b_dot = 0.f;
 
-  if (fly_mode_ == FlyMode::ON) {
-    x_d_.theta_ll = 0;
-    x_d_.theta_lr = 0;
-  }
+  // if (fly_mode_ == FlyMode::ON) {
+  //   x_d_.theta_ll = 0;
+  //   x_d_.theta_lr = 0;
+  // }
 
   // reference for step
   // 台阶模式腿角向后打
@@ -787,9 +787,11 @@ void WheelLeggedChassis::Reference() {
     l = 0.1f;
   } else if (slope_mode_ == SlopeMode::ON) {
     l = 0.25f;
-  } else if (fly_mode_ == FlyMode::ON) {
-    l = 0.27f;
-  } else if (tall_mode_ == TallMode::ON) {
+  }
+  // else if (fly_mode_ == FlyMode::ON) {
+  //   l = 0.27f;
+  // }
+  else if (tall_mode_ == TallMode::ON) {
     l = 0.35f;
   } else if (chassis_mode_ == ChassisMode::CRAWL) {
     l = kLimit_.leg_length_min;
@@ -2653,11 +2655,11 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
   yaw_velocity_max = math::limitMax(
       yaw_velocity_max, 15.f * (1 - math::limitMax(fabs(x_.s_dot) / 2.f, 1.f)));
 
-  if (fly_mode_ == FlyMode::ON) {
-    velocity_max = math::limitMax(velocity_max, kLimit_.velocity_max_fly);
-    acceleration_max =
-        math::limitMax(acceleration_max, kLimit_.acceleration_max_fly);
-  }
+  // if (fly_mode_ == FlyMode::ON) {
+  //   velocity_max = math::limitMax(velocity_max, kLimit_.velocity_max_fly);
+  //   acceleration_max =
+  //       math::limitMax(acceleration_max, kLimit_.acceleration_max_fly);
+  // }
 
   if (slope_mode_ == SlopeMode::ON) {
     velocity_max = math::limitMax(velocity_max, kLimit_.velocity_max_slope);
