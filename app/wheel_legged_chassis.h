@@ -485,7 +485,7 @@ class WheelLeggedChassis {
     float velocity_max_fly = 2.0f;
     float velocity_max_slope = 2.f;
     float velocity_max_jump_step300 = 2.5f;
-    float velocity_max_jump_step200 = 1.5f;
+    float velocity_max_jump_step200 = 2.0f;
     float velocity_max_jump_slope = 2.7f;
 
     float acceleration_max_normal = 1.3f;
@@ -578,7 +578,7 @@ class WheelLeggedChassis {
   const float kStartRecoveryAngle = math::deg2rad(7.f);
   const float kFullRecoveryAngle = math::deg2rad(12.f);
 #if ROBOT_NATIONAL_SILVER
-  const float kRollAngleOffset = -0.02f;
+  const float kRollAngleOffset = -0.0f;
 #elif ROBOT_NATIONAL_BLACK
   const float kRollAngleOffset = -0.005f;
 #elif ROBOT_LEAGUE_HERO

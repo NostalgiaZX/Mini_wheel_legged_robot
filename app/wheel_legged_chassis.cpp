@@ -533,9 +533,16 @@ void WheelLeggedChassis::JumpFSM() {
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_READY) {
     // 车身稳定后, 重置TOF数据
+    bool body_pitch_down = false;
+#if ROBOT_NATIONAL_SILVER
+    body_pitch_down = true || x_.theta_b < math::deg2rad(0);
+#elif ROBOT_NATIONAL_BLACK
+    body_pitch_down = x_.theta_b < math::deg2rad(-2.f);
+#elif ROBOT_REGIONAL_GOLD
+    body_pitch_down = x_.theta_b < math::deg2rad(-2.f);
+#endif
     if (fabs(math::degNormalize180(GMY.motor_data_.angle)) < 2.0f &&
-        fabs(x_.phi_dot) < 0.05 && x_.theta_b < math::deg2rad(-2.f) &&
-        tof_data_.reset_flag) {
+        fabs(x_.phi_dot) < 0.05 && body_pitch_down && tof_data_.reset_flag) {
       tof_data_.reset(tof_comm_);
       tof_data_.reset_flag = false;
     }
@@ -677,9 +684,21 @@ void WheelLeggedChassis::Reference() {
     if (tof_data_.reset_flag &&
         fabs(math::degNormalize180(GMY.motor_data_.angle)) < 2.0f &&
         fabs(x_.phi_dot) < 0.05) {
+#if ROBOT_NATIONAL_SILVER
+      x_d_.theta_b = math::deg2rad(0);
+#elif ROBOT_NATIONAL_BLACK
       x_d_.theta_b = math::deg2rad(-5.f);
+#elif ROBOT_REGIONAL_GOLD
+      x_d_.theta_b = math::deg2rad(-5.f);
+#endif
     } else {
+#if ROBOT_NATIONAL_SILVER
+      x_d_.theta_b = math::deg2rad(0);
+#elif ROBOT_NATIONAL_BLACK
       x_d_.theta_b = math::deg2rad(-1.f);
+#elif ROBOT_REGIONAL_GOLD
+      x_d_.theta_b = math::deg2rad(-1.f);
+#endif
     }
   }
   // 目标距离
@@ -687,34 +706,33 @@ void WheelLeggedChassis::Reference() {
   if (jump_target_ == JumpTarget::STEP300) {
 #if ROBOT_NATIONAL_SILVER
     jump_target_distance_ =
-        math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.15f, 0);
+        math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.24f, 0);
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ =
         math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.24f, 0);
 #elif ROBOT_REGIONAL_GOLD
     jump_target_distance_ =
-        math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.15f, 0);
-
+        math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.24f, 0);
 #endif
   }
   // 200mm台阶
   else if (jump_target_ == JumpTarget::STEP200) {
 #if ROBOT_NATIONAL_SILVER
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.07f, 0);
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.07f, 0);
 #elif ROBOT_REGIONAL_GOLD
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.07f, 0);
 #endif
   }
   // 倒飞坡
   else if (jump_target_ == JumpTarget::SLOPE) {
 #if ROBOT_NATIONAL_SILVER
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.21f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.30f, 0);
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.30f, 0);
 #elif ROBOT_REGIONAL_GOLD
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.21f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.30f, 0);
 #endif
   }
 
@@ -2702,17 +2720,9 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
                                 center_distance - max_dis_change,
                                 center_distance + max_dis_change);
   // closest distance
-#if ROBOT_NATIONAL_BLACK
   closest_distance = math::limit(
       center_distance - wheel_base / 2.f * fabs(tanf(math::deg2rad(angle))),
       closest_distance - max_dis_change, closest_distance + max_dis_change);
-#elif ROBOT_NATIONAL_SILVER || ROBOT_REGIONAL_GOLD
-  // 有bug的处理方法 临时用
-  // TODO
-  closest_distance = math::limit(
-      center_distance - wheel_base / 2.f * fabs(tanf(math::deg2rad(angle))),
-      center_distance - max_dis_change, center_distance + max_dis_change);
-#endif
   // filter
   closest_distance = closest_distance_filter.update(closest_distance);
 }
