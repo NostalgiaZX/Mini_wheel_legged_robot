@@ -39,10 +39,10 @@ struct Param {
   const float g_thres = 0.2f;
   // 向心加速度计算参数
   const float centripetal_acceleration_thres =
-      0.05f;            // 当向心加速度大于此值时使用其矫偏
+      0.05f;  // 当向心加速度大于此值时使用其矫偏
 
 #if ROBOT_NATIONAL_SILVER
-  const float r = -0.012f;  // distance between imu and spin axis  // m
+  const float r = -0.0f;  // distance between imu and spin axis  // m
 #else
   const float r = 0.f;
 #endif
@@ -149,7 +149,8 @@ struct Param {
   const float ka = 0.3f;
   const float g_thres = 0.2f;
   // 向心加速度计算参数
-  const float centripetal_acceleration_thres =0.f;            // 当向心加速度大于此值时使用其矫偏
+  const float centripetal_acceleration_thres =
+      0.f;              // 当向心加速度大于此值时使用其矫偏
   const float r = 0.f;  // distance between imu and spin axis  // m
 
   // 传感器方向变换矩阵(对应不同安装方向，默认为I(3))
@@ -171,12 +172,11 @@ struct Param {
 
 // 外置imu对象(通过can通信获取yaw，pitch数据)
 IMU ext_imu(extimu::param.dt, extimu::param.kg, extimu::param.km,
-               extimu::param.ka, extimu::param.g_thres,
-               extimu::param.centripetal_acceleration_thres,
-               extimu::param.r, extimu::param.R_imu,
-               extimu::param.R_mag, extimu::param.gyro_bias,
-               extimu::param.accel_bias, extimu::param.mag_bias,
-               extimu::param.accel_sen);
+            extimu::param.ka, extimu::param.g_thres,
+            extimu::param.centripetal_acceleration_thres, extimu::param.r,
+            extimu::param.R_imu, extimu::param.R_mag, extimu::param.gyro_bias,
+            extimu::param.accel_bias, extimu::param.mag_bias,
+            extimu::param.accel_sen);
 
 // 初始化板载IMU传感器
 void boardimu::initSensor(imu::RawData_t& raw_data) {

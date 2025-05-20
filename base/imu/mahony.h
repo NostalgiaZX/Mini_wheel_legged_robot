@@ -12,8 +12,8 @@
 #ifndef MAHONY_H
 #define MAHONY_H
 
-#include "../common/filter.h"
 #include "../app/_robot_switch.h"
+#include "../common/filter.h"
 
 const float gravity_accel = 9.8f;
 
@@ -80,9 +80,9 @@ class Mahony {
   const float _gw_[3] = {0, 0, gravity_accel};  // -g(world)
   const float g_thres_;                         // threshold of g offset
 
-  const float r_;         // spin radius of imu // m
+  const float r_;  // spin radius of imu // m
 #ifdef ROBOT_NATIONAL_SILVER
-  const float r_roll = -0.0085f;
+  const float r_roll = -0.00f;
 #else
   const float r_roll = 0.f;
 #endif
