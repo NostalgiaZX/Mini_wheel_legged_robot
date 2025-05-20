@@ -502,6 +502,7 @@ void WheelLeggedChassis::JumpFSM() {
     if ((fabs(x_.theta_b) > kFullRecoveryAngle && fabs(x_.s_dot) > 2.f) ||
         fabs(l_.psi) > math::deg2rad(7.f)) {
       chassis_mode_ = ChassisMode::CRAWL;
+      crawl_count_ = 0;
     }
     return;
   }
