@@ -337,7 +337,8 @@ class WheelLeggedChassis {
 
   bool IfTallReady() {
     return fabs(x_.phi_dot) < 5.f && chassis_mode_ == ChassisMode::NORMAL &&
-           fly_mode_ == FlyMode::OFF && slope_mode_ == SlopeMode::OFF && fabs(x_.s_dot) < 1.f;
+           fly_mode_ == FlyMode::OFF && slope_mode_ == SlopeMode::OFF &&
+           fabs(x_.s_dot) < 1.f;
   }
 
   bool IfDispReady() {
@@ -484,7 +485,7 @@ class WheelLeggedChassis {
     float velocity_max_fly = 2.0f;
     float velocity_max_slope = 2.f;
     float velocity_max_jump_step300 = 2.5f;
-    float velocity_max_jump_step200 = 2.f;
+    float velocity_max_jump_step200 = 1.5f;
     float velocity_max_jump_slope = 2.7f;
 
     float acceleration_max_normal = 1.3f;
@@ -616,6 +617,7 @@ class WheelLeggedChassis {
 
   JumpTarget jump_target_ = JumpTarget::STEP300;
 
+ public:
   // tof data processing in Observer()
   struct TofData {
     // true when tof data need to be reset
@@ -628,7 +630,7 @@ class WheelLeggedChassis {
     float closest_distance;  // 底盘离台阶最近距离
     // filter
     LowPassFilter closest_distance_filter{0.88};
-    float tolerate_k = 1.05f;  // 变化率系数
+    float tolerate_k = 1.1f;  // 变化率系数
     // 单位 度
     float angle;  // 台阶法向与底盘前进方向的夹角
 
@@ -676,6 +678,7 @@ class WheelLeggedChassis {
     void reset(TOFComm* tof_comm);  // 重置tof数据, called when prepare for jump
   } tof_data_;
 
+ private:
   AverageDerivative l_l_ddot_calculator_ = AverageDerivative(100);
   AverageDerivative l_r_ddot_calculator_ = AverageDerivative(100);
 

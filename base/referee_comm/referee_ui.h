@@ -403,7 +403,7 @@ class UI {
 
   GraphListNode* head_ = nullptr;
   uint16_t graph_num_ = 0;
-  uint8_t draw_nums = 3;  // 这次循环画的图形数量
+  uint8_t draw_nums = 7;  // 这次循环画的图形数量
 
   Graph buffer
       [7]{};  // graph缓冲区,保存所有图形信息，下次循环直接发送数据，最多只会用到7个

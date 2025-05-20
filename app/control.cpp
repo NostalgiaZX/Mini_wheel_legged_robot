@@ -27,6 +27,7 @@
 #include "base/cv_comm/cv_comm.h"
 #include "base/imu/imu_comm.h"
 #include "base/referee_comm/referee_comm.h"
+#include "base/referee_comm/referee_ui.h"
 #include "base/remote/remote.h"
 #include "base/remote/wfly.h"
 #include "base/servo/servo.h"
@@ -48,6 +49,7 @@ extern RC rc;
 extern CVComm cv_comm;
 extern CapComm ultra_cap;
 extern RefereeComm referee;
+extern UI ui;
 extern BoardComm board_comm;
 extern ImuComm imu_comm;
 extern TOFComm tof_comm;
@@ -885,6 +887,14 @@ void robotControl(void) {
           autoaim.offset_.energy_yaw = 0;
           autoaim.offset_.energy_pitch = 0;
         }
+      }
+    }
+    // UI
+    // ------------------------------------------------------------------------
+    // 手动刷新UI
+    if (IsPressed(KEY_CONFIGURE)) {
+      if (IsNewPressed(KEY_REFRESH_UI)) {
+        ui.reload();
       }
     }
   }
