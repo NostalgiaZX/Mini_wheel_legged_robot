@@ -23,12 +23,13 @@ namespace lk_motor {
 // read by READ_STATE command
 typedef enum { NORMAL_VOL, LOW_VOLTAGE } VoltageState_e;
 typedef enum { NORMAL_TEMP, OVER_HEAT } TemperatureState_e;
+typedef enum { ON, OFF } MotorState_e;
 
 // motor command that used in data[0]
 typedef enum {
   TORQ_CLOSED_LOOP_CONTROL = 0xA1,  // 转矩闭环控制命令
-  READ_STATE = 0X9A,   // 读取电机状态（包括错误状态）
-  CLEAR_ERROR = 0X9B,  // 清除错误状态
+  READ_STATE = 0X9A,                // 读取电机状态（包括错误状态）
+  CLEAR_ERROR = 0X9B,               // 清除错误状态
                        // “电机状态没有恢复正常时，错误状态无法消除”
   SHUT_UP = 0x80,  // shut up motor, and clear previous control commands
   STOP = 0x81,     // stop motor, but not clear previous control commands
@@ -68,6 +69,7 @@ class LKMotorDriver {
 
   lk_motor::VoltageState_e voltage_state_;
   lk_motor::TemperatureState_e temp_state_;
+  lk_motor::MotorState_e motor_state_;
 
  public:
   Motor* motor_;

@@ -122,6 +122,8 @@ void LKMotorDriver::canRxMsgCallback(CAN_HandleTypeDef* hcan,
     temp_state_ = ((rx_data[7] >> 3) & 0x01) == 0
                       ? lk_motor::TemperatureState_e::NORMAL_TEMP
                       : lk_motor::TemperatureState_e::OVER_HEAT;
+    motor_state_ = rx_data[6] == 0x10 ? lk_motor::MotorState_e::OFF
+                                      : lk_motor::MotorState_e::ON;
   }
   motor_->rxCallback();
 }
@@ -136,7 +138,9 @@ void LKMotorDriver::handle() {
     }
     tx_cnt_ = 0;
   }
-  if (!motor_->connect_.check()) {
+  if (!motor_->connect_.check() ||
+      motor_state_ == lk_motor::MotorState_e::OFF &&
+          temp_state_ == lk_motor::TemperatureState_e::NORMAL_TEMP) {
     add_cmd(lk_motor::CmdType_e::OPERATE);
   }
   motor_->handle();

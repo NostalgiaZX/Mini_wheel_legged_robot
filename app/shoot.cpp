@@ -109,8 +109,7 @@ void Shoot::handle(void) {
   calcShootDelay();
   // 判断是否可发射(摩擦轮开 & 未卡弹 & 下一发不会超热量 & 发射未cd)
   shoot_state_ = fric_state_ && !block_state_ && heat_state_ &&
-                 HAL_GetTick() - last_tick_ > cd_ && !manual_calibration &&
-                 stir_->motor_data_.temp < 90.f;
+                 HAL_GetTick() - last_tick_ > cd_ && !manual_calibration;
 }
 
 void Shoot::BulletSpeedHandle() {
