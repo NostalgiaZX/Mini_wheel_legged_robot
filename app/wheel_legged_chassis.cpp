@@ -842,15 +842,20 @@ void WheelLeggedChassis::SimplifiedModel() {
                                     {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}};
     factor = Matrix_f32<4, 10>(factor_data);
   } else if (chassis_mode_ == ChassisMode::JUMP_HOLD ||
-             chassis_mode_ == ChassisMode::JUMP_LAND ||
-             chassis_mode_ == ChassisMode::STEP_ANGLE ||
-             chassis_mode_ == ChassisMode::STEP_LENGTH ||
-             chassis_mode_ == ChassisMode::STEP_RECOVER) {
+             chassis_mode_ == ChassisMode::JUMP_LAND) {
     float32_t factor_data[4][10] = {{0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
                                     {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
                                     {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
                                     {0, 0, 0, 0, 1, 1, 1, 1, 0, 0}};
     factor = Matrix_f32<4, 10>(factor_data);
+  } else if (chassis_mode_ == ChassisMode::STEP_RECOVER ||
+             chassis_mode_ == ChassisMode::STEP_ANGLE ||
+             chassis_mode_ == ChassisMode::STEP_LENGTH) {
+    float r = 0.f;
+    float32_t factor_data[4][10] = {{0, 0, 0, 0, r, r, r, r, 0, 0},
+                                    {0, 0, 0, 0, r, r, r, r, 0, 0},
+                                    {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
+                                    {0, 0, 0, 0, 1, 1, 1, 1, 0, 0}};
   } else {
     float32_t factor_data[4][10] = {{f, f, f, f, 1, 1, 1, 1, f, f},
                                     {f, f, f, f, 1, 1, 1, 1, f, f},
