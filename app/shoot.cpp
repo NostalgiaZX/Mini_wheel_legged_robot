@@ -214,7 +214,7 @@ void Shoot::heatHandle(void) {
   }
   calc_heat_ = math::limitMin(calc_heat_ - cooling_rate_ * 1e-3f, 0);
   // 判断下一发是否会超热量
-  if (heat_limit_ - calc_heat_ > 2.f * heat_17mm_bullet) {
+  if (heat_limit_ - calc_heat_ > 2.5f * heat_17mm_bullet) {
     heat_state_ = true;
   } else {
     heat_state_ = false;
