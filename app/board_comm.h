@@ -64,7 +64,7 @@ class BoardComm {
 #if ROBOT_NATIONAL_SILVER
   const uint16_t board_comm_id_base_ = 0x103;
 #elif ROBOT_NATIONAL_BLACK
-  const uint16_t board_comm_id_base_ = 0x100;
+  const uint16_t board_comm_id_base_ = 0x103;
 #elif ROBOT_LEAGUE_HERO
   const uint16_t board_comm_id_base_ = 0x100;
 #elif ROBOT_REGIONAL_GOLD
