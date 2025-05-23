@@ -109,7 +109,7 @@ void DrawError() {
   bool fric_r_warning = FRICR.connect_.check() &&
                         fabs(FRICR.motor_data_.rotate_speed) < 20000.f &&
                         fabs(FRICR.control_data_.target_speed) > 20000.f;
-  bool ultra_cap_offline = !ultra_cap.connect_.check();
+  bool ultra_cap_offline = !ultra_cap.connect_.check() && is_alive_5s;
   bool cv_offline = !cv_comm.aim_shoot_connect_.check();
   bool hip_l_offline = !hip_l.connect_.check() && is_alive_5s;
   bool hip_r_offline = !hip_r.connect_.check() && is_alive_5s;
