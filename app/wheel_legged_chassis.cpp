@@ -94,11 +94,6 @@ void WheelLeggedChassis::Initialize() {
   a_x_imu_ = a_x_wheel_ = 0.f;
 }
 
-// Return true if the angle error is within threshold
-bool IfInRange(float feedback, float target, float threshold) {
-  return (fabs(feedback - target) < threshold);
-}
-
 void WheelLeggedChassis::StartupController() {
   float rotate_speed = 4.f;
   if (race_mode_ == RaceMode::ON) {
@@ -1404,8 +1399,8 @@ void WheelLeggedChassis::StartupFSM() {
     }
 
   } else if (startup_state_ == StartupState::ADJUST_LEG_ANGLE) {
-    if (IfInRange(x_.theta_ll, 0.f, 0.8f) &&
-        IfInRange(x_.theta_lr, 0.f, 0.8f) && l_.l_l < 0.22f && l_.l_r < 0.22f) {
+    if (fabs(x_.theta_ll) < 0.8f && fabs(x_.theta_lr) < 0.8f &&
+        l_.l_l < 0.22f && l_.l_r < 0.22f) {
       chassis_start_tick_ = HAL_GetTick();
       startup_state_ = StartupState::STARTUP_FINISHED;
     } else if (IfRotateNeeded()) {
