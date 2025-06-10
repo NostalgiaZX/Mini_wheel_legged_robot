@@ -11,19 +11,20 @@
 #ifndef FILTER_H
 #define FILTER_H
 
+#include <cstdint>
 #include <queue>
-#include <stdint.h>
 
 class LowPassFilter {
  public:
-  LowPassFilter(void) : LowPassFilter(1.f, 0) {}
-  LowPassFilter(float k) : LowPassFilter(k, 0) {}
-  LowPassFilter(float k, float init) : k_(k), output_(init) {}
+  LowPassFilter() : LowPassFilter(1, 0) {}
+  LowPassFilter(const float k) : LowPassFilter(k, 0) {}
+  LowPassFilter(const float k, const float init)
+      : k_(k), input_(0), output_(init) {}
 
-  float output(void) const {return output_;}
+  float output() const { return output_; }
   float update(float input);
-  inline void setK(float k) { k_ = k; }
-  inline void reset(float val = 0) {
+  void setK(const float k) { k_ = k; }
+  void reset(const float val = 0) {
     input_ = val;
     output_ = val;
   }
