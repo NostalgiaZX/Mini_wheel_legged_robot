@@ -453,6 +453,9 @@ void robotControl(void) {
   // 遥控器挡位左上右上
   if (rc.switch_.l == RC::UP && rc.switch_.r == RC::UP) {
     gimbalChassisStartup();
+    if (rc.channel_.l_col < -600) {
+      chassis.Stop();
+    }
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
 #ifndef NO_GIMBAL
     ChassisTargetCalculation(r_col * remote::chassis_speed_rate,
@@ -474,11 +477,11 @@ void robotControl(void) {
       chassis.AddLegLength(remote::leg_length_rate);
     }
 
-    if (rc.channel_.l_col < -600) {
-      chassis.SetFlyMode(WheelLeggedChassis::FlyMode::ON);
-    } else {
-      chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
-    }
+    // if (rc.channel_.l_col < -600) {
+    //   chassis.SetFlyMode(WheelLeggedChassis::FlyMode::ON);
+    // } else {
+    //   chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
+    // }
     chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
 
     gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);

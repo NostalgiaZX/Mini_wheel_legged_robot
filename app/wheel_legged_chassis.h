@@ -66,6 +66,7 @@ class WheelLeggedChassis {
     PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG,
     PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY
   };
+  enum class StopState { SQUAT, ROTATE, EXTEND, FINISHED };
   enum class RaceMode { OFF, ON } race_mode_ = RaceMode::OFF;
   enum class TallMode { OFF, ON } tall_mode_ = TallMode::OFF;
 
@@ -140,7 +141,7 @@ class WheelLeggedChassis {
   void SetFlyMode(FlyMode mode) { fly_mode_ = mode; }
   FlyMode GetFlyMode() { return fly_mode_; }
 
-  // StateVector of the simplified model
+  // 状态向量 x
   // Refer to the documents for positive directions
   struct StateVector {
     float s;             // Chassis displacement
@@ -346,7 +347,7 @@ class WheelLeggedChassis {
            fly_mode_ == FlyMode::OFF && slope_mode_ == SlopeMode::OFF;
   }
 
-  bool CheckMotorConnect();  // Check if all motors are connected
+  bool AllMotorsConnected() const;  // Check if all motors are connected
 
  private:
   enum class SupportForceMode { STARTUP, NORMAL };
@@ -357,15 +358,13 @@ class WheelLeggedChassis {
   void Reference();       // Calculate x_d vector
   void Controller();      // Function calculating torques of all motors
   void StartupController();  // Rotate the legs to lift the knee off the ground
-  void SimplifiedModel();    // Function calculating wheel motor torques and
-                             // virtual hip motor torques
-  void TorqueCompensation();
-  void SupportForce(
-      SupportForceMode support_force_mode);  // Function calculating the support
-                                             // forces of each leg
-  void VirtualModelControl();  // Function converting from virtual torques and
-                               // support forces to actual motor torques
-  void SetMotor();   // Set motor torques according to control model result
+  void StopController();     // 缓停控制器 三档时保护腿
+  void LocomotionController();               // locomotion controller
+  void TorqueCompensation();                 // 两条腿的角度差的力矩补偿
+  void SupportForce(SupportForceMode mode);  // 计算虚拟支持力
+  void VirtualModelControl();  // 将转矩和虚拟支持力映射到关节电机力矩
+
+  void SetMotorTorque();  // 设置"最终"发送给电机的力矩
   void Predictor();  // Calculate the predicted changing rate of state vector
                      // according to the state space equation
   void WheelTorqueController();  // Wheel torque closed loop control
@@ -373,6 +372,7 @@ class WheelLeggedChassis {
   bool IfRotateNeeded() const;
   void StartupFSM();               // Startup finite state machine
   void JumpFSM();                  // Jump finite state machine
+  void StopFSM();                  // Stop finite state machine
   void CalculateKinematicLimit();  // Function calculating chassis speed,
                                    // yaw speed and acceleration limit according
                                    // to reference power limit and estimated
@@ -423,14 +423,16 @@ class WheelLeggedChassis {
   void RotateLegReset();
   float TurnRoll();
   float TurnPitch();
-  float RotateLeftLeg(const float& rotate_speed);
-  float RotateRightLeg(const float& rotate_speed);
+  float RotateLeftLeg(const float& rotate_speed) const;
+  float RotateRightLeg(const float& rotate_speed) const;
 
   const SpringType spring_type_;
 
-  WorkMode work_mode_;
+  WorkMode work_mode_, last_work_mode_;
 
   ChassisMode chassis_mode_;
+
+  StopState stop_state_;
 
   Displacement displacement_mode_;
 
@@ -550,6 +552,11 @@ class WheelLeggedChassis {
 
  private:
   IMU* body_imu_;
+
+  const uint16_t kStopTime = 1000;
+  uint16_t stop_time_count_ = 0;
+  uint16_t extend_start_tick_ = 0;
+  float extend_start_leg_length_ = 0;
 
   // ******************** Initialization ********************
   // BATTERY SIDE ON THE GROUND
