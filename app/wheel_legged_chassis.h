@@ -623,13 +623,13 @@ class WheelLeggedChassis {
     // true when tof data need to be reset
     bool reset_flag = false;
     // 单位 m
-    float left_distance;     // 左侧tof测距
-    float right_distance;    // 右侧tof测距
-    float error_distance;    // 左右tof测距差值
-    float center_distance;   // 底盘中心距离
-    float closest_distance;  // 底盘离台阶最近距离
+    float left_dis;     // 左侧tof测距
+    float right_dis;    // 右侧tof测距
+    float error_dis;    // 左右tof测距差值
+    float center_dis;   // 底盘中心距离
+    float closest_dis;  // 底盘离台阶最近距离
     // filter
-    LowPassFilter closest_distance_filter{0.88};
+    LowPassFilter closest_dis_filter{0.88};
     float tolerate_k = 1.1f;  // 变化率系数
     // 单位 度
     float angle;  // 台阶法向与底盘前进方向的夹角

@@ -554,7 +554,7 @@ void WheelLeggedChassis::JumpFSM() {
     // TOF数据重置后, 进行跳跃判断
     if (!tof_data_.reset_flag && tof_comm_->connect_.check() &&
         l_.height < 0.18f && x_.s_dot > jump_speed_threshold &&
-        tof_data_.closest_distance < jump_target_distance_ + 0.06f &&
+        tof_data_.closest_dis < jump_target_distance_ + 0.06f &&
         slip_factor_ > 0.88f) {
       // 姿态不稳终止跳跃
       if (fabs(math::degNormalize180(GMY.motor_data_.angle)) >
@@ -2697,8 +2697,8 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
 
 void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
                                          TOFComm* tof_comm) {
-  uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
-           raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
+  const uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
+                 raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
   float max_angle_change =
       (math::radps2dps(fabs(phi_dot)) + 3.f) * 0.001f * tolerate_k;
   float max_dis_change = fabs(s_dot) * 0.001f * tolerate_k;
@@ -2709,44 +2709,43 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
   }
 
   // left and right distance
-  left_distance = raw_dis_left * 0.001f + tof_offset + left_offset;
-  right_distance = raw_dis_right * 0.001f + tof_offset + right_offset;
+  left_dis = raw_dis_left * 0.001f + tof_offset + left_offset;
+  right_dis = raw_dis_right * 0.001f + tof_offset + right_offset;
   // error distance
-  error_distance = left_distance - right_distance;
+  error_dis = left_dis - right_dis;
   // angle
   angle = math::limit(
-      math::limit(math::rad2deg(atanf(error_distance / tof_spacing)), -45.f,
-                  45.f),
+      math::limit(math::rad2deg(atanf(error_dis / tof_spacing)), -45.f, 45.f),
       angle - max_angle_change, angle + max_angle_change);
   // center distance
-  center_distance = math::limit((left_distance + right_distance) / 2.f,
-                                center_distance - max_dis_change,
-                                center_distance + max_dis_change);
+  center_dis =
+      math::limit((left_dis + right_dis) / 2.f, center_dis - max_dis_change,
+                  center_dis + max_dis_change);
   // closest distance
-  closest_distance = math::limit(
-      center_distance - wheel_base / 2.f * fabs(tanf(math::deg2rad(angle))),
-      closest_distance - max_dis_change, closest_distance + max_dis_change);
+  closest_dis = math::limit(
+      center_dis - wheel_base / 2.f * fabs(tanf(math::deg2rad(angle))),
+      closest_dis - max_dis_change, closest_dis + max_dis_change);
   // filter
-  closest_distance = closest_distance_filter.update(closest_distance);
+  closest_dis = closest_dis_filter.update(closest_dis);
 }
 
 void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
-  uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
-           raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
+  const uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
+                 raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
 
   // reset left and right distance
-  left_distance = raw_dis_left * 0.001f + tof_offset + left_offset;
-  right_distance = raw_dis_right * 0.001f + tof_offset + right_offset;
+  left_dis = raw_dis_left * 0.001f + tof_offset + left_offset;
+  right_dis = raw_dis_right * 0.001f + tof_offset + right_offset;
   // reset error distance
-  error_distance = left_distance - right_distance;
+  error_dis = left_dis - right_dis;
   // reset angle
-  angle = math::limit(math::rad2deg(atanf(error_distance / tof_spacing)), -45.f,
-                      45.f);
+  angle =
+      math::limit(math::rad2deg(atanf(error_dis / tof_spacing)), -45.f, 45.f);
   // reset center distance
-  center_distance = (left_distance + right_distance) / 2.f;
+  center_dis = (left_dis + right_dis) / 2.f;
   // reset closest distance
-  closest_distance =
-      center_distance - wheel_base / 2.f * fabs(tanf(math::deg2rad(angle)));
+  closest_dis =
+      center_dis - wheel_base / 2.f * fabs(tanf(math::deg2rad(angle)));
   // reset filter
-  closest_distance_filter.reset(closest_distance);
+  closest_dis_filter.reset(closest_dis);
 }
