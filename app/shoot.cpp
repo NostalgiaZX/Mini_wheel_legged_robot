@@ -22,7 +22,7 @@ const float stir_step_angle = 360.f / 10.f;
 #if ROBOT_NATIONAL_SILVER
 float stir_zero_ecd = 206.6;  // 207.729614 + 10;
 #elif ROBOT_NATIONAL_BLACK
-float stir_zero_ecd = -3.f;
+float stir_zero_ecd = 0.f;
 #elif ROBOT_LEAGUE_HERO
 float stir_zero_ecd = 7.5f;
 #elif ROBOT_REGIONAL_GOLD
