@@ -2825,8 +2825,7 @@ void WheelLeggedChassis::StopController() {
 }
 
 void WheelLeggedChassis::StopFSM() {
-  if (stop_time_count_ >= kStopTime ||
-      startup_state_ != StartupState::STARTUP_FINISHED) {
+  if (stop_time_count_ >= kStopTime || IsWideRangeStartupState()) {
     // 停止
     // TODO: 测试各种不希望进入缓停的状态
     stop_state_ = StopState::FINISHED;
