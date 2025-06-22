@@ -11,7 +11,7 @@
 #ifndef GIMBAL_H
 #define GIMBAL_H
 
-#include "app/_robot_switch.h"
+#include "base/common/timer.h"
 #include "base/imu/imu.h"
 #include "base/motor/motor.h"
 
@@ -85,9 +85,16 @@ class Gimbal {
   // 开启云台电机输出
   void Reset();
 
+  // 重力补偿
+  void PitchGravityAutotune();
+  void PitchGravityAutotuneBegin() { gravity_autotune_enable_ = true; }
+  // 摩擦力补偿
+  void YawFrictionAutotune();
+  void YawFrictionAutotuneBegin() { friction_autotune_enable_ = true; }
+
  private:
   // pitch轴力矩补偿(作为力矩前馈输入)
-  float pitchCompensate(const float& pitch);
+  float PitchCompensate(const float pitch);
 
  public:
   Motor *gm_yaw_, *gm_pitch_;  // 电机指针
@@ -129,6 +136,20 @@ class Gimbal {
   // motor PID output_max for Reset()
   const float gimbal_yaw_outmax_;
   const float gimbal_pitch_outmax_;
+
+  // 力矩补偿整定变量
+  Timer gravity_autotune_timer_{2000};
+  Timer friction_autotune_timer_{5000};
+  bool gravity_autotune_enable_ = false;
+  bool friction_autotune_enable_ = false;
+  struct AngleCurrent {
+    float angle;    // deg
+    float current;  // A
+  } gravity_point_;
+  struct FrictionCurrent {
+    float speed;    // dps
+    float current;  // A
+  } friction_point_;
 };
 
 extern const float yaw_zero_ecd, pitch_zero_ecd;

@@ -9,6 +9,7 @@
  */
 
 #include "app/gimbal.h"
+#include <cmath>
 #include "app/_robot_switch.h"
 #include "app/imu_monitor.h"
 #include "base/common/math.h"
@@ -203,15 +204,33 @@ void Gimbal::handle(void) {
   fdb_.yaw_speed = gm_yaw_->control_data_.fdb_speed;
   fdb_.pitch_speed = gm_pitch_->control_data_.fdb_speed;
 
+  // pitch重力补偿整定
+  if (gravity_autotune_enable_) {
+    PitchGravityAutotune();
+  }
+  // yaw摩擦补偿整定
+  else if (friction_autotune_enable_) {
+    YawFrictionAutotune();
+  }
+
   // 设置电机控制目标角度 & 角速度前馈 & 力矩前馈(补偿)
   gm_yaw_->setAngleSpeed(ref_.yaw, ref_.yaw_speed, -15.f * body_imu.wzSensor());
   gm_pitch_->setAngleSpeed(ref_.pitch, ref_.pitch_speed,
-                           pitchCompensate(fdb_.pitch));
+                           PitchCompensate(fdb_.pitch));
 }
 
 // pitch轴力矩补偿(作为力矩前馈输入)
-float Gimbal::pitchCompensate(const float& pitch) {
+float Gimbal::PitchCompensate(const float pitch) {
+#if ROBOT_NATIONAL_BLACK
+  if (pitch < -13.f) {
+    pitch_compensate_ = 1.328f * powf(pitch, 3) + 93.66f * powf(pitch, 2) +
+                        2006.0f * pitch + 15880.0f;
+  } else {
+    pitch_compensate_ = 1.655f * powf(pitch, 2) - 132.3f * pitch + 643.4f;
+  }
+#else
   pitch_compensate_ = -81.71f * pitch - 608.6f;
+#endif
   return pitch_compensate_;
 }
 
@@ -288,3 +307,65 @@ void Gimbal::Reset() {
   gm_yaw_->spid_.out_max_ = gimbal_yaw_outmax_;
   gm_pitch_->spid_.out_max_ = gimbal_pitch_outmax_;
 }
+
+// 重力补偿
+// TODO: 现在是从上往下测，需要从下往上测，考虑转动方向的影响
+void Gimbal::PitchGravityAutotune() {
+  static bool autotune_begin = false;
+  static bool is_stable = false;
+
+  static float current_sum = 0;
+  static float angle_sum = 0;
+  static uint32_t summation_count = 0;
+
+  if (autotune_begin) {
+    setAngle(fdb_.yaw, limit_.pitch_min);
+
+    autotune_begin = false;
+    gravity_autotune_timer_.Reset();
+    is_stable = false;
+  } else {
+    if (fdb_.pitch >= limit_.pitch_max - 1.f) {
+      gravity_autotune_enable_ = false;
+      autotune_begin = false;
+      is_stable = false;
+    }
+    // 逐渐增加目标角度，记录电流值
+    if (is_stable) {
+      if (gravity_autotune_timer_.Triggered()) {
+        // 累计满一定时间
+        // 计算平均值
+        const float average_angle = angle_sum / summation_count;
+        const float average_current = current_sum / summation_count;
+        // 记录
+        gravity_point_.angle = average_angle;
+        gravity_point_.current = average_current;
+        // 清空累加
+        angle_sum = current_sum = summation_count = 0;
+        // 增加目标角度
+        const float pitch_increment = 1.f;  // 每次增加的角度(deg)
+        addAngle(0, pitch_increment);
+        // 重置定时器 切换状态
+        gravity_autotune_timer_.Reset();
+        is_stable = false;
+      } else {
+        // 如果当前角度稳定，继续累加电流和角度
+        current_sum += gm_pitch_->motor_data_.current;
+        angle_sum += fdb_.pitch;
+        summation_count++;
+      }
+    } else {
+      // 如果当前角度不稳定，检查是否稳定
+      const float stable_speed_threshold = 0.05f;  // 稳定速度阈值(dps)
+      if (gravity_autotune_timer_.Triggered() &&
+          fabs(fdb_.pitch_speed) < stable_speed_threshold) {
+        // 重置定时器 切换状态
+        gravity_autotune_timer_.Reset();
+        is_stable = true;
+      }
+    }
+  }
+}
+
+// 摩擦力补偿
+void Gimbal::YawFrictionAutotune() {}
