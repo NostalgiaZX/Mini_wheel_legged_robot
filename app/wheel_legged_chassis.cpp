@@ -19,6 +19,14 @@
 
 #include CHASSIS_PARAMETER_PATH
 
+float LinearMapping(float input, const float in_min, const float in_max,
+                    const float out_min, const float out_max) {
+  input = math::limit(input, in_min, in_max);
+  const float output =
+      out_min + (input - in_min) * (out_max - out_min) / (in_max - in_min);
+  return math::limit(output, out_min, out_max);
+}
+
 WheelLeggedChassis::WheelLeggedChassis(MechanicalDesign mechanical_design,
                                        Motor* wheel_l, Motor* wheel_r,
                                        Motor* hip_l, Motor* hip_r,
@@ -46,7 +54,9 @@ WheelLeggedChassis::WheelLeggedChassis(MechanicalDesign mechanical_design,
 void WheelLeggedChassis::Initialize() {
   // Initialize FSMs
   work_mode_ = WorkMode::STOP;
+  last_work_mode_ = WorkMode::STOP;
   startup_state_ = StartupState::ZERO_CALIBRATION;
+  stop_state_ = StopState::FINISHED;
   chassis_mode_ = ChassisMode::NORMAL;
 
   // Initialize modes
@@ -92,11 +102,6 @@ void WheelLeggedChassis::Initialize() {
   theta_ll_ddot_ = theta_lr_ddot_ = 0.f;
   s_ddot_ = 0.f;
   a_x_imu_ = a_x_wheel_ = 0.f;
-}
-
-// Return true if the angle error is within threshold
-bool IfInRange(float feedback, float target, float threshold) {
-  return (fabs(feedback - target) < threshold);
 }
 
 void WheelLeggedChassis::StartupController() {
@@ -285,11 +290,11 @@ float WheelLeggedChassis::TurnPitch() {
   }
 }
 
-float WheelLeggedChassis::RotateLeftLeg(const float& rotate_speed) {
+float WheelLeggedChassis::RotateLeftLeg(const float& rotate_speed) const {
   return math::limit(-7.f * (x_.theta_ll_dot - rotate_speed), -40.f, 40.f);
 }
 
-float WheelLeggedChassis::RotateRightLeg(const float& rotate_speed) {
+float WheelLeggedChassis::RotateRightLeg(const float& rotate_speed) const {
   return math::limit(-7.f * (x_.theta_lr_dot - rotate_speed), -40.f, 40.f);
 }
 
@@ -303,18 +308,39 @@ void WheelLeggedChassis::Handle() {
     last_500ms_count_ = loop_count_;
     loop_count_ = 0;
   }
+
+  // 电机角度约束在[-pi, pi]
   MotorOffset();
+
+  // 观测器
   Observer();
+
+  // 设置目标值
   Reference();
-  if (startup_state_ == StartupState::STARTUP_FINISHED) {
-    JumpFSM();
-    Controller();
-    WheelTorqueController();  // Wheel slip control
-  } else {
-    StartupController();
+
+  // 选择控制器
+  //   WORKING: 工作状态, 进行起身控制或平衡控制
+  //     STARTUP_FINISHED: 起身结束, 正常平衡运动
+  //     else: 起身未结束, 进行起身控制
+  //   STOP: 停止状态, 进行停止控制
+  if (work_mode_ == WorkMode::WORKING) {
+    if (startup_state_ == StartupState::STARTUP_FINISHED) {
+      JumpFSM();
+      Controller();
+    } else {
+      StartupController();
+    }
+  } else if (work_mode_ == WorkMode::STOP) {
+    // robot
+    StopFSM();
+    StopController();
   }
   StartupFSM();
-  SetMotor();
+
+  last_work_mode_ = work_mode_;
+
+  // 最终发送给关节的力矩
+  SetMotorTorque();
 }
 
 void WheelLeggedChassis::MotorOffset() {
@@ -559,7 +585,7 @@ void WheelLeggedChassis::JumpFSM() {
     // TOF数据重置后, 进行跳跃判断
     if (!tof_data_.reset_flag && tof_comm_->connect_.check() &&
         l_.height < 0.18f && x_.s_dot > jump_speed_threshold &&
-        tof_data_.closest_distance < jump_target_distance_ + 0.06f &&
+        tof_data_.closest_dis < jump_target_distance_ + 0.06f &&
         slip_factor_ > 0.88f) {
       // 姿态不稳终止跳跃
       if (fabs(math::degNormalize180(GMY.motor_data_.angle)) >
@@ -612,7 +638,7 @@ void WheelLeggedChassis::JumpFSM() {
   }
 }
 
-bool WheelLeggedChassis::CheckMotorConnect() {
+bool WheelLeggedChassis::AllMotorsConnected() const {
   return hip_l_->connect_.check() && hip_r_->connect_.check() &&
          knee_l_->connect_.check() && knee_r_->connect_.check() &&
          wheel_l_->connect_.check() && wheel_r_->connect_.check();
@@ -799,6 +825,19 @@ void WheelLeggedChassis::Reference() {
     OscillationSquat(1.2f, 0.2f, 0.065f);
   }
 
+  // StopController 对应腿长目标值
+  if (work_mode_ == WorkMode::STOP) {
+    if (stop_state_ == StopState::SQUAT || stop_state_ == StopState::ROTATE) {
+      l = 0.1f;
+    } else if (stop_state_ == StopState::EXTEND) {
+      l = LinearMapping(stop_time_count_, extend_start_tick_, kStopTime,
+                        extend_start_leg_length_,
+                        kLimit_.leg_length_max + 0.05f);
+    } else if (stop_state_ == StopState::FINISHED) {
+      l = kLimit_.leg_length_max + 0.05f;
+    }
+  }
+
   // Recover the leg as the angle of the body gets larger
   // Linear recovery between kStartRecoveryAngle and kFullRecoveryAngle
   if (chassis_mode_ == ChassisMode::NORMAL) {
@@ -816,13 +855,14 @@ void WheelLeggedChassis::Reference() {
 }
 
 void WheelLeggedChassis::Controller() {
-  SimplifiedModel();
+  LocomotionController();
   TorqueCompensation();
+  WheelTorqueController();  // Wheel slip control
   SupportForce(SupportForceMode::NORMAL);
   VirtualModelControl();
 }
 
-void WheelLeggedChassis::SimplifiedModel() {
+void WheelLeggedChassis::LocomotionController() {
   // K is a function of the lengths of legs
   // Calculate K with the result of function fit in MATLAB
   static Matrix_f32<4, 10> K;
@@ -964,7 +1004,7 @@ void WheelLeggedChassis::TorqueCompensation() {
   u_.T_hr -= hip;
 }
 
-void WheelLeggedChassis::SupportForce(SupportForceMode support_force_mode) {
+void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
   float F_psi = roll_velocity_controller_.calc(
       roll_position_controller_.calc(l_d_.psi, l_.psi), l_.psi_dot);
   float F_l = leg_length_controller_.calc(l_d_.height, (l_.l_l + l_.l_r) / 2.f);
@@ -978,7 +1018,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode support_force_mode) {
               x_.s_dot * x_.phi_dot / (2 * p_.R_l);
   const float startup_force_max = 300.f;
 
-  if (support_force_mode == SupportForceMode::NORMAL) {
+  if (mode == SupportForceMode::NORMAL) {
     if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
       float jump_accel = 0.f;
       if (jump_target_ == JumpTarget::STEP200) {
@@ -1004,7 +1044,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode support_force_mode) {
       F_v_l_ = -F_psi + F_l + F_g - F_I;
       F_v_r_ = F_psi + F_l + F_g + F_I;
     }
-  } else if (support_force_mode == SupportForceMode::STARTUP) {
+  } else if (mode == SupportForceMode::STARTUP) {
     F_v_l_ = math::limit(F_l_l, -startup_force_max, startup_force_max);
     F_v_r_ = math::limit(F_l_r, -startup_force_max, startup_force_max);
   }
@@ -1154,9 +1194,9 @@ float WheelLeggedChassis::SimilarPartialThetaKnee() {
   return 0.5f;
 }
 
-void WheelLeggedChassis::SetMotor() {
-  if (work_mode_ == WorkMode::STOP || !CheckMotorConnect() ||
-      !GMY.connect_.check()) {
+void WheelLeggedChassis::SetMotorTorque() {
+  if ((work_mode_ == WorkMode::STOP && stop_state_ == StopState::FINISHED) ||
+      !AllMotorsConnected() || !GMY.connect_.check()) {
     wheel_l_->targetTorque() = 0.f;
     wheel_r_->targetTorque() = 0.f;
     knee_l_->targetTorque() = 0.f;
@@ -1404,8 +1444,8 @@ void WheelLeggedChassis::StartupFSM() {
     }
 
   } else if (startup_state_ == StartupState::ADJUST_LEG_ANGLE) {
-    if (IfInRange(x_.theta_ll, 0.f, 0.8f) &&
-        IfInRange(x_.theta_lr, 0.f, 0.8f) && l_.l_l < 0.22f && l_.l_r < 0.22f) {
+    if (fabs(x_.theta_ll) < 0.8f && fabs(x_.theta_lr) < 0.8f &&
+        l_.l_l < 0.22f && l_.l_r < 0.22f) {
       chassis_start_tick_ = HAL_GetTick();
       startup_state_ = StartupState::STARTUP_FINISHED;
     } else if (IfRotateNeeded()) {
@@ -2700,10 +2740,72 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
   kinematic_limit_.acceleration_max = acceleration_max;
 }
 
+void WheelLeggedChassis::StopController() {
+  if (stop_state_ == StopState::SQUAT) {
+    // 蹲低
+    SupportForce(SupportForceMode::NORMAL);
+    u_.T_hl = u_.T_hr = 0;
+  } else if (stop_state_ == StopState::ROTATE) {
+    // 把腿转到身后
+    constexpr float rotate_speed = -4.f;  // rad/s
+    SupportForce(SupportForceMode::STARTUP);
+    u_.T_hl = RotateLeftLeg(rotate_speed);
+    u_.T_hr = RotateRightLeg(rotate_speed);
+  } else if (stop_state_ == StopState::EXTEND) {
+    // 慢慢伸腿
+    SupportForce(SupportForceMode::STARTUP);
+    u_.T_hl = u_.T_hr = 0;
+  } else if (stop_state_ == StopState::FINISHED) {
+    // 停止
+    u_.T_hl = u_.T_hr = 0;
+    F_v_l_ = F_v_r_ = 0;
+    motor_torque_.hip_left = 0;
+    motor_torque_.hip_right = 0;
+    motor_torque_.knee_left = 0;
+    motor_torque_.knee_right = 0;
+  }
+  VirtualModelControl();
+  motor_torque_.wheel_left = 0;
+  motor_torque_.wheel_right = 0;
+}
+
+void WheelLeggedChassis::StopFSM() {
+  if (stop_time_count_ >= kStopTime || IsWideRangeStartupState()) {
+    // 停止
+    // TODO: 测试各种不希望进入缓停的状态
+    stop_state_ = StopState::FINISHED;
+  }
+
+  if (stop_state_ == StopState::SQUAT) {
+    stop_time_count_++;
+    if (l_.height < 0.12f) {
+      stop_state_ = StopState::ROTATE;
+    }
+  } else if (stop_state_ == StopState::ROTATE) {
+    stop_time_count_++;
+    if (x_.theta_ll < -PI / 4 && x_.theta_lr < -PI / 4) {
+      stop_state_ = StopState::EXTEND;
+    }
+  } else if (stop_state_ == StopState::EXTEND) {
+    stop_time_count_++;
+    if ((l_.l_l + l_.l_r) / 2.f > 0.395f) {
+      stop_state_ = StopState::FINISHED;
+    }
+  } else if (stop_state_ == StopState::FINISHED) {
+    if (stop_time_count_ < kStopTime) {
+      stop_time_count_++;
+    }
+    if (last_work_mode_ == WorkMode::WORKING) {
+      stop_state_ = StopState::SQUAT;
+      stop_time_count_ = 0;
+    }
+  }
+}
+
 void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
                                          TOFComm* tof_comm) {
-  uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
-           raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
+  const uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
+                 raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
   float max_angle_change =
       (math::radps2dps(fabs(phi_dot)) + 3.f) * 0.001f * tolerate_k;
   float max_dis_change = fabs(s_dot) * 0.001f * tolerate_k;
@@ -2714,44 +2816,43 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
   }
 
   // left and right distance
-  left_distance = raw_dis_left * 0.001f + tof_offset + left_offset;
-  right_distance = raw_dis_right * 0.001f + tof_offset + right_offset;
+  left_dis = raw_dis_left * 0.001f + tof_offset + left_offset;
+  right_dis = raw_dis_right * 0.001f + tof_offset + right_offset;
   // error distance
-  error_distance = left_distance - right_distance;
+  error_dis = left_dis - right_dis;
   // angle
   angle = math::limit(
-      math::limit(math::rad2deg(atanf(error_distance / tof_spacing)), -45.f,
-                  45.f),
+      math::limit(math::rad2deg(atanf(error_dis / tof_spacing)), -45.f, 45.f),
       angle - max_angle_change, angle + max_angle_change);
   // center distance
-  center_distance = math::limit((left_distance + right_distance) / 2.f,
-                                center_distance - max_dis_change,
-                                center_distance + max_dis_change);
+  center_dis =
+      math::limit((left_dis + right_dis) / 2.f, center_dis - max_dis_change,
+                  center_dis + max_dis_change);
   // closest distance
-  closest_distance = math::limit(
-      center_distance - wheel_base / 2.f * fabs(tanf(math::deg2rad(angle))),
-      closest_distance - max_dis_change, closest_distance + max_dis_change);
+  closest_dis = math::limit(
+      center_dis - wheel_base / 2.f * fabs(tanf(math::deg2rad(angle))),
+      closest_dis - max_dis_change, closest_dis + max_dis_change);
   // filter
-  closest_distance = closest_distance_filter.update(closest_distance);
+  closest_dis = closest_dis_filter.update(closest_dis);
 }
 
 void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
-  uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
-           raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
+  const uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
+                 raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
 
   // reset left and right distance
-  left_distance = raw_dis_left * 0.001f + tof_offset + left_offset;
-  right_distance = raw_dis_right * 0.001f + tof_offset + right_offset;
+  left_dis = raw_dis_left * 0.001f + tof_offset + left_offset;
+  right_dis = raw_dis_right * 0.001f + tof_offset + right_offset;
   // reset error distance
-  error_distance = left_distance - right_distance;
+  error_dis = left_dis - right_dis;
   // reset angle
-  angle = math::limit(math::rad2deg(atanf(error_distance / tof_spacing)), -45.f,
-                      45.f);
+  angle =
+      math::limit(math::rad2deg(atanf(error_dis / tof_spacing)), -45.f, 45.f);
   // reset center distance
-  center_distance = (left_distance + right_distance) / 2.f;
+  center_dis = (left_dis + right_dis) / 2.f;
   // reset closest distance
-  closest_distance =
-      center_distance - wheel_base / 2.f * fabs(tanf(math::deg2rad(angle)));
+  closest_dis =
+      center_dis - wheel_base / 2.f * fabs(tanf(math::deg2rad(angle)));
   // reset filter
-  closest_distance_filter.reset(closest_distance);
+  closest_dis_filter.reset(closest_dis);
 }

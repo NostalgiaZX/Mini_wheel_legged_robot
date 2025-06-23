@@ -10,7 +10,7 @@
 
 #include "filter.h"
 
-float LowPassFilter::update(float input) {
+float LowPassFilter::update(const float input) {
   input_ = input;
   output_ = output_ * (1 - k_) + input_ * k_;
   return output_;

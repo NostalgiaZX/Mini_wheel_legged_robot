@@ -12,32 +12,44 @@
 #include "math.h"
 #include "lib/arm_math/arm_math.h"
 
-// Value limitation
-// 限幅
-float math::limit(float val, const float& min, const float& max) {
-  if (min > max)
+// [min, max]
+float math::limit(const float val, const float min, const float max) {
+  if (min > max) {
     return val;
-  else if (val < min)
-    val = min;
-  else if (val > max)
-    val = max;
+  }
+  if (val < min) {
+    return min;
+  }
+  if (val > max) {
+    return max;
+  }
   return val;
 }
 
-// Value limitation
-// 限幅
-float math::limitMin(float val, const float& min) {
-  if (val < min)
-    val = min;
+// [min, +infinity)
+float math::limitMin(const float val, const float min) {
+  if (val < min) {
+    return min;
+  }
   return val;
 }
 
-// Value limitation
-// 限幅
-float math::limitMax(float val, const float& max) {
-  if (val > max)
-    val = max;
+// (+infinity, max]
+float math::limitMax(const float val, const float max) {
+  if (val > max) {
+    return max;
+  }
   return val;
+}
+
+// [-max, max]
+float math::limitAbs(const float val, const float max) {
+  return limit(val, -max, max);
+}
+
+// [mid-range, mid+range]
+float math::limitAround(const float val, const float mid, const float range) {
+  return limit(val, mid - range, mid + range);
 }
 
 // Get sign of value

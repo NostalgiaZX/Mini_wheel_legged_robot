@@ -17,9 +17,11 @@
 namespace math {
 
 // Value limitation 限幅
-float limit(float val, const float& min, const float& max);
-float limitMin(float val, const float& min);
-float limitMax(float val, const float& max);
+float limit(float val, float min, float max);
+float limitMin(float val, float min);
+float limitMax(float val, float max);
+float limitAbs(float val, float max);
+float limitAround(float val, float mid, float range);
 
 // Voop limitation 循环限幅
 float loopLimit(float val, const float& min, const float& max);
