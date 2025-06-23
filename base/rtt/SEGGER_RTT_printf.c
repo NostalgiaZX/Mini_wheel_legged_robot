@@ -465,6 +465,7 @@ int SEGGER_RTT_vprintf(unsigned BufferIndex, const char * sFormat, va_list * pPa
 /*********************************************************************
 *
 *       SEGGER_RTT_printf
+*       不能打印浮点数!!!
 *
 *  Function description
 *    Stores a formatted string in SEGGER RTT control block.

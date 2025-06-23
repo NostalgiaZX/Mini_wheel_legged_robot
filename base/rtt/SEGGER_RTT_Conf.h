@@ -55,6 +55,12 @@ Revision: $Rev: 21386 $
 
 */
 
+
+// J-scope (异步)RTT 功能
+// J-scope 同步RTT 功能
+// 暂时没运行成功 20250623
+// https://kb.segger.com/UM08028_J-Scope
+
 #ifndef SEGGER_RTT_CONF_H
 #define SEGGER_RTT_CONF_H
 
@@ -143,10 +149,20 @@ Revision: $Rev: 21386 $
 // In case of doubt mask all interrupts: 1 << (8 - BASEPRI_PRIO_BITS) i.e. 1 << 5 when 3 bits are implemented in NVIC
 // or define SEGGER_RTT_LOCK() to completely disable interrupts.
 //
+
+// Adaptation: 所有的RTT函数只能出现在RTT线程中，所以不需要thread safe
+// 优先级调成最低0xF 优先级比0xF高的中断不会被锁定 即所有中断都不会被锁定
 #ifndef   SEGGER_RTT_MAX_INTERRUPT_PRIORITY
-  #define SEGGER_RTT_MAX_INTERRUPT_PRIORITY         (0x20)   // Interrupt priority to lock on SEGGER_RTT_LOCK on Cortex-M3/4 (Default: 0x20)
+  #define SEGGER_RTT_MAX_INTERRUPT_PRIORITY         (0x0F)   // Interrupt priority to lock on SEGGER_RTT_LOCK on Cortex-M3/4 (Default: 0x20)
 #endif
 
+// Adaptation: 所有的RTT函数只能出现在RTT线程中，所以不需要thread safe
+// 禁用线程锁定
+#define SEGGER_RTT_LOCK()
+#define SEGGER_RTT_UNLOCK()
+
+// Adaptation: 所有的RTT函数只能出现在RTT线程中，所以不需要thread safe
+#if !defined(SEGGER_RTT_LOCK) && !defined(SEGGER_RTT_UNLOCK)
 /*********************************************************************
 *
 *       RTT lock configuration for SEGGER Embedded Studio,
@@ -411,6 +427,9 @@ void OS_SIM_LeaveCriticalSection(void);
 
 #define SEGGER_RTT_UNLOCK()       OS_SIM_LeaveCriticalSection();                                    \
                                 }
+#endif
+
+// Adaptation: 所有的RTT函数只能出现在RTT线程中，所以不需要thread safe
 #endif
 
 /*********************************************************************
