@@ -46,7 +46,7 @@ Shoot::Shoot(Motor* fric_l, Motor* fric_r, Motor* stir)
       heat_limit_(200),
       cooling_rate_(10),
       cd_(40),
-      max_fric_speed_(35100.f) {}
+      max_fric_speed_(33000.f) {}
 
 // 发射一发弹丸(发射-true，未发射-false)
 bool Shoot::shootOneBullet(void) {
