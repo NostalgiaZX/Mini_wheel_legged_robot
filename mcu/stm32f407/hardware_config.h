@@ -1,6 +1,6 @@
 /**
  ******************************************************************************
- * @file    hardware_config.cpp/h
+ * @file    hardware_config.h
  * @brief   Hardware configuration. 硬件配置（端口和硬件相关宏定义）
  ******************************************************************************
  * Copyright (c) 2023 Team JiaoLong-SJTU
@@ -24,12 +24,9 @@ extern "C" {
 // #define RF206S
 #define DR16
 // 视觉通信串口
- #define CV_UART &huart1
+#define CV_UART &huart1
 // 裁判系统通信串口
 #define REFEREE_UART &huart6
-// 调试串口
-//#define DEBUG_UART &huart1
-// #define DEBUG_USB
 
 // imu相关(spi/i2c/tim)
 #define BMI088_SPI &hspi1

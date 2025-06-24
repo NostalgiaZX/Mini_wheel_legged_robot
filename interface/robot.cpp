@@ -1,6 +1,6 @@
 /**
  ******************************************************************************
- * @file    robot.cpp/h
+ * @file    robot.cpp
  * @brief   Main program. 主程序
  * @author  Spoon Guan
  ******************************************************************************
@@ -20,7 +20,6 @@
 #include "app/control.h"
 #include "app/imu_monitor.h"
 #include "app/motor_monitor.h"
-#include "app/serial_tool.h"
 #include "base/cap_comm/cap_comm.h"
 #include "base/cv_comm/cv_comm.h"
 #include "base/imu/imu_comm.h"
@@ -31,6 +30,9 @@
 #include "base/servo/servo.h"
 #include "base/tof_comm/tof_comm.h"
 
+// 串口通信设置
+// -----------------------------------------------------------
+// 遥控器
 #ifdef RC_UART
 #ifdef RF206S
 WFLY rc(RC_UART);
@@ -41,28 +43,28 @@ RC rc(RC_UART);
 #else
 RC rc;
 #endif  // RC_UART
+// 视觉通信
 #ifdef CV_UART
 CVComm cv_comm(CV_UART);
 #else
 CVComm cv_comm;
 #endif  // CV_UART
+// 裁判系统通信
 #ifdef REFEREE_UART
 RefereeComm referee(REFEREE_UART);
 UI ui(REFEREE_UART, &referee, ui_func, UI_FUNC_NUM);
 #else
 RefereeComm referee;
 #endif  // REFEREE_UART
+// 舵机通信
 #ifdef SERVO_UART
 ServoZX361D gate_servo(SERVO_UART);
 #else
 ServoZX361D gate_servo;
 #endif  // SERVO_UART
-#ifdef DEBUG_UART
-SerialStudio serial_tool(DEBUG_UART);
-#else
-SerialStudio serial_tool;
-#endif  // DEBUG_UART
 
+// CAN通信设置
+// ------------------------------------------------------------
 CapComm ultra_cap(&hcan1);
 BoardComm board_comm(&hcan1);
 ImuComm imu_comm(&hcan2);
@@ -140,14 +142,12 @@ void refereeCommTask(void const* argument) {
   }
 }
 
-// osThreadId serialToolTaskHandle;
-// void serialToolTask(void const* argument) {
-//   uint32_t tick = osKernelSysTick();
-//   for (;;) {
-//     serial_tool.handle();
-//     osDelayUntil(&tick, 20);
-//   }
-// }
+osThreadId debugTaskHandle;
+void debugTask(void const* argument) {
+  for (;;) {
+    osDelay(10);
+  }
+}
 
 // Create and config tasks
 void rtosTaskInit(void) {
@@ -169,6 +169,6 @@ void rtosTaskInit(void) {
   osThreadDef(referee_comm_task, refereeCommTask, osPriorityNormal, 0, 512);
   refereeCommTaskHandle = osThreadCreate(osThread(referee_comm_task), NULL);
 
-  // osThreadDef(serial_tool_task, serialToolTask, osPriorityLow, 0, 1024);
-  // serialToolTaskHandle = osThreadCreate(osThread(serial_tool_task), NULL);
+  osThreadDef(debugTask, debugTask, osPriorityLow, 0, 512);
+  debugTaskHandle = osThreadCreate(osThread(debugTask), NULL);
 }
