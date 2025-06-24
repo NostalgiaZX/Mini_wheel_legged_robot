@@ -22,18 +22,20 @@ void OnProjectLoad (void) {
   //
   // Dialog-generated settings
   //
+  Project.SetTraceSource ("Trace Buffer");
+  Project.SetDevice ("Cortex-M4");
+  Project.SetHostIF ("USB", "1040401258");
+  Project.SetTargetIF ("SWD");
+  Project.SetTIFSpeed ("10 MHz");
   Project.AddPathSubstitute ("E:/RM/Project/Balance/Wheel-legged-Infantry-Frame-2023", "$(ProjectDir)");
   Project.AddPathSubstitute ("e:/rm/project/balance/wheel-legged-infantry-frame-2023", "$(ProjectDir)");
-  Project.SetDevice ("Cortex-M4");
-  Project.SetHostIF ("USB", "1040849617");
-  Project.SetTargetIF ("SWD");
-  Project.SetTIFSpeed ("4 MHz");
   Project.AddSvdFile ("$(InstallDir)/Config/CPU/Cortex-M4F.svd");
   Project.AddSvdFile ("$(InstallDir)/Config/Peripherals/STM32F407IG.svd");
   //
   // User settings
   //
-  Edit.SysVar (VAR_HSS_SPEED, FREQ_100_HZ);
+  Edit.SysVar (VAR_HSS_SPEED, BP_STATE_OFF);
+  Edit.SysVar (VAR_TRACE_CORE_CLOCK, 168000000);
   File.Open ("$(ProjectDir)/mcu/stm32f407/MDK-ARM/stm32f407/stm32f407.axf");
   Project.SetOSPlugin ("FreeRTOSPlugin_CM4");
 }

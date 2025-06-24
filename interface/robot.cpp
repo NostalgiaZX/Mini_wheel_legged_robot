@@ -17,9 +17,11 @@
 #include "app/board_comm.h"
 #include "app/can_monitor.h"
 #include "app/client_ui.h"
+#include "app/cmsis_view.h"
 #include "app/control.h"
 #include "app/imu_monitor.h"
 #include "app/motor_monitor.h"
+#include "app/rtt_view.h"
 #include "base/cap_comm/cap_comm.h"
 #include "base/cv_comm/cv_comm.h"
 #include "base/imu/imu_comm.h"
@@ -29,6 +31,10 @@
 #include "base/remote/wfly.h"
 #include "base/servo/servo.h"
 #include "base/tof_comm/tof_comm.h"
+
+// 调试 上场建议关掉
+CmsisView cmsis_view;
+SeggerRtt rtt_view;
 
 // 串口通信设置
 // -----------------------------------------------------------

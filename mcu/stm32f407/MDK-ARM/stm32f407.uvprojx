@@ -770,11 +770,6 @@
               <FilePath>..\..\..\app\motor_monitor.cpp</FilePath>
             </File>
             <File>
-              <FileName>serial_tool.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\app\serial_tool.cpp</FilePath>
-            </File>
-            <File>
               <FileName>shoot.cpp</FileName>
               <FileType>8</FileType>
               <FilePath>..\..\..\app\shoot.cpp</FilePath>
@@ -1017,22 +1012,28 @@
           </Files>
         </Group>
         <Group>
-          <GroupName>base/rtt</GroupName>
+          <GroupName>lib/RTT</GroupName>
           <Files>
             <File>
               <FileName>SEGGER_RTT.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\base\rtt\SEGGER_RTT.c</FilePath>
+              <FilePath>..\..\..\lib\RTT\SEGGER_RTT.c</FilePath>
             </File>
             <File>
               <FileName>SEGGER_RTT_printf.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\..\base\rtt\SEGGER_RTT_printf.c</FilePath>
+              <FilePath>..\..\..\lib\RTT\SEGGER_RTT_printf.c</FilePath>
             </File>
           </Files>
         </Group>
         <Group>
+          <GroupName>lib/EventRecorder</GroupName>
+        </Group>
+        <Group>
           <GroupName>::CMSIS</GroupName>
+        </Group>
+        <Group>
+          <GroupName>::CMSIS-View</GroupName>
         </Group>
       </Groups>
     </Target>
@@ -1041,14 +1042,29 @@
   <RTE>
     <apis/>
     <components>
-      <component Cclass="CMSIS" Cgroup="CORE" Cvendor="ARM" Cversion="6.1.0" condition="ARMv6_7_8-M Device">
-        <package name="CMSIS" schemaVersion="1.7.36" url="https://www.keil.com/pack/" vendor="ARM" version="6.1.0"/>
+      <component Cclass="CMSIS-View" Cgroup="Event Recorder" Cvariant="DAP" Cvendor="ARM" Cversion="1.6.0" condition="EventRecorder">
+        <package name="CMSIS-View" schemaVersion="1.7.36" url="https://www.keil.com/pack/" vendor="ARM" version="1.2.0"/>
+        <targetInfos>
+          <targetInfo name="stm32f407"/>
+        </targetInfos>
+      </component>
+      <component Cclass="CMSIS" Cgroup="CORE" Cvendor="ARM" Cversion="6.1.1" condition="ARMv6_7_8-M Device">
+        <package name="CMSIS" schemaVersion="1.7.40" url="https://www.keil.com/pack/" vendor="ARM" version="6.2.0"/>
         <targetInfos>
           <targetInfo name="stm32f407"/>
         </targetInfos>
       </component>
     </components>
-    <files/>
+    <files>
+      <file attr="config" category="header" name="EventRecorder\Config\EventRecorderConf.h" version="1.1.0">
+        <instance index="0">RTE\CMSIS-View\EventRecorderConf.h</instance>
+        <component Cclass="CMSIS-View" Cgroup="Event Recorder" Cvariant="DAP" Cvendor="ARM" Cversion="1.6.0" condition="EventRecorder"/>
+        <package name="CMSIS-View" schemaVersion="1.7.36" url="https://www.keil.com/pack/" vendor="ARM" version="1.2.0"/>
+        <targetInfos>
+          <targetInfo name="stm32f407"/>
+        </targetInfos>
+      </file>
+    </files>
   </RTE>
 
   <LayerInfo>
