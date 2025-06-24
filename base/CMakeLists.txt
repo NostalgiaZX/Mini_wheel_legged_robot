@@ -12,6 +12,5 @@ aux_source_directory(referee_comm src)
 aux_source_directory(remote src)
 aux_source_directory(servo src)
 aux_source_directory(tof_comm src)
-aux_source_directory(rtt src)
 
 add_library(base STATIC ${src})

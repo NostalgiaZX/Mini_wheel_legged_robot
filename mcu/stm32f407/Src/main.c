@@ -50,6 +50,9 @@
 /* USER CODE BEGIN PM */
 
 // Disable semihosting
+// We don't use MicroLib
+// https://www.armbbs.cn/forum.php?mod=viewthread&tid=13536
+// https://www.yono233.cn/posts/shoot/24_8_13_Semihosting
 #if __ARMCC_VERSION >= 6000000
 __asm(".global __use_no_semihosting");
 #include <rt_misc.h>
