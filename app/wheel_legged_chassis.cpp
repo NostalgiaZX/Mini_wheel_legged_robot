@@ -315,6 +315,9 @@ void WheelLeggedChassis::Handle() {
   // 观测器
   Observer();
 
+  // 计算地面支持力
+  GroundSupportForce();
+
   // 设置目标值
   Reference();
 
@@ -620,7 +623,14 @@ void WheelLeggedChassis::JumpFSM() {
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
     jump_land_count_++;
-    if (jump_land_count_ > kJumpLandTime) {
+    if (jump_land_count_ > kJumpLandTime || (F_N_ > 150) &&
+      l_.height < 0.25) {
+      chassis_mode_ = ChassisMode::JUMP_BRAKE;
+      jump_brake_count_ = 0;
+    }
+  } else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
+    jump_brake_count_++;
+    if (jump_brake_count_ > kJumpBrakeTime) {
       chassis_mode_ = ChassisMode::NORMAL;
     }
   } else if (chassis_mode_ == ChassisMode::CRAWL) {
@@ -779,6 +789,7 @@ void WheelLeggedChassis::Reference() {
   }
   // 调整落地姿态
   else if (chassis_mode_ == ChassisMode::JUMP_HOLD ||
+           chassis_mode_ == ChassisMode::JUMP_BRAKE ||
            chassis_mode_ == ChassisMode::JUMP_LAND) {
 #if ROBOT_NATIONAL_SILVER
     x_d_.theta_ll = math::deg2rad(8.0f);
@@ -811,6 +822,8 @@ void WheelLeggedChassis::Reference() {
     l = 0.1f;
   } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
     l = 0.1f;
+  // } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
+  //   l = 0.3f;
   } else if (slope_mode_ == SlopeMode::ON) {
     l = 0.25f;
   }
@@ -1038,6 +1051,10 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       F_v_l_ = F_l_l;
       F_v_r_ = F_l_r;
     } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
+      // 防止伸腿速度不一样
+      F_v_l_ = F_l_l + F_g * 1.6f;
+      F_v_r_ = F_l_r + F_g * 1.6f;
+    } else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
       F_v_l_ = -F_psi + F_l + F_g * 1.6f;
       F_v_r_ = F_psi + F_l + F_g * 1.6f;
     } else {
@@ -1292,6 +1309,7 @@ void WheelLeggedChassis::GroundSupportForce() {
   F_N_r_ = v_r_.F * cosf(x_.theta_lr) - v_r_.T_h * sinf(x_.theta_lr) / l_.l_r +
            p_.m_w * (p_.g + a_z_ - l_.l_r_ddot * cosf(x_.theta_lr)) +
            p_.m_l * (p_.g + a_z_ - l_.l_r_ddot * cosf(x_.theta_lr) * 0.5f);
+  F_N_ = (F_N_l_ + F_N_r_) / 2;
 
   ground_factor_ = math::limit(
       (F_N_l_ + F_N_r_) / ((p_.m_b + p_.m_l * 2.f) * p_.g), 0.f, 1.f);
