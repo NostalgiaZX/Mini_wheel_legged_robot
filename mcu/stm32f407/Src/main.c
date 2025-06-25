@@ -34,7 +34,10 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+// Keil 编译使用 Event Recorder
+#if __ARMCC_VERSION >= 6000000
+#include "EventRecorder.h"
+#endif
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -194,7 +197,10 @@ int main(void)
   MX_TIM6_Init();
   MX_IWDG_Init();
   /* USER CODE BEGIN 2 */
-
+  // Initialize the Event Recorder
+#if __ARMCC_VERSION >= 6000000
+  EventRecorderInitialize(EventRecordAll, 1U);
+#endif
   /* USER CODE END 2 */
 
   /* Call init function for freertos objects (in freertos.c) */
