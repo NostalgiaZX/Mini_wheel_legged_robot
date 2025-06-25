@@ -12,6 +12,8 @@
 #include "rtt_view.h"
 #include "lib/RTT/SEGGER_RTT.h"
 
+#include "imu_monitor.h"
+
 namespace rtt {
 // RTT 发送缓冲区大小
 #if USE_RTT
@@ -54,11 +56,23 @@ void SeggerRtt::Init() {
       rtt::kRttRxBufferSize, SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL);
 }
 
-void SeggerRtt::Handle() {}
+// SEGGER_RTT_printf 不支持浮点数
+void SeggerRtt::Handle() {
+  TxBodyPose();
+}
 
 void SeggerRtt::TxData() {}
 
 void SeggerRtt::RxData() {}
+
+void SeggerRtt::TxBodyPose() {
+  uint32_t timestamp = HAL_GetTick();
+  int32_t yaw = body_imu.yaw() * 100;
+  int32_t pitch = body_imu.pitch() * 100;
+  int32_t roll = body_imu.roll() * 100;
+  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d %d %d,\n", timestamp, yaw,
+                    pitch, roll);
+}
 
 #else
 SeggerRtt::SeggerRtt() {}

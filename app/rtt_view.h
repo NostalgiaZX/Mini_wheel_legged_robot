@@ -15,6 +15,11 @@
 #include <cstdint>
 #include "debug_config.h"
 
+// 不支持浮点数
+// 波形显示格式：
+// tick1: data1[空格]data2,
+// tick2: data1[空格]data2,
+
 class SeggerRtt {
  public:
   // RTT 发送通道
@@ -32,6 +37,11 @@ class SeggerRtt {
   void TxData();
 
   void RxData();
+
+  void TxBodyPose();
+
+  uint32_t Channel(RxChannel channel) { return static_cast<uint32_t>(channel); }
+  uint32_t Channel(TxChannel channel) { return static_cast<uint32_t>(channel); }
 };
 
 #endif  // RTT_VIEW_H
