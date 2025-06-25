@@ -12,8 +12,8 @@
 #ifndef MAHONY_H
 #define MAHONY_H
 
-#include "../app/_robot_switch.h"
-#include "../common/filter.h"
+#include "app/_robot_switch.h"
+#include "base/common/filter.h"
 
 const float gravity_accel = 9.8f;
 
