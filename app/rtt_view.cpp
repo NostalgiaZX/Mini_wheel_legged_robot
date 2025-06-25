@@ -12,6 +12,55 @@
 #include "rtt_view.h"
 #include "lib/RTT/SEGGER_RTT.h"
 
+namespace rtt {
+// RTT 发送缓冲区大小
+#if USE_RTT
+constexpr uint32_t kRttTxBufferSize = 1024;
+#else
+constexpr uint32_t kRttTxBufferSize = 16;
+#endif
+// RTT 发送通道名称
+const char* txChName1 = "ANY";
+const char* txChName2 = "NAME";
+const char* txChName3 = "YOU LIKE";
+// RTT 发送缓冲区
+uint8_t tx_buffer1[kRttTxBufferSize];
+uint8_t tx_buffer2[kRttTxBufferSize];
+uint8_t tx_buffer3[kRttTxBufferSize];
+
+// RTT 接收缓冲区大小
+constexpr uint32_t kRttRxBufferSize = 16;
+// RTT 接收通道名称
+const char* rxChName1 = "RECEIVE";
+// RTT 接收缓冲区
+uint8_t rx_buffer1[kRttRxBufferSize];
+}  // namespace rtt
+
+#if USE_RTT
+SeggerRtt::SeggerRtt() {}
+
+void SeggerRtt::Init() {
+  SEGGER_RTT_ConfigUpBuffer(
+      static_cast<unsigned>(TxChannel::Ch1), rtt::txChName1, rtt::tx_buffer1,
+      rtt::kRttTxBufferSize, SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL);
+  SEGGER_RTT_ConfigUpBuffer(
+      static_cast<unsigned>(TxChannel::Ch2), rtt::txChName2, rtt::tx_buffer2,
+      rtt::kRttTxBufferSize, SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL);
+  SEGGER_RTT_ConfigUpBuffer(
+      static_cast<unsigned>(TxChannel::Ch3), rtt::txChName3, rtt::tx_buffer3,
+      rtt::kRttTxBufferSize, SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL);
+  SEGGER_RTT_ConfigDownBuffer(
+      static_cast<unsigned>(RxChannel::Ch1), rtt::rxChName1, rtt::rx_buffer1,
+      rtt::kRttRxBufferSize, SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL);
+}
+
+void SeggerRtt::Handle() {}
+
+void SeggerRtt::TxData() {}
+
+void SeggerRtt::RxData() {}
+
+#else
 SeggerRtt::SeggerRtt() {}
 
 void SeggerRtt::Init() {}
@@ -21,3 +70,4 @@ void SeggerRtt::Handle() {}
 void SeggerRtt::TxData() {}
 
 void SeggerRtt::RxData() {}
+#endif
