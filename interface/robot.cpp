@@ -150,7 +150,11 @@ void refereeCommTask(void const* argument) {
 
 osThreadId debugTaskHandle;
 void debugTask(void const* argument) {
+  rtt_view.Init();
+  cmsis_view.Init();
   for (;;) {
+    rtt_view.Handle();
+    cmsis_view.Handle();
     osDelay(10);
   }
 }
