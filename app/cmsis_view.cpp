@@ -20,10 +20,7 @@ void CmsisView::Init() {
   EventRecorderStart();
 }
 
-void CmsisView::Handle() {
-  EventStart(Channel::A, Slot::S1);
-  EventStop(Channel::A, Slot::S1);
-}
+void CmsisView::Handle() {}
 
 void CmsisView::Stop() {
   EventRecorderStop();
