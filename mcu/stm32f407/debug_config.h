@@ -14,8 +14,6 @@
 
 // SEGGER RTT
 #define USE_RTT 1
-// SEGGER SystemView
-#define USE_SYSTEM_VIEW 0
 
 // CMSIS-View Event Recorder
 #define USE_CMSIS_VIEW 1
