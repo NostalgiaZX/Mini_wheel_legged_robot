@@ -789,6 +789,16 @@
               <FileType>8</FileType>
               <FilePath>..\..\..\app\client_ui.cpp</FilePath>
             </File>
+            <File>
+              <FileName>cmsis_view.cpp</FileName>
+              <FileType>8</FileType>
+              <FilePath>..\..\..\app\cmsis_view.cpp</FilePath>
+            </File>
+            <File>
+              <FileName>rtt_view.cpp</FileName>
+              <FileType>8</FileType>
+              <FilePath>..\..\..\app\rtt_view.cpp</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -1025,9 +1035,6 @@
               <FilePath>..\..\..\lib\RTT\SEGGER_RTT_printf.c</FilePath>
             </File>
           </Files>
-        </Group>
-        <Group>
-          <GroupName>lib/EventRecorder</GroupName>
         </Group>
         <Group>
           <GroupName>::CMSIS</GroupName>
