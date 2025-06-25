@@ -38,6 +38,13 @@ class Counter {
   void Increment() { count_++; }
   uint32_t GetCount() const { return count_; }
   bool Triggered() const { return count_ >= duration_; }
+  bool ResetTriggered() {
+    if (count_ >= duration_) {
+      count_ = 0;
+      return true;
+    }
+    return false;
+  }
 
  private:
   uint32_t count_;
