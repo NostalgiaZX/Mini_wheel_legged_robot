@@ -27,7 +27,7 @@ class SeggerRtt {
   // RTT 接收通道
   enum class RxChannel { Ch1 = 0 };
 
-  SeggerRtt();
+  SeggerRtt(bool enable);
 
   void Init();
 
@@ -42,6 +42,9 @@ class SeggerRtt {
 
   uint32_t Channel(RxChannel channel) { return static_cast<uint32_t>(channel); }
   uint32_t Channel(TxChannel channel) { return static_cast<uint32_t>(channel); }
+
+ private:
+  bool enable_;
 };
 
 #endif  // RTT_VIEW_H

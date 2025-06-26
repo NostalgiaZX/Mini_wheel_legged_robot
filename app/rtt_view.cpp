@@ -39,7 +39,7 @@ uint8_t rx_buffer1[kRttRxBufferSize];
 }  // namespace rtt
 
 #if USE_RTT
-SeggerRtt::SeggerRtt() {}
+SeggerRtt::SeggerRtt(const bool enable) : enable_(enable) {}
 
 void SeggerRtt::Init() {
   SEGGER_RTT_ConfigUpBuffer(
@@ -58,6 +58,9 @@ void SeggerRtt::Init() {
 
 // SEGGER_RTT_printf 不支持浮点数
 void SeggerRtt::Handle() {
+  if (!enable_) {
+    return;
+  }
   TxBodyPose();
 }
 
