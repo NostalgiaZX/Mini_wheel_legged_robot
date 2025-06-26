@@ -1,6 +1,6 @@
 /**
  ******************************************************************************
- * @file    imu.cpp/h
+ * @file    imu.cpp
  * @brief   IMU数据处理
  * @author  Spoon Guan
  ******************************************************************************
@@ -10,9 +10,11 @@
  */
 
 #include "base/imu/imu.h"
-#include <string.h>
+#include <cmath>
+#include <cstring>
 #include "app/wheel_legged_chassis.h"
 #include "base/common/math.h"
+#include "base/common/timer.h"
 #include "lib/arm_math/arm_math.h"
 #include "main.h"
 
@@ -107,6 +109,10 @@ void IMU::update(void) {
     gyro_sensor_dps_[i] = math::radps2dps(gyro_sensor_[i]);
     gyro_world_dps_[i] = math::radps2dps(gyro_world_[i]);
   }
+
+  if (gyro_bias_autotune_) {
+    GyroBiasAutotune();
+  }
 }
 
 // Calibrate gyro bias, keep IMU remain still
@@ -131,6 +137,51 @@ void IMU::calibrateGyroBias(uint16_t ms) {
   gyro_bias_[2] = gyro_bias[2];
   accel_sen_ = accel_sen;
   is_calibrated_ = true;
+}
+
+void IMU::GyroBiasAutotune() {
+  // kg=0
+  static float kg_copy = mahony_.GetKg();
+  mahony_.SetKg(0);
+
+  static Timer wait_for_autotune{5000};             // 等待5s后开始自动调节
+  static Counter gyro_bias_autotune_counter(5000);  // 每5s更新一次
+  static bool autotune_started = true;
+  if (autotune_started) {
+    wait_for_autotune.Reset();
+    autotune_started = false;
+  }
+  // wait for 5s
+  if (!wait_for_autotune.Triggered()) {
+    return;
+  }
+
+  const float zero_drift_threshold = math::dps2radps(1.f / 60.f);
+  static float gyro_bias[3] = {0};
+  static float zero_drift[3] = {0};
+
+  if (!gyro_bias_autotune_counter.Triggered()) {
+    zero_drift[0] += gyro_sensor_[0];
+    zero_drift[1] += gyro_sensor_[1];
+    zero_drift[2] += gyro_sensor_[2];
+    gyro_bias_autotune_counter.Increment();
+  } else {
+    for (uint8_t i = 0; i < 3; i++) {
+      gyro_bias[i] = zero_drift[i] / gyro_bias_autotune_counter.GetDuration();
+    }
+    for (uint8_t i = 0; i < 3; i++) {
+      gyro_bias_[i] += gyro_bias[i];
+    }
+    if (gyro_bias[0] + gyro_bias[1] + gyro_bias[2] < zero_drift_threshold) {
+      mahony_.SetKg(kg_copy);
+      gyro_bias_autotune_ = false;
+    }
+    // Reset zero drift
+    for (uint8_t i = 0; i < 3; i++) {
+      zero_drift[i] = 0;
+    }
+    gyro_bias_autotune_counter.Reset();
+  }
 }
 
 // Sensor data transform(orientation&bias). 坐标变换(方向&偏移)

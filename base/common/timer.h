@@ -21,6 +21,7 @@ class Timer {
   void SetDuration(const uint32_t duration) { duration_ = duration; }
   void Reset() { start_time_ = HAL_GetTick(); }
   uint32_t TimePassed() const { return HAL_GetTick() - start_time_; }
+  uint32_t GetDuration() const { return duration_; }
   bool Triggered() const { return HAL_GetTick() - start_time_ >= duration_; }
 
  private:
@@ -37,6 +38,7 @@ class Counter {
   void Reset() { count_ = 0; }
   void Increment() { count_++; }
   uint32_t GetCount() const { return count_; }
+  uint32_t GetDuration() const { return duration_; }
   bool Triggered() const { return count_ >= duration_; }
   bool ResetTriggered() {
     if (count_ >= duration_) {

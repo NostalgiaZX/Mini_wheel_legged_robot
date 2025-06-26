@@ -1,6 +1,6 @@
 /**
  ******************************************************************************
- * @file    imu.cpp/h
+ * @file    imu.h
  * @brief   IMU数据处理
  * @author  Spoon Guan
  ******************************************************************************
@@ -12,7 +12,7 @@
 #ifndef IMU_H
 #define IMU_H
 
-#include <stdint.h>
+#include <cstdint>
 #include "base/imu/mahony.h"
 
 // 欧拉角
@@ -64,6 +64,9 @@ class IMU {
 
   // Calibrate gyro bias, keep IMU static. 校准陀螺仪数据偏移
   void calibrateGyroBias(uint16_t ms);
+
+  // 自动调gyro bias
+  void GyroBiasAutotune();
 
   float& yaw(void) { return euler_deg_.yaw; }
   float& pitch(void) { return euler_deg_.pitch; }
@@ -118,6 +121,8 @@ class IMU {
   float gyro_bias_[3], accel_bias_[3], mag_bias_[3];
   float accel_sen_ = 1;
   bool is_calibrated_ = false;
+
+  bool gyro_bias_autotune_ = false;
 
   Mahony mahony_;
 };

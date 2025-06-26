@@ -48,9 +48,13 @@ class Mahony {
   // 设置时间步长
   void setDt(float dt);
 
-  // Set sensor fusion corfficient
+  // Set sensor fusion coefficient
   // 设置数据融合系数
   void setK(float kg, float km);
+  void SetKg(const float kg) { kg_ = kg; }
+  void SetKm(const float km) { km_ = km; }
+  float GetKg() const { return kg_; }
+  float GetKm() const { return km_; }
 
   // set yaw velocity
   // 更新旋转角速度（计算向心加速度）
