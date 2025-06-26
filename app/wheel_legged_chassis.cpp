@@ -696,7 +696,7 @@ void WheelLeggedChassis::Reference() {
   x_d_.theta_ll_dot = 0.f;
   x_d_.theta_lr = ReferenceLegAngle(l_.l_r);
   x_d_.theta_lr_dot = 0.f;
-  x_d_.theta_b = 0.f;
+  x_d_.theta_b = math::deg2rad(kPitchAngleOffset);
   x_d_.theta_b_dot = 0.f;
 
   // if (fly_mode_ == FlyMode::ON) {
@@ -730,7 +730,7 @@ void WheelLeggedChassis::Reference() {
 #endif
     } else {
 #if ROBOT_NATIONAL_SILVER
-      x_d_.theta_b = math::deg2rad(0);
+      x_d_.theta_b = math::deg2rad(0.f);
 #elif ROBOT_NATIONAL_BLACK
       x_d_.theta_b = math::deg2rad(-1.f);
 #elif ROBOT_REGIONAL_GOLD
@@ -864,7 +864,7 @@ void WheelLeggedChassis::Reference() {
   }
   l_d_.l_l = l_d_.l_r = l_d_.height = l;
 
-  l_d_.psi = kRollAngleOffset;
+  l_d_.psi = math::deg2rad(kRollAngleOffset);
 }
 
 void WheelLeggedChassis::Controller() {

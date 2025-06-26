@@ -586,13 +586,16 @@ class WheelLeggedChassis {
   const float kStartRecoveryAngle = math::deg2rad(7.f);
   const float kFullRecoveryAngle = math::deg2rad(12.f);
 #if ROBOT_NATIONAL_SILVER
-  const float kRollAngleOffset = -0.0f;
+  const float kRollAngleOffset = 0.55f;
+  const float kPitchAngleOffset = 1.32f;
 #elif ROBOT_NATIONAL_BLACK
-  const float kRollAngleOffset = -0.005f;
+  const float kRollAngleOffset = -0.286f;
+  const float kPitchAngleOffset = 0.f;
 #elif ROBOT_LEAGUE_HERO
   const float kRollAngleOffset = 0.f;
 #elif ROBOT_REGIONAL_GOLD
   const float kRollAngleOffset = 0.03;
+  const float kPitchAngleOffset = 0.f;
 #endif
   PID wheel_slip_controller_ = PID(0.12f, 0.f, 0.f, 0.f, 5.f, 0.1f);
 
