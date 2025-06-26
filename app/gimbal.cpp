@@ -308,11 +308,11 @@ void Gimbal::Reset() {
   gm_pitch_->spid_.out_max_ = gimbal_pitch_outmax_;
 }
 
-// 重力补偿
-// TODO: 现在是从上往下测，需要从下往上测，考虑转动方向的影响
+// 重力补偿 一开始要把云台抬到最高
 void Gimbal::PitchGravityAutotune() {
-  static bool autotune_begin = false;
+  static bool autotune_begin = true;
   static bool is_stable = false;
+  static bool change_direction = false;
 
   static float current_sum = 0;
   static float angle_sum = 0;
@@ -322,13 +322,21 @@ void Gimbal::PitchGravityAutotune() {
     setAngle(fdb_.yaw, limit_.pitch_min);
 
     autotune_begin = false;
-    gravity_autotune_timer_.Reset();
+    change_direction = false;
     is_stable = false;
+    gravity_autotune_timer_.Reset();
   } else {
-    if (fdb_.pitch >= limit_.pitch_max - 1.f) {
-      gravity_autotune_enable_ = false;
-      autotune_begin = false;
-      is_stable = false;
+    if (change_direction) {
+      if (fdb_.pitch <= limit_.pitch_min + 2.5f) {
+        gravity_autotune_enable_ = false;
+        is_stable = false;
+        change_direction = false;
+      }
+    } else {
+      if (fdb_.pitch >= limit_.pitch_max - 1.f) {
+        change_direction = true;
+        is_stable = false;
+      }
     }
     // 逐渐增加目标角度，记录电流值
     if (is_stable) {
@@ -343,8 +351,12 @@ void Gimbal::PitchGravityAutotune() {
         // 清空累加
         angle_sum = current_sum = summation_count = 0;
         // 增加目标角度
-        const float pitch_increment = 1.f;  // 每次增加的角度(deg)
-        addAngle(0, pitch_increment);
+        constexpr float pitch_increment = 0.5.f;  // 每次增加的角度(deg)
+        if (change_direction) {
+          addAngle(0, -pitch_increment);
+        } else {
+          addAngle(0, pitch_increment);
+        }
         // 重置定时器 切换状态
         gravity_autotune_timer_.Reset();
         is_stable = false;
