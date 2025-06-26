@@ -30,8 +30,11 @@ void BoardBuzzer::init(void) {
 }
 
 void BoardBuzzer::SetBuzzer(uint8_t times, uint16_t note) {
-  note_ = note;
-  times_ = times > 8 ? 8 : times;
+  if(times != 0 || HAL_GetTick() - start_tick > 3000) {
+    start_tick = HAL_GetTick();
+    note_ = note;
+    times_ = times > 8 ? 8 : times;
+  }
 }
 
 void BoardBuzzer::Handle() {

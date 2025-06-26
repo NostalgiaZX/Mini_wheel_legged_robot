@@ -302,8 +302,8 @@ Motor GMY(Motor::GM6020_VOLTAGE, -1,
           false);                           // use kf
 Motor GMP(Motor::GM6020_VOLTAGE, 1,
           Motor::POSITION_SPEED,            // type, ratio, method
-          PID(25, 1, 150, 20, 1800, 0.1),  // ppid
-          PID(150, 1.2, 0, 500, 30000),     // spid
+          PID(28, 0.8, 370, 8, 1800, 0.1),  // ppid
+          PID(145, 1.2, 0, 500, 30000),     // spid
           false);
 
 // DJI电机ID配置，M3508，M2006可配置范围为1~8，GM6020可配置范围为5~11

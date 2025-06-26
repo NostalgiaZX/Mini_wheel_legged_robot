@@ -77,6 +77,7 @@ class BoardBuzzer {
   uint16_t note_;
 
   uint32_t period_start_tick = 0;
+  uint32_t start_tick;
 };
 
 #endif

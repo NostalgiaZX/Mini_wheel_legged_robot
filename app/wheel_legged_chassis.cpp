@@ -315,6 +315,9 @@ void WheelLeggedChassis::Handle() {
   // 观测器
   Observer();
 
+  // 计算地面支持力
+  GroundSupportForce();
+
   // 设置目标值
   Reference();
 
@@ -620,7 +623,14 @@ void WheelLeggedChassis::JumpFSM() {
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
     jump_land_count_++;
-    if (jump_land_count_ > kJumpLandTime) {
+    if (jump_land_count_ > kJumpLandTime || (F_N_ > 150) &&
+      l_.height < 0.25) {
+      chassis_mode_ = ChassisMode::JUMP_BRAKE;
+      jump_brake_count_ = 0;
+    }
+  } else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
+    jump_brake_count_++;
+    if (jump_brake_count_ > kJumpBrakeTime) {
       chassis_mode_ = ChassisMode::NORMAL;
     }
   } else if (chassis_mode_ == ChassisMode::CRAWL) {
@@ -686,7 +696,7 @@ void WheelLeggedChassis::Reference() {
   x_d_.theta_ll_dot = 0.f;
   x_d_.theta_lr = ReferenceLegAngle(l_.l_r);
   x_d_.theta_lr_dot = 0.f;
-  x_d_.theta_b = 0.f;
+  x_d_.theta_b = math::deg2rad(kPitchAngleOffset);
   x_d_.theta_b_dot = 0.f;
 
   // if (fly_mode_ == FlyMode::ON) {
@@ -720,7 +730,7 @@ void WheelLeggedChassis::Reference() {
 #endif
     } else {
 #if ROBOT_NATIONAL_SILVER
-      x_d_.theta_b = math::deg2rad(0);
+      x_d_.theta_b = math::deg2rad(0.f);
 #elif ROBOT_NATIONAL_BLACK
       x_d_.theta_b = math::deg2rad(-1.f);
 #elif ROBOT_REGIONAL_GOLD
@@ -779,6 +789,7 @@ void WheelLeggedChassis::Reference() {
   }
   // 调整落地姿态
   else if (chassis_mode_ == ChassisMode::JUMP_HOLD ||
+           chassis_mode_ == ChassisMode::JUMP_BRAKE ||
            chassis_mode_ == ChassisMode::JUMP_LAND) {
 #if ROBOT_NATIONAL_SILVER
     x_d_.theta_ll = math::deg2rad(8.0f);
@@ -811,6 +822,8 @@ void WheelLeggedChassis::Reference() {
     l = 0.1f;
   } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
     l = 0.1f;
+  // } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
+  //   l = 0.3f;
   } else if (slope_mode_ == SlopeMode::ON) {
     l = 0.25f;
   }
@@ -851,7 +864,7 @@ void WheelLeggedChassis::Reference() {
   }
   l_d_.l_l = l_d_.l_r = l_d_.height = l;
 
-  l_d_.psi = kRollAngleOffset;
+  l_d_.psi = math::deg2rad(kRollAngleOffset);
 }
 
 void WheelLeggedChassis::Controller() {
@@ -1038,6 +1051,10 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       F_v_l_ = F_l_l;
       F_v_r_ = F_l_r;
     } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
+      // 防止伸腿速度不一样
+      F_v_l_ = F_l_l + F_g * 1.6f;
+      F_v_r_ = F_l_r + F_g * 1.6f;
+    } else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
       F_v_l_ = -F_psi + F_l + F_g * 1.6f;
       F_v_r_ = F_psi + F_l + F_g * 1.6f;
     } else {
@@ -1292,6 +1309,7 @@ void WheelLeggedChassis::GroundSupportForce() {
   F_N_r_ = v_r_.F * cosf(x_.theta_lr) - v_r_.T_h * sinf(x_.theta_lr) / l_.l_r +
            p_.m_w * (p_.g + a_z_ - l_.l_r_ddot * cosf(x_.theta_lr)) +
            p_.m_l * (p_.g + a_z_ - l_.l_r_ddot * cosf(x_.theta_lr) * 0.5f);
+  F_N_ = (F_N_l_ + F_N_r_) / 2;
 
   ground_factor_ = math::limit(
       (F_N_l_ + F_N_r_) / ((p_.m_b + p_.m_l * 2.f) * p_.g), 0.f, 1.f);
@@ -1345,8 +1363,10 @@ float WheelLeggedChassis::LegLengthToPhi2Dot(float l, float l_dot) {
 
 float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
 #if ROBOT_NATIONAL_SILVER
-  return 58.182f * powf(leg_length, 4) - 67.112f * powf(leg_length, 3) +
-         27.291 * powf(leg_length, 2) - 4.4555f * leg_length + 0.2654f;
+  // return 58.182f * powf(leg_length, 4) - 67.112f * powf(leg_length, 3) +
+  //        27.291 * powf(leg_length, 2) - 4.4555f * leg_length + 0.2654f;
+  return -10.825f * powf(leg_length, 4) + 16.196f * powf(leg_length, 3) -
+       9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.2817f;
 #elif ROBOT_NATIONAL_BLACK
   return 5.865f * powf(leg_length, 3) - 6.854f * powf(leg_length, 2) +
          2.706f * leg_length - 0.3923f;

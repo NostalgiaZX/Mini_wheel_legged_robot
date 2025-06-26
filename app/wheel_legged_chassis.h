@@ -235,6 +235,7 @@ class WheelLeggedChassis {
     JUMP_JUMP,        // Jumping
     JUMP_HOLD,        // Hold its legs in the air
     JUMP_LAND,        // Extend its leg to
+    JUMP_BRAKE,
     JUMP_READY_HAND,  // jump by hand
     CRAWL,
     SQUAT,
@@ -515,7 +516,7 @@ class WheelLeggedChassis {
   float F_v_l_, F_v_r_;
 
   // Support force of the ground
-  float F_N_l_, F_N_r_;
+  float F_N_l_, F_N_r_, F_N_;
 
   Motor *wheel_l_, *wheel_r_;
   Motor *hip_l_, *hip_r_, *knee_l_, *knee_r_;
@@ -585,13 +586,16 @@ class WheelLeggedChassis {
   const float kStartRecoveryAngle = math::deg2rad(7.f);
   const float kFullRecoveryAngle = math::deg2rad(12.f);
 #if ROBOT_NATIONAL_SILVER
-  const float kRollAngleOffset = -0.0f;
+  const float kRollAngleOffset = 0.55f;
+  const float kPitchAngleOffset = 1.32f;
 #elif ROBOT_NATIONAL_BLACK
-  const float kRollAngleOffset = -0.005f;
+  const float kRollAngleOffset = -0.286f;
+  const float kPitchAngleOffset = 0.f;
 #elif ROBOT_LEAGUE_HERO
   const float kRollAngleOffset = 0.f;
 #elif ROBOT_REGIONAL_GOLD
   const float kRollAngleOffset = 0.03;
+  const float kPitchAngleOffset = 0.f;
 #endif
   PID wheel_slip_controller_ = PID(0.12f, 0.f, 0.f, 0.f, 5.f, 0.1f);
 
@@ -613,7 +617,9 @@ class WheelLeggedChassis {
   const uint16_t kJumpHoldShorterTime = 220;
   const uint16_t kJumpHoldTime = 350;
   uint16_t jump_land_count_ = 0;
-  const uint16_t kJumpLandTime = 225;
+  const uint16_t kJumpLandTime = 700;
+  uint16_t jump_brake_count_ = 0;
+  const uint16_t kJumpBrakeTime = 150;
   uint16_t crawl_count_ = 0;
   const uint16_t kCrawlTime = 2000;
   uint16_t squat_count_ = 0;
