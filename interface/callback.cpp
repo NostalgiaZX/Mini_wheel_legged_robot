@@ -19,7 +19,6 @@
 #include "hardware_config.h"
 
 #include "app/motor_monitor.h"
-#include "app/serial_tool.h"
 #include "base/cap_comm/cap_comm.h"
 #include "base/cv_comm/cv_comm.h"
 #include "base/imu/imu_comm.h"
@@ -37,7 +36,6 @@ extern RC rc;
 extern CVComm cv_comm;
 extern RefereeComm referee;
 extern CapComm ultra_cap;
-extern SerialStudio serial_tool;
 extern BoardComm board_comm;
 extern ImuComm imu_comm;
 extern TOFComm tof_comm;
@@ -80,9 +78,6 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef* huart) {
   if (referee.uartCheck(huart)) {
     referee.rxCallback();
   }
-  if (serial_tool.uartCheck(huart)) {
-    serial_tool.uartRxCallback();
-  }
 }
 
 // UART idle callback. Called in stm32f4xx_it.c USARTx_IRQHandler()
@@ -101,9 +96,7 @@ void User_UART_IdleHandler(UART_HandleTypeDef* huart) {
 
 // USB CDC. Called in usbd_cdc_if CDC_Receive_FS()
 // USB接收回调函数，在usbd_cdc_if的CDC_Receive_FS()函数中调用
-void User_USB_CDC_RxMsgCallback(uint8_t* Buf, uint32_t* Len) {
-  serial_tool.usbRxCallback(Buf, *Len);
-}
+void User_USB_CDC_RxMsgCallback(uint8_t* Buf, uint32_t* Len) {}
 
 // EXTI callback
 // 外部中断回调
