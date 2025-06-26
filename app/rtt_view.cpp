@@ -61,20 +61,31 @@ void SeggerRtt::Handle() {
   if (!enable_) {
     return;
   }
+  // TxTimeStamp();
+
   TxBodyPose();
+
+  TxSeparator();
 }
 
 void SeggerRtt::TxData() {}
 
 void SeggerRtt::RxData() {}
 
+void SeggerRtt::TxTimeStamp() {
+  const uint32_t timestamp = HAL_GetTick();
+  SEGGER_RTT_printf(Channel(TxChannel::Ch1), "%d ", timestamp);
+}
+
 void SeggerRtt::TxBodyPose() {
-  uint32_t timestamp = HAL_GetTick();
   int32_t yaw = body_imu.yaw() * 100;
   int32_t pitch = body_imu.pitch() * 100;
   int32_t roll = body_imu.roll() * 100;
-  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d %d %d,\n", timestamp, yaw,
-                    pitch, roll);
+  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d %d ", yaw, pitch, roll);
+}
+
+void SeggerRtt::TxSeparator() {
+  SEGGER_RTT_WriteString(Channel(RxChannel::Ch1), ",\n");
 }
 
 #else
