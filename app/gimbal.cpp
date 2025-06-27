@@ -351,7 +351,7 @@ void Gimbal::PitchGravityAutotune() {
         // 清空累加
         angle_sum = current_sum = summation_count = 0;
         // 增加目标角度
-        constexpr float pitch_increment = 0.5.f;  // 每次增加的角度(deg)
+        constexpr float pitch_increment = 0.5f;  // 每次增加的角度(deg)
         if (change_direction) {
           addAngle(0, -pitch_increment);
         } else {
