@@ -81,7 +81,7 @@ void SeggerRtt::TxBodyPose() {
   int32_t yaw = body_imu.yaw() * 100;
   int32_t pitch = body_imu.pitch() * 100;
   int32_t roll = body_imu.roll() * 100;
-  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d %d ", yaw, pitch, roll);
+  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d %d ", roll, pitch, yaw);
 }
 
 void SeggerRtt::TxSeparator() {

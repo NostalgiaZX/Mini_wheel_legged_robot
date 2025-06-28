@@ -22,7 +22,8 @@ class CmsisView {
  public:
   enum class Channel { A, B, C, D };
   enum class Slot {
-    S1 = 0,
+    S0 = 0,
+    S1,
     S2,
     S3,
     S4,
