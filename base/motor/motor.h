@@ -180,7 +180,7 @@ class Motor {
 
   // output model, control_value = model(torque,rotate_speed,...)
   // 电机输出模型
-  float (*model_)(const Motor&,const float&, const float&);  // todo
+  float (*model_)(const Motor&, const float&, const float&);
 };
 
 #endif  // MOTOR_H

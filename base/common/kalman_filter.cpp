@@ -59,14 +59,14 @@ KalmanFilter::KalmanFilter(uint16_t x_size, uint16_t u_size, uint16_t z_size,
   data_.Q = new float[x_size_ * x_size_];
   MatrixInit(&mat_.Q, x_size_, x_size_, (float*)data_.Q);
   memcpy(data_.Q, Q, x_size_ * x_size_ * sizeof(float));
-  // osbervation noise covariance matrix R
+  // observation noise covariance matrix R
   data_.R = new float[z_size_ * z_size_];
   MatrixInit(&mat_.R, z_size_, z_size_, (float*)data_.R);
   memcpy(data_.R, R, z_size_ * z_size_ * sizeof(float));
   // kalman gain matrix K
   data_.K = new float[x_size_ * z_size_];
   MatrixInit(&mat_.K, x_size_, z_size_, (float*)data_.K);
-  // tmporary marix (tmp[0]-xs*xs, tmp[1][2]-zs*zs)
+  // temporary matrix (tmp[0]-xs*xs, tmp[1][2]-zs*zs)
   data_.tmp[0] = new float[x_size_ * x_size_];
   MatrixInit(&mat_.tmp[0], x_size_, x_size_, (float*)data_.tmp[0]);
   data_.tmp[1] = new float[x_size_ * x_size_];
@@ -138,12 +138,12 @@ void KalmanFilter::updateOffline(float* x, float* u, float* z, float* K,
   memcpy(x, data_.x_hat, x_size_ * sizeof(float));
 }
 
-// 1-dimension Kalman fiter update 默认按一维卡尔曼滤波更新
+// 1-dimension Kalman filter update 默认按一维卡尔曼滤波更新
 void KalmanFilter::update(float* x, float* u, float* z) {
   update(x, u, z, 1, 1, 1);
 }
 
-// 1-dimension Kalman fiter update offline 一维卡尔曼滤波离线更新
+// 1-dimension Kalman filter update offline 一维卡尔曼滤波离线更新
 void KalmanFilter::updateOffline(float* x, float* u, float* z, float* K) {
   updateOffline(x, u, z, K, 1, 1, 1);
 }
