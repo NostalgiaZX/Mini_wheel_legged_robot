@@ -91,6 +91,8 @@ const Motor::KFParam_t wheel_kf_param(2, 1e4, 1, 0.75, 50);
 // Chassis joint motor 底盘关节电机
 const Motor::KFParam_t joint_kf_param(2, 1e4, 1, 0.75, 50);
 
+// GM6020电机在数组中的位置 = 电机ID + 4
+
 // 电机实例化及ID配置
 #if ROBOT_LEAGUE_HERO
 // Chassis wheel motor 底盘轮电机
@@ -180,41 +182,33 @@ LKMotorDriver lk_motor_driver[] = {LKMotorDriver(&STIR, &hcan1, 0x146)};
 
 #elif ROBOT_NATIONAL_SILVER
 // Chassis wheel motor 底盘轮电机
-Motor wheel_l(Motor::M3508, 13.3f, Motor::TORQUE, PID(), PID(), true,
+Motor wheel_l(Motor::M3508, 13.3f, Motor::TORQUE, PID(), PID(), false,
               wheel_kf_param, TorqueToC620Intensity);
-Motor wheel_r(Motor::M3508, -13.3f, Motor::TORQUE, PID(), PID(), true,
+Motor wheel_r(Motor::M3508, -13.3f, Motor::TORQUE, PID(), PID(), false,
               wheel_kf_param, TorqueToC620Intensity);
 // Chassis joint motor 底盘关节电机
-Motor hip_l(Motor::DM8009, -20 / 15.0f, Motor::TORQUE, PID(), PID(), true,
+Motor hip_l(Motor::DM8009, -20 / 15.0f, Motor::TORQUE, PID(), PID(), false,
             joint_kf_param, TorqueTo_DM8009_Intensity);
-Motor hip_r(Motor::DM8009, 20 / 15.0f, Motor::TORQUE, PID(), PID(), true,
+Motor hip_r(Motor::DM8009, 20 / 15.0f, Motor::TORQUE, PID(), PID(), false,
             joint_kf_param, TorqueTo_DM8009_Intensity);
-Motor knee_l(Motor::DM8009, -20 / 16.0f, Motor::TORQUE, PID(), PID(), true,
+Motor knee_l(Motor::DM8009, -20 / 16.0f, Motor::TORQUE, PID(), PID(), false,
              joint_kf_param, TorqueTo_DM8009_Intensity);
-Motor knee_r(Motor::DM8009, 20 / 16.0f, Motor::TORQUE, PID(), PID(), true,
+Motor knee_r(Motor::DM8009, 20 / 16.0f, Motor::TORQUE, PID(), PID(), false,
              joint_kf_param, TorqueTo_DM8009_Intensity);
 // Friction wheel motors 摩擦轮电机
 const PID fricl_spid(4, 0, 0, 0, 16384);
 const PID fricr_spid(4, 0, 0, 0, 16384);
-Motor FRICL(Motor::M3508, -1, Motor::SPEED,  // type, ratio, method
-            PID(), fricl_spid);              // ppid, spid
-Motor FRICR(Motor::M3508, -1, Motor::SPEED,  // type, ratio, method
-            PID(), fricr_spid);              // ppid, spid
+Motor FRICL(Motor::M3508, -1, Motor::SPEED, PID(), fricl_spid, false);
+Motor FRICR(Motor::M3508, -1, Motor::SPEED, PID(), fricr_spid, false);
 // Stir motor 拨盘电机
-Motor STIR(Motor::LK_MG4005, -1, Motor::POSITION_SPEED,  // type, ratio, method
-           PID(550, 1, 1000, 1000, 20000, 0.1),          // ppid
-           PID(0.07, 0, 0, 0, 1000));                    // spid
+Motor STIR(Motor::LK_MG4005, -1, Motor::POSITION_SPEED,
+           PID(550, 1, 1000, 1000, 20000, 0.1), PID(0.07, 0, 0, 0, 1000),
+           false);
 // Gimbal motor 云台电机
-Motor GMY(Motor::GM6020_VOLTAGE, -1,
-          Motor::POSITION_SPEED,           // type, ratio, method
-          PID(35, 0.3, 90, 20, 480, 0.1),  // ppid
-          PID(230, 0, 0, 500, 30000),      // spid
-          false);                          // use kf
-Motor GMP(Motor::GM6020_VOLTAGE, 1,
-          Motor::POSITION_SPEED,            // type, ratio, method
-          PID(25, 0.5, 350, 5, 1800, 0.1),  // ppid
-          PID(120, 1, 0, 500, 30000),       // spid
-          false);
+Motor GMY(Motor::GM6020_VOLTAGE, -1, Motor::POSITION_SPEED,
+          PID(35, 0.3, 90, 20, 480, 0.1), PID(230, 0, 0, 500, 30000), false);
+Motor GMP(Motor::GM6020_VOLTAGE, 1, Motor::POSITION_SPEED,
+          PID(25, 0.5, 350, 5, 1800, 0.1), PID(120, 1, 0, 500, 30000), false);
 // DJI电机ID配置，M3508，M2006可配置范围为1~8，GM6020可配置范围为5~11
 Motor* can1_dji_motor[11] = {
     nullptr,  // id:1
@@ -270,41 +264,33 @@ LKMotorDriver lk_motor_driver[] = {LKMotorDriver(&STIR, &hcan1, 0x146)};
 
 #elif ROBOT_NATIONAL_BLACK
 // Chassis wheel motor 底盘轮电机
-Motor wheel_l(Motor::M3508, 16.3f, Motor::TORQUE, PID(), PID(), true,
+Motor wheel_l(Motor::M3508, 16.3f, Motor::TORQUE, PID(), PID(), false,
               wheel_kf_param, TorqueToC620Intensity);
-Motor wheel_r(Motor::M3508, -16.3f, Motor::TORQUE, PID(), PID(), true,
+Motor wheel_r(Motor::M3508, -16.3f, Motor::TORQUE, PID(), PID(), false,
               wheel_kf_param, TorqueToC620Intensity);
 // Chassis joint motor 底盘关节电机
-Motor hip_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(), PID(), true,
+Motor hip_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(), PID(), false,
             joint_kf_param, TorqueTo_DM8009_Intensity);
-Motor hip_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(), PID(), true,
+Motor hip_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(), PID(), false,
             joint_kf_param, TorqueTo_DM8009_Intensity);
-Motor knee_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(), PID(), true,
+Motor knee_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(), PID(), false,
              joint_kf_param, TorqueTo_DM8009_Intensity);
-Motor knee_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(), PID(), true,
+Motor knee_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(), PID(), false,
              joint_kf_param, TorqueTo_DM8009_Intensity);
 // Friction wheel motors 摩擦轮电机
 const PID fricl_spid(4, 0, 0, 0, 16384);
 const PID fricr_spid(4, 0, 0, 0, 16384);
-Motor FRICL(Motor::M3508, -1, Motor::SPEED,  // type, ratio, method
-            PID(), fricl_spid);              // ppid, spid
-Motor FRICR(Motor::M3508, -1, Motor::SPEED,  // type, ratio, method
-            PID(), fricr_spid);              // ppid, spid
+Motor FRICL(Motor::M3508, -1, Motor::SPEED, PID(), fricl_spid, false);
+Motor FRICR(Motor::M3508, -1, Motor::SPEED, PID(), fricr_spid, false);
 // Stir motor 拨盘电机
-Motor STIR(Motor::LK_MG4005, -1, Motor::POSITION_SPEED,  // type, ratio, method
-           PID(550, 1, 1000, 1000, 20000, 0.1),          // ppid
-           PID(0.07, 0, 0, 0, 1000));                    // spid
+Motor STIR(Motor::LK_MG4005, -1, Motor::POSITION_SPEED,
+           PID(550, 1, 1000, 1000, 20000, 0.1), PID(0.07, 0, 0, 0, 1000),
+           false);
 // Gimbal motor 云台电机
-Motor GMY(Motor::GM6020_VOLTAGE, -1,
-          Motor::POSITION_SPEED,            // type, ratio, method
-          PID(33, 0.27, 65, 20, 480, 0.1),  // ppid
-          PID(215, 0, 0, 500, 30000),       // spid
-          false);                           // use kf
-Motor GMP(Motor::GM6020_VOLTAGE, 1,
-          Motor::POSITION_SPEED,            // type, ratio, method
-          PID(28, 0.8, 370, 8, 1800, 0.1),  // ppid
-          PID(145, 1.2, 0, 500, 30000),     // spid
-          false);
+Motor GMY(Motor::GM6020_VOLTAGE, -1, Motor::POSITION_SPEED,
+          PID(33, 0.27, 65, 20, 480, 0.1), PID(215, 0, 0, 500, 30000), false);
+Motor GMP(Motor::GM6020_VOLTAGE, 1, Motor::POSITION_SPEED,
+          PID(28, 0.8, 370, 8, 1800, 0.1), PID(145, 1.2, 0, 500, 30000), false);
 
 // DJI电机ID配置，M3508，M2006可配置范围为1~8，GM6020可配置范围为5~11
 Motor* can1_dji_motor[11] = {
@@ -361,45 +347,32 @@ LKMotorDriver lk_motor_driver[] = {LKMotorDriver(&STIR, &hcan1, 0x146)};
 
 #elif ROBOT_REGIONAL_GOLD
 // Chassis wheel motor 底盘轮电机
-Motor wheel_l(Motor::M3508, 13.3f, Motor::TORQUE, PID(), PID(), true,
+Motor wheel_l(Motor::M3508, 13.3f, Motor::TORQUE, PID(), PID(), false,
               wheel_kf_param, TorqueToC620Intensity);
-Motor wheel_r(Motor::M3508, -16.3f, Motor::TORQUE, PID(), PID(), true,
+Motor wheel_r(Motor::M3508, -16.3f, Motor::TORQUE, PID(), PID(), false,
               wheel_kf_param, TorqueToC620Intensity);
 // Chassis joint motor 底盘关节电机
-Motor hip_l(Motor::DM8009, -20.0f / 15, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
-            PID(0.2, 0.01, 0, 2, 5), true,
-            Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
-Motor hip_r(Motor::DM8009, 20.0f / 15, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
-            PID(0.2, 0.01, 0, 2, 5), true,
-            Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
-Motor knee_l(Motor::DM8009, -20.0f / 16, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
-             PID(0.2, 0.01, 0, 2, 5), true,
-             Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
-Motor knee_r(Motor::DM8009, 20.0f / 16, Motor::TORQUE, PID(0.2, 0.01, 0, 2, 5),
-             PID(0.2, 0.01, 0, 2, 5), true,
-             Motor::KFParam_t(2, 1e4, 1, 0.75, 50), TorqueTo_DM8009_Intensity);
+Motor hip_l(Motor::DM8009, -20.0f / 15, Motor::TORQUE, PID(), PID(), false,
+            joint_kf_param, TorqueTo_DM8009_Intensity);
+Motor hip_r(Motor::DM8009, 20.0f / 15, Motor::TORQUE, PID(), PID(), false,
+            joint_kf_param, TorqueTo_DM8009_Intensity);
+Motor knee_l(Motor::DM8009, -20.0f / 16, Motor::TORQUE, PID(), PID(), false,
+             joint_kf_param, TorqueTo_DM8009_Intensity);
+Motor knee_r(Motor::DM8009, 20.0f / 16, Motor::TORQUE, PID(), PID(), false,
+             joint_kf_param, TorqueTo_DM8009_Intensity);
 // Friction wheel motors 摩擦轮电机
 const PID fricl_spid(4, 0, 0, 0, 16384);
 const PID fricr_spid(4, 0, 0, 0, 16384);
-Motor FRICL(Motor::M3508, -1, Motor::SPEED,  // type, ratio, method
-            PID(), fricl_spid);              // ppid, spid
-Motor FRICR(Motor::M3508, -1, Motor::SPEED,  // type, ratio, method
-            PID(), fricr_spid);              // ppid, spid
+Motor FRICL(Motor::M3508, -1, Motor::SPEED, PID(), fricl_spid, false);
+Motor FRICR(Motor::M3508, -1, Motor::SPEED, PID(), fricr_spid, false);
 // Stir motor 拨盘电机
-Motor STIR(Motor::LK_MG4005, -10, Motor::POSITION_SPEED,  // type, ratio, method
-           PID(55, 1, 1000, 1000, 20000, 0.1),            // ppid
-           PID(0.7, 0, 0, 0, 1000));                      // spid
+Motor STIR(Motor::LK_MG4005, -10, Motor::POSITION_SPEED,
+           PID(55, 1, 1000, 1000, 20000, 0.1), PID(0.7, 0, 0, 0, 1000), false);
 // Gimbal motor 云台电机
-Motor GMY(Motor::GM6020_CURRENT, -1,
-          Motor::POSITION_SPEED,            // type, ratio, method
-          PID(30, 0.3, 110, 20, 480, 0.1),  // ppid
-          PID(180, 0, 0, 500, 30000),       // spid
-          false);                           // use kf
-Motor GMP(Motor::GM6020_CURRENT, 1,
-          Motor::POSITION_SPEED,            // type, ratio, method
-          PID(25, 0.5, 350, 5, 1800, 0.1),  // ppid
-          PID(120, 1, 0, 500, 30000),       // spid
-          false);
+Motor GMY(Motor::GM6020_CURRENT, -1, Motor::POSITION_SPEED,
+          PID(30, 0.3, 110, 20, 480, 0.1), PID(180, 0, 0, 500, 30000), false);
+Motor GMP(Motor::GM6020_CURRENT, 1, Motor::POSITION_SPEED,
+          PID(25, 0.5, 350, 5, 1800, 0.1), PID(120, 1, 0, 500, 30000), false);
 
 // DJI电机ID配置，M3508，M2006可配置范围为1~8，GM6020可配置范围为5~11
 Motor* can1_dji_motor[11] = {

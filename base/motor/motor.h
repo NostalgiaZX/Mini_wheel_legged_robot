@@ -65,7 +65,7 @@ class Motor {
 
  public:
   Motor(const Type_e& type, const float& ratio, const ControlMethod_e& method,
-        const PID& ppid, const PID& spid, bool use_kf = false,
+        const PID& ppid, const PID& spid, bool use_kf,
         const KFParam_t& kf_param = KFParam_t(2, 1e4, 1, 0.75, 50),
         float (*model)(const Motor&, const float&, const float&) = nullptr);
 
