@@ -4,6 +4,7 @@
 #include <queue>
 #include "app/_robot_switch.h"
 #include "app/imu_monitor.h"
+#include "app/rtt_view.h"
 #include "base/cap_comm/cap_comm.h"
 #include "base/common/math.h"
 #include "base/common/pid.h"
@@ -12,6 +13,8 @@
 #include "base/tof_comm/tof_comm.h"
 
 class WheelLeggedChassis {
+  friend class SeggerRtt;
+
  public:
   float d_l, d_r, c_l, c_r;
   struct Parameter {

@@ -12,7 +12,12 @@
 #include "rtt_view.h"
 #include "lib/RTT/SEGGER_RTT.h"
 
-#include "imu_monitor.h"
+#include "app/imu_monitor.h"
+#include "app/wheel_legged_chassis.h"
+#include "base/cap_comm/cap_comm.h"
+
+extern CapComm ultra_cap;
+extern WheelLeggedChassis chassis;
 
 namespace rtt {
 // RTT 发送缓冲区大小
@@ -61,9 +66,9 @@ void SeggerRtt::Handle() {
   if (!enable_) {
     return;
   }
-  // TxTimeStamp();
+  TxTimeStamp();
 
-  TxBodyPose();
+  TxPower();
 
   TxSeparator();
 }
@@ -82,6 +87,18 @@ void SeggerRtt::TxBodyPose() {
   int32_t pitch = body_imu.pitch() * 100;
   int32_t roll = body_imu.roll() * 100;
   SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d %d ", roll, pitch, yaw);
+}
+
+void SeggerRtt::TxPower() {
+  int32_t pm_power = ultra_cap.rx_msg_.chassis_power * 100;  // 电管功率
+  int32_t wheel_l_power =
+      chassis.power_limit_.motor_power_fdb_l * 100;  // 左轮电机功率
+  int32_t wheel_r_power =
+      chassis.power_limit_.motor_power_fdb_r * 100;  // 右轮电机功率
+  int32_t chassis_power =
+      chassis.power_limit_.chassis_power_fdb * 100;  // 底盘功率
+  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d %d %d ", pm_power,
+                    wheel_l_power, wheel_r_power, chassis_power);
 }
 
 void SeggerRtt::TxSeparator() {

@@ -47,7 +47,7 @@ class CapComm {
   struct RxMsg {
     uint16_t input_voltage;
     uint16_t cap_voltage;
-    float chassis_power;
+    float chassis_power;  // 电管chassis通道功率
   } rx_msg_;
 
  private:
