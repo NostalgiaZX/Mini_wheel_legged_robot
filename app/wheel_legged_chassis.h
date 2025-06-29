@@ -69,6 +69,8 @@ class WheelLeggedChassis {
     PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG,
     PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY
   };
+  bool zero_calibrated = false;
+
   enum class StopState { SQUAT, ROTATE, EXTEND, FINISHED };
   enum class RaceMode { OFF, ON } race_mode_ = RaceMode::OFF;
   enum class TallMode { OFF, ON } tall_mode_ = TallMode::OFF;
@@ -356,11 +358,11 @@ class WheelLeggedChassis {
  private:
   enum class SupportForceMode { STARTUP, NORMAL };
 
-  void MotorOffset();     // Absolute encoder offset
-  bool ZeroCalibrated();  // Calibrate zero points of joint motors
-  void Observer();        // Function converting from sensor feedback to state
-  void Reference();       // Calculate x_d vector
-  void Controller();      // Function calculating torques of all motors
+  void MotorOffset();    // Absolute encoder offset
+  void ZeroCalibrate();  // Calibrate zero points of joint motors
+  void Observer();       // Function converting from sensor feedback to state
+  void Reference();      // Calculate x_d vector
+  void Controller();     // Function calculating torques of all motors
   void StartupController();  // Rotate the legs to lift the knee off the ground
   void StopController();     // 缓停控制器 三档时保护腿
   void LocomotionController();               // locomotion controller
@@ -433,6 +435,7 @@ class WheelLeggedChassis {
   const SpringType spring_type_;
 
   WorkMode work_mode_, last_work_mode_;
+  uint32_t stop_tick;
 
   ChassisMode chassis_mode_;
 

@@ -55,7 +55,7 @@ void WheelLeggedChassis::Initialize() {
   // Initialize FSMs
   work_mode_ = WorkMode::STOP;
   last_work_mode_ = WorkMode::STOP;
-  startup_state_ = StartupState::ZERO_CALIBRATION;
+  startup_state_ = StartupState::ROTATE;
   stop_state_ = StopState::FINISHED;
   chassis_mode_ = ChassisMode::NORMAL;
 
@@ -339,7 +339,9 @@ void WheelLeggedChassis::Handle() {
     StopController();
   }
   StartupFSM();
-
+  if (work_mode_ == WorkMode::STOP && last_work_mode_ == WorkMode::WORKING) {
+    stop_tick = HAL_GetTick();
+  }
   last_work_mode_ = work_mode_;
 
   // 最终发送给关节的力矩
@@ -357,7 +359,12 @@ void WheelLeggedChassis::MotorOffset() {
       knee_r_->motor_data_.angle + joint_motor_zero_calibration_.knee_r));
 }
 
-bool WheelLeggedChassis::ZeroCalibrated() {
+void WheelLeggedChassis::ZeroCalibrate() {
+  if (!hip_r_->connect_.check() || !hip_l_->connect_.check() ||
+      !knee_r_->connect_.check() || !knee_l_->connect_.check()) {
+    return;
+  }
+
   float normalize_hip_l = math::loopLimit(
       hip_l_->motor_data_.angle + joint_motor_offset_.hip_l + 31.f,
       -180 / fabs(hip_l_->ratio_), 180 / fabs(hip_l_->ratio_));
@@ -376,7 +383,7 @@ bool WheelLeggedChassis::ZeroCalibrated() {
   float delta_knee_r = normalize_knee_r - knee_r_->motor_data_.angle + 31;
   float delta_l = normalize_hip_l - normalize_knee_l;
   float delta_r = normalize_hip_r - normalize_knee_r;
-  if (true) {
+  if (!zero_calibrated) {
     float circle_l = math::round(delta_l / 360 * 20);
     float circle_r = math::round(delta_r / 360 * 20);
     d_l = delta_l / 360 * 20;
@@ -393,9 +400,7 @@ bool WheelLeggedChassis::ZeroCalibrated() {
     joint_motor_zero_calibration_.knee_r =
         circle_r * 360.0f / fabs(knee_r_->ratio_) + delta_knee_r;
 
-    return true;
-  } else {
-    return false;
+    zero_calibrated = true;
   }
 }
 
@@ -1029,7 +1034,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
   float F_g = (p_.m_b / 2 + eta * p_.m_l) * p_.g;
   float F_I = (p_.m_b * (p_.l_c + l_.height) + eta * p_.m_l * l_.height * 2.f) *
               x_.s_dot * x_.phi_dot / (2 * p_.R_l);
-  const float startup_force_max = 300.f;
+  float startup_force_max = 300.f;
 
   if (mode == SupportForceMode::NORMAL) {
     if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
@@ -1396,8 +1401,14 @@ bool WheelLeggedChassis::IfRotateNeeded() const {
 }
 
 void WheelLeggedChassis::StartupFSM() {
+  if (work_mode_ == WorkMode::STOP && HAL_GetTick() - stop_tick > 500 &&
+      stop_state_ == StopState::FINISHED) {
+    zero_calibrated = false;
+    startup_state_ = StartupState::ZERO_CALIBRATION;
+  }
   if (startup_state_ == StartupState::ZERO_CALIBRATION) {
-    if (ZeroCalibrated()) {
+    ZeroCalibrate();
+    if (zero_calibrated) {
       startup_state_ = StartupState::ROTATE;
     }
   }
