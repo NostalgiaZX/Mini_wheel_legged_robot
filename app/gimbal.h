@@ -94,7 +94,9 @@ class Gimbal {
 
  private:
   // pitch轴力矩补偿(作为力矩前馈输入)
-  float PitchCompensate(const float pitch);
+  float PitchCompensate(float pitch);
+  // yaw轴摩擦补偿(作为力矩前馈输入)
+  float YawFrictionCompensate(float yaw_speed);
 
  public:
   Motor *gm_yaw_, *gm_pitch_;  // 电机指针
@@ -108,6 +110,9 @@ class Gimbal {
   GimbalFdbMode_e mode_;
   // pitch轴补偿
   float pitch_compensate_;
+  // yaw轴摩擦补偿
+  float yaw_friction_compensate_;
+
   // 角度限位(deg)
   struct GimbalAngleLimit_t {
     float yaw_min;
@@ -138,18 +143,12 @@ class Gimbal {
   const float gimbal_pitch_outmax_;
 
   // 力矩补偿整定变量
-  Timer gravity_autotune_timer_{2000};
-  Timer friction_autotune_timer_{5000};
+  Timer gravity_autotune_timer_{1000};
+  Timer friction_autotune_timer_{1500};
   bool gravity_autotune_enable_ = false;
+  bool pitch_is_stable_ = false;
   bool friction_autotune_enable_ = false;
-  struct AngleCurrent {
-    float angle;    // deg
-    float current;  // A
-  } gravity_point_;
-  struct FrictionCurrent {
-    float speed;    // dps
-    float current;  // A
-  } friction_point_;
+  bool yaw_is_stable_ = false;
 };
 
 extern const float yaw_zero_ecd, pitch_zero_ecd;
