@@ -126,17 +126,15 @@ RCKey last_key;
 #endif
 
 // 持续按下
-bool IsPressed(uint16_t key) {
+bool IsPressed(const uint16_t key) {
   return (rc.key_ & key) == key;
 }
-
 // 上次按下
-bool IsLastPressed(uint16_t key) {
+bool IsLastPressed(const uint16_t key) {
   return (last_key & key) == key;
 }
-
 // 新按下
-bool IsNewPressed(uint16_t key) {
+bool IsNewPressed(const uint16_t key) {
   return IsPressed(key) && !IsLastPressed(key);
 }
 
@@ -150,19 +148,20 @@ bool IfExecuteSelfRecovery() {
 
 // 控制初始化
 void controlInit(void) {
-  *RC_UART.Init.BaudRate = 100000;
-  *RC_UART.Init.WordLength = UART_WORDLENGTH_9B;
+  UART_HandleTypeDef* rc_uart = RC_UART;
+  rc_uart->Init.BaudRate = 100000;
+  rc_uart->Init.WordLength = UART_WORDLENGTH_9B;
 #ifdef RF206S
-  *RC_UART.Init.StopBits = UART_STOPBITS_2;
+  rc_uart->Init.StopBits = UART_STOPBITS_2;
 #endif
 #ifdef DR16
-  *RC_UART.Init.StopBits = UART_STOPBITS_1;
+  rc_uart->Init.StopBits = UART_STOPBITS_1;
 #endif
-  *RC_UART.Init.Parity = UART_PARITY_EVEN;
-  *RC_UART.Init.Mode = UART_MODE_RX;
-  *RC_UART.Init.HwFlowCtl = UART_HWCONTROL_NONE;
-  *RC_UART.Init.OverSampling = UART_OVERSAMPLING_16;
-  if (HAL_UART_Init(RC_UART) != HAL_OK) {
+  rc_uart->Init.Parity = UART_PARITY_EVEN;
+  rc_uart->Init.Mode = UART_MODE_RX;
+  rc_uart->Init.HwFlowCtl = UART_HWCONTROL_NONE;
+  rc_uart->Init.OverSampling = UART_OVERSAMPLING_16;
+  if (HAL_UART_Init(rc_uart) != HAL_OK) {
     Error_Handler();
   }
   chassis.Initialize();
@@ -246,7 +245,7 @@ void gimbalChassisStartup() {
 
   if (chassis.IsWideRangeStartupState()) {
     gimbal.init();
-    gimbal.handle();  // TODO: redundant
+    gimbal.handle();
     if (IfExecuteSelfRecovery()) {
       chassis.Working();
     } else {
@@ -255,7 +254,7 @@ void gimbalChassisStartup() {
   } else if (chassis.GetStartupState() ==
              WheelLeggedChassis::StartupState::ROTATE) {
     gimbal.init();
-    gimbal.handle();  // TODO: redundant
+    gimbal.handle();
     if (!gimbal.initFinish()) {
       // when rotating leg will interfere with gimbal
       if (!(GMY.connect_.check() &&
@@ -286,7 +285,7 @@ bool robotStartup(void) {
 
 #ifndef NO_GIMBAL
   gimbal.init();
-  gimbal.handle();  // TODO: redundant
+  gimbal.handle();
   if (IfExecuteSelfRecovery()) {
     chassis.Working();
   } else {
@@ -919,61 +918,19 @@ void boardLedHandle(void) {
     led.setModeBreath();
   } else if (robot_state == WORKING) {
     led.setColor(0, 0, 255);  // blue
-    if (rc.switch_.l == RC::UP && rc.switch_.r == RC::UP) {
-      // 遥控器挡位左上右上
-      led.setModeBlink(1);
-    } else if (rc.switch_.l == RC::MID && rc.switch_.r == RC::UP) {
-      // 遥控器挡位左中右上
-      led.setModeBlink(2);
-    } else if (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::UP) {
-      // 遥控器挡位左下右上
-      led.setModeBlink(3);
-    } else if (rc.switch_.l == RC::UP && rc.switch_.r == RC::MID) {
-      // 遥控器挡位左上右中
-      led.setModeBlink(4);
-    } else if (rc.switch_.l == RC::MID && rc.switch_.r == RC::MID) {
-      // 遥控器挡位左中右中
-      led.setModeBlink(5);
-    } else if (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::MID) {
-      // 遥控器挡位左下右中
-      led.setModeBlink(6);
-    }
+    led.setModeBreath();
   }
-  led.handle();
 #elif defined DBA
-  if (robot_state == STOP) {
-    led.setLED(true, false, 0);  // red
-  } else if (robot_state == STARTUP) {
-    led.setLED(true, true, 0);  // red+green
-  } else if (robot_state == WORKING) {
-    if (rc.switch_.l == RC::UP && rc.switch_.r == RC::UP) {
-      // 遥控器挡位左上右上
-      led.setLED(false, true, 1);  // green
-    } else if (rc.switch_.l == RC::MID && rc.switch_.r == RC::UP) {
-      // 遥控器挡位左中右上
-      led.setLED(false, true, 2);  // green
-    } else if (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::UP) {
-      // 遥控器挡位左下右上
-      led.setLED(false, true, 3);  // green
-    } else if (rc.switch_.l == RC::UP && rc.switch_.r == RC::MID) {
-      // 遥控器挡位左上右中
-      led.setLED(false, true, 4);  // green
-    } else if (rc.switch_.l == RC::MID && rc.switch_.r == RC::MID) {
-      // 遥控器挡位左中右中
-      led.setLED(false, true, 5);  // green
-    } else if (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::MID) {
-      // 遥控器挡位左下右中
-      led.setLED(false, true, 6);  // green
-    }
-  }
 #endif
+  led.handle();
 }
 
 void boardBuzzerHandle() {
   if (!board_comm.connect_.check()) {
     buzzer.SetBuzzer(8, H7);
-  } else if ((robot_state == STOP || robot_state == STARTUP) && rc.switch_.r != RC::DOWN) {
-     buzzer.SetBuzzer(8, H7);
+  } else if ((robot_state == STOP || robot_state == STARTUP) &&
+             rc.switch_.r != RC::DOWN) {
+    buzzer.SetBuzzer(8, H7);
   } else if (!ultra_cap.connect_.check()) {
     buzzer.SetBuzzer(4, H7);
   } else if (!hip_l.connect_.check()) {

@@ -230,14 +230,14 @@ class WheelLeggedChassis {
   enum class ChassisMode {
     NORMAL,  // Normal mode, whole robot model control
 
-    STEP_READY,       // Extend legs, ready to jum
-    STEP_ANGLE,       // leg lift back
-    STEP_LENGTH,      // shorten the leg length
-    STEP_RECOVER,     // adjust leg angle
-    JUMP_READY,       // Squat down, ready to jump
-    JUMP_JUMP,        // Jumping
-    JUMP_HOLD,        // Hold its legs in the air
-    JUMP_LAND,        // Extend its leg to
+    STEP_READY,    // Extend legs, ready to jum
+    STEP_ANGLE,    // leg lift back
+    STEP_LENGTH,   // shorten the leg length
+    STEP_RECOVER,  // adjust leg angle
+    JUMP_READY,    // Squat down, ready to jump
+    JUMP_JUMP,     // Jumping
+    JUMP_HOLD,     // Hold its legs in the air
+    JUMP_LAND,     // Extend its leg to
     JUMP_BRAKE,
     JUMP_READY_HAND,  // jump by hand
     CRAWL,
