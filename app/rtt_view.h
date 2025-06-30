@@ -41,8 +41,12 @@ class SeggerRtt {
   void TxTimeStamp();
   void TxSeparator();
 
+  void TxPitchGravity();
+  void TxYawFriction();
   void TxBodyPose();
+  void TxAngularSpeed();
   void TxPower();
+  void TxPmPower();
 
   uint32_t Channel(RxChannel channel) { return static_cast<uint32_t>(channel); }
   uint32_t Channel(TxChannel channel) { return static_cast<uint32_t>(channel); }
