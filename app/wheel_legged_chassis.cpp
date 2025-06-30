@@ -528,7 +528,7 @@ void WheelLeggedChassis::Observer() {
   }
 
   // tof data process
-  tof_data_.handle(x_.s_dot, x_.phi_dot, tof_comm_);
+  tof_data_.handle(x_.s_dot, x_.phi_dot, tof_comm_, l_.height, x_.theta_b);
 }
 
 void WheelLeggedChassis::JumpFSM() {
@@ -603,7 +603,7 @@ void WheelLeggedChassis::JumpFSM() {
     // TOF数据重置后, 进行跳跃判断
     if (!tof_data_.reset_flag && tof_comm_->connect_.check() &&
         l_.height < 0.18f && x_.s_dot > jump_speed_threshold &&
-        tof_data_.closest_dis < jump_target_distance_ + 0.06f &&
+        tof_data_.center_dis < jump_target_distance_ + 0.06f &&
         slip_factor_ > 0.88f) {
       // 姿态不稳终止跳跃
       if (fabs(math::degNormalize180(GMY.motor_data_.angle)) >
@@ -638,8 +638,7 @@ void WheelLeggedChassis::JumpFSM() {
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
     jump_land_count_++;
-    if (jump_land_count_ > kJumpLandTime || (F_N_ > 150) &&
-      l_.height < 0.25) {
+    if (jump_land_count_ > kJumpLandTime || (F_N_ > 150) && l_.height < 0.25) {
       chassis_mode_ = ChassisMode::JUMP_BRAKE;
       jump_brake_count_ = 0;
     }
@@ -2848,9 +2847,10 @@ void WheelLeggedChassis::StopFSM() {
 }
 
 void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
-                                         TOFComm* tof_comm) {
-  const uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
-                 raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
+                                         TOFComm* tof_comm, float height,
+                                         float theta_b) {
+  uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
+           raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
   float max_angle_change =
       (math::radps2dps(fabs(phi_dot)) + 3.f) * 0.001f * tolerate_k;
   float max_dis_change = fabs(s_dot) * 0.001f * tolerate_k;
@@ -2869,16 +2869,11 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
   angle = math::limit(
       math::limit(math::rad2deg(atanf(error_dis / tof_spacing)), -45.f, 45.f),
       angle - max_angle_change, angle + max_angle_change);
+  // kalman filter
+  r_data_.r_calc(tof_kalman_filter_data.center_dis_, theta_b, height);
+  tof_kalman_filter_data.kalman_handle(left_dis, right_dis, s_dot, r_data_.r);
   // center distance
-  center_dis =
-      math::limit((left_dis + right_dis) / 2.f, center_dis - max_dis_change,
-                  center_dis + max_dis_change);
-  // closest distance
-  closest_dis = math::limit(
-      center_dis - wheel_base / 2.f * fabs(tanf(math::deg2rad(angle))),
-      closest_dis - max_dis_change, closest_dis + max_dis_change);
-  // filter
-  closest_dis = closest_dis_filter.update(closest_dis);
+  center_dis = tof_kalman_filter_data.center_dis_;
 }
 
 void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
@@ -2895,9 +2890,31 @@ void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
       math::limit(math::rad2deg(atanf(error_dis / tof_spacing)), -45.f, 45.f);
   // reset center distance
   center_dis = (left_dis + right_dis) / 2.f;
-  // reset closest distance
-  closest_dis =
-      center_dis - wheel_base / 2.f * fabs(tanf(math::deg2rad(angle)));
-  // reset filter
-  closest_dis_filter.reset(closest_dis);
+}
+
+void WheelLeggedChassis::TofData::TofKalmanFilterData::kalman_handle(
+    float left_dis, float right_dis, float s_dot, float r) {
+  left_dis_ -= 0.001f * s_dot;
+  right_dis_ -= 0.001f * s_dot;
+  p_ += 1;
+  r_ = r;
+  k_ = p_ / (p_ + r_);
+  if (r > 19999.f) {
+    k_ = 0.f;
+  }
+  left_dis_ = left_dis_ + k_ * (left_dis - left_dis_);
+  right_dis_ = right_dis_ + k_ * (right_dis - right_dis_);
+  p_ *= (1.f - k_);
+  center_dis_ = (left_dis_ + right_dis_) / 2.f;
+}
+
+void WheelLeggedChassis::TofData::RData::r_calc(float dis, float theta_b,
+                                                float height) {
+  if (dis == 0.f) {
+    dis = 4.f;
+  }
+  theta_0 = (0.1f - (height + height_bias + theta_b * length)) / dis;
+  theta_range = 0.2f / dis;
+  float delta_theta = theta_b + theta_tof - theta_0;
+  r = math::limitMax(Gain * powf(delta_theta / theta_range, 4) + 10000.f, 20000.f);
 }

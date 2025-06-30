@@ -647,11 +647,10 @@ class WheelLeggedChassis {
     // true when tof data need to be reset
     bool reset_flag = false;
     // 单位 m
-    float left_dis;     // 左侧tof测距
-    float right_dis;    // 右侧tof测距
-    float error_dis;    // 左右tof测距差值
-    float center_dis;   // 底盘中心距离
-    float closest_dis;  // 底盘离台阶最近距离
+    float left_dis;    // 左侧tof测距
+    float right_dis;   // 右侧tof测距
+    float error_dis;   // 左右tof测距差值
+    float center_dis;  // 底盘中心距离
     // filter
     LowPassFilter closest_dis_filter{0.88};
     float tolerate_k = 1.1f;  // 变化率系数
@@ -697,8 +696,30 @@ class WheelLeggedChassis {
     const float right_offset = 0.025f;  // 右tof偏小
 #endif
 
-    void handle(float s_dot, float phi_dot,
-                TOFComm* tof_comm);  // 处理tof数据, called in Observer()
+    struct TofKalmanFilterData {
+      float left_dis_;
+      float right_dis_;
+      float p_;
+      float k_;
+      float r_;
+      float center_dis_;
+      void kalman_handle(float left_dis, float right_dis, float s_dot, float r);
+    } tof_kalman_filter_data;
+
+    struct RData {
+      float theta_0;
+      float theta_tof = math::deg2rad(2.3f);
+      float theta_range;
+      float height_bias = 0.f;
+      float length = 0.22f;
+      float Gain = 200000.f;
+
+      float r;
+      void r_calc(float dis, float theta_b, float height);
+    } r_data_;
+
+    void handle(float s_dot, float phi_dot, TOFComm* tof_comm, float height,
+                float theta_b);     // 处理tof数据, called in Observer()
     void reset(TOFComm* tof_comm);  // 重置tof数据, called when prepare for jump
   } tof_data_;
 
