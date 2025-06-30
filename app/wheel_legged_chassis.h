@@ -115,7 +115,7 @@ class WheelLeggedChassis {
   void ForceNormal() { chassis_mode_ = ChassisMode::NORMAL; }
   void StepStart() {
     if (chassis_mode_ == ChassisMode::NORMAL) {
-      chassis_mode_ = ChassisMode::STEP_READY;
+      chassis_mode_ = ChassisMode::STEP_READY_200;
     }
   }
   void JumpStart() {
@@ -232,14 +232,15 @@ class WheelLeggedChassis {
   enum class ChassisMode {
     NORMAL,  // Normal mode, whole robot model control
 
-    STEP_READY,       // Extend legs, ready to jum
-    STEP_ANGLE,       // leg lift back
-    STEP_LENGTH,      // shorten the leg length
-    STEP_RECOVER,     // adjust leg angle
-    JUMP_READY,       // Squat down, ready to jump
-    JUMP_JUMP,        // Jumping
-    JUMP_HOLD,        // Hold its legs in the air
-    JUMP_LAND,        // Extend its leg to
+    STEP_READY_200,  // Extend legs
+    STEP_READY_100,
+    STEP_ANGLE,    // leg lift back
+    STEP_LENGTH,   // shorten the leg length
+    STEP_RECOVER,  // adjust leg angle
+    JUMP_READY,    // Squat down, ready to jump
+    JUMP_JUMP,     // Jumping
+    JUMP_HOLD,     // Hold its legs in the air
+    JUMP_LAND,     // Extend its leg to
     JUMP_BRAKE,
     JUMP_READY_HAND,  // jump by hand
     CRAWL,
@@ -615,6 +616,8 @@ class WheelLeggedChassis {
 
   // Terrain crossing: Step and jump
   bool step_flag_ = false;
+  uint16_t step_ready_count_ = 0;
+  const uint16_t kStepReadyTime = 500;
   uint16_t step_angle_count_ = 0;
   const uint16_t kStepAngleTime = 50;
   uint16_t step_length_count_ = 0;

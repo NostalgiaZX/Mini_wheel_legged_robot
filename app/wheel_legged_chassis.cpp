@@ -540,11 +540,15 @@ void WheelLeggedChassis::JumpFSM() {
     }
     return;
   }
-  if (chassis_mode_ == ChassisMode::STEP_READY) {
-    if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f) {
+  if (chassis_mode_ == ChassisMode::STEP_READY_200 ||
+      chassis_mode_ == ChassisMode::STEP_READY_100) {
+    step_ready_count_++;
+    if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f &&
+        step_ready_count_ >= kStepReadyTime) {
       chassis_mode_ = ChassisMode::STEP_ANGLE;
       step_flag_ = true;
       step_angle_count_ = 0;
+      step_ready_count_ = 0;
     }
   } else if (chassis_mode_ == ChassisMode::STEP_ANGLE) {
     step_angle_count_++;
@@ -560,7 +564,13 @@ void WheelLeggedChassis::JumpFSM() {
     if (fabs(x_.theta_ll - x_d_.theta_ll) < math::deg2rad(5) &&
         fabs(x_.theta_lr - x_d_.theta_lr) < math::deg2rad(5)) {
       step_flag_ = false;
-      chassis_mode_ = ChassisMode::NORMAL;
+      if (jump_target_ == JumpTarget::STEP200) {
+        chassis_mode_ = ChassisMode::NORMAL;
+        jump_target_ = JumpTarget::STEP300;
+      } else if (jump_target_ == JumpTarget::STEP300) {
+        chassis_mode_ = ChassisMode::STEP_READY_100;
+        jump_target_ = JumpTarget::STEP200;
+      }
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_READY_HAND) {
     if (l_.height < 0.18f) {
@@ -718,6 +728,9 @@ void WheelLeggedChassis::Reference() {
   } else if (chassis_mode_ == ChassisMode::STEP_RECOVER) {
     x_d_.theta_lr = math::deg2rad(-5.f);
     x_d_.theta_ll = math::deg2rad(-5.f);
+  } else if (chassis_mode_ == ChassisMode::STEP_READY_100) {
+    x_d_.theta_lr = math::deg2rad(-5.f);
+    x_d_.theta_ll = math::deg2rad(-5.f);
   }
 
   // reference for jumping
@@ -813,10 +826,17 @@ void WheelLeggedChassis::Reference() {
   float l = target_height_;
   if (startup_state_ != StartupState::STARTUP_FINISHED) {
     l = 0.f;
-  } else if ((chassis_mode_ == ChassisMode::STEP_READY ||
-              chassis_mode_ == ChassisMode::STEP_ANGLE) &&
+  } else if (chassis_mode_ == ChassisMode::STEP_READY_200 &&
              fabs(reference_.delta_yaw) < 1.6f) {
     l = 0.36f;
+  } else if (chassis_mode_ == ChassisMode::STEP_READY_100 &&
+             fabs(reference_.delta_yaw) < 1.6f) {
+    l = 0.26f;
+  } else if (chassis_mode_ == ChassisMode::STEP_ANGLE) {
+    l = 0.36f;
+    if (l_.height < 0.3f) {
+      l = 0.26f;
+    }
   } else if (chassis_mode_ == ChassisMode::STEP_LENGTH ||
              chassis_mode_ == ChassisMode::STEP_RECOVER) {
     l = 0.1f;
