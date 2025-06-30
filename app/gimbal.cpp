@@ -214,7 +214,10 @@ void Gimbal::handle(void) {
   }
 
   // 设置电机控制目标角度 & 角速度前馈 & 力矩前馈(补偿)
-  gm_yaw_->setAngleSpeed(ref_.yaw, ref_.yaw_speed, -15.f * body_imu.wzSensor());
+  gm_yaw_->setAngleSpeed(
+      ref_.yaw, ref_.yaw_speed,
+      -15.f * math::deadBand(body_imu.wzSensor(), -2.f, 2.f) +
+          YawFrictionCompensate(fdb_.yaw_speed));
   gm_pitch_->setAngleSpeed(ref_.pitch, ref_.pitch_speed,
                            PitchCompensate(fdb_.pitch));
 }
@@ -232,6 +235,25 @@ float Gimbal::PitchCompensate(const float pitch) {
   pitch_compensate_ = -81.71f * pitch - 608.6f;
 #endif
   return pitch_compensate_;
+}
+
+// yaw轴摩擦力补偿(作为力矩前馈输入)
+float Gimbal::YawFrictionCompensate(const float yaw_speed) {
+  // 分段函数，在[-d, d]以内为正比例函数a*x，之外为b*sign(x) + c*x
+#if ROBOT_NATIONAL_BLACK
+  constexpr float a = 47.1689f;    // 线性段
+  constexpr float b = 1410.6132f;  // 符号系数
+  constexpr float c = 0.1485f;
+  constexpr float d = 30.f;    // 分段点
+  constexpr float e = 2000.f;  // 最大输出限制
+  yaw_friction_compensate_ = math::limitAbs(
+      fabs(yaw_speed) < d ? a * math::deadBand(yaw_speed, -4.f, 4.f)
+                          : b * math::sign(yaw_speed) + c * yaw_speed,
+      e);
+#else
+  yaw_friction_compensate_ = 0;
+#endif
+  return yaw_friction_compensate_;
 }
 
 void Gimbal::blockHandle() {
@@ -311,45 +333,32 @@ void Gimbal::Reset() {
 // 重力补偿 一开始要把云台抬到最高
 void Gimbal::PitchGravityAutotune() {
   static bool autotune_begin = true;
-  static bool is_stable = false;
   static bool change_direction = false;
-
-  static float current_sum = 0;
-  static float angle_sum = 0;
-  static uint32_t summation_count = 0;
 
   if (autotune_begin) {
     setAngle(fdb_.yaw, limit_.pitch_min);
 
     autotune_begin = false;
     change_direction = false;
-    is_stable = false;
+    pitch_is_stable_ = false;
     gravity_autotune_timer_.Reset();
   } else {
     if (change_direction) {
       if (fdb_.pitch <= limit_.pitch_min + 2.5f) {
         gravity_autotune_enable_ = false;
-        is_stable = false;
+        pitch_is_stable_ = false;
         change_direction = false;
       }
     } else {
       if (fdb_.pitch >= limit_.pitch_max - 1.f) {
         change_direction = true;
-        is_stable = false;
+        pitch_is_stable_ = false;
       }
     }
+
     // 逐渐增加目标角度，记录电流值
-    if (is_stable) {
+    if (pitch_is_stable_) {
       if (gravity_autotune_timer_.Triggered()) {
-        // 累计满一定时间
-        // 计算平均值
-        const float average_angle = angle_sum / summation_count;
-        const float average_current = current_sum / summation_count;
-        // 记录
-        gravity_point_.angle = average_angle;
-        gravity_point_.current = average_current;
-        // 清空累加
-        angle_sum = current_sum = summation_count = 0;
         // 增加目标角度
         constexpr float pitch_increment = 0.5f;  // 每次增加的角度(deg)
         if (change_direction) {
@@ -359,12 +368,7 @@ void Gimbal::PitchGravityAutotune() {
         }
         // 重置定时器 切换状态
         gravity_autotune_timer_.Reset();
-        is_stable = false;
-      } else {
-        // 如果当前角度稳定，继续累加电流和角度
-        current_sum += gm_pitch_->motor_data_.current;
-        angle_sum += fdb_.pitch;
-        summation_count++;
+        pitch_is_stable_ = false;
       }
     } else {
       // 如果当前角度不稳定，检查是否稳定
@@ -373,11 +377,55 @@ void Gimbal::PitchGravityAutotune() {
           fabs(fdb_.pitch_speed) < stable_speed_threshold) {
         // 重置定时器 切换状态
         gravity_autotune_timer_.Reset();
-        is_stable = true;
+        pitch_is_stable_ = true;
       }
     }
   }
 }
 
 // 摩擦力补偿
-void Gimbal::YawFrictionAutotune() {}
+// 定速正反转 低速的时候多测量一点
+void Gimbal::YawFrictionAutotune() {
+  static bool autotune_begin = true;
+  constexpr float yaw_speed_max = 1000.f;  // 最大速度(dps)
+  constexpr float speed_increment = 50.f;  // 每次速度增量(dps)
+  static float target_speed = 0;
+  static int8_t stage = 0;
+  int8_t direction = 1;  // 1: 正转, -1: 反转
+
+  if (autotune_begin) {
+    autotune_begin = false;
+    yaw_is_stable_ = false;
+    friction_autotune_timer_.Reset();
+    gm_yaw_->method_ = Motor::ControlMethod_e::SPEED;
+  }
+
+  if (stage % 2 == 0) {
+    direction = 1;  // 正转
+  } else {
+    direction = -1;  // 反转
+  }
+
+  gm_yaw_->setSpeed(target_speed * direction);
+  ref_.pitch = 0;
+
+  if (friction_autotune_timer_.Triggered()) {
+    if (yaw_is_stable_) {
+      stage++;
+      if (stage % 2 == 0) {
+        target_speed += speed_increment;
+      }
+      yaw_is_stable_ = false;
+    } else {
+      yaw_is_stable_ = true;
+    }
+    friction_autotune_timer_.Reset();
+  }
+
+  if (target_speed > yaw_speed_max) {
+    friction_autotune_enable_ = false;
+    target_speed = 0;
+    gm_yaw_->setSpeed(0);
+    gm_yaw_->method_ = Motor::ControlMethod_e::POSITION_SPEED;
+  }
+}

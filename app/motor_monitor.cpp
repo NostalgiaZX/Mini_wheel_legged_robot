@@ -288,7 +288,7 @@ Motor STIR(Motor::LK_MG4005, -1, Motor::POSITION_SPEED,
            false);
 // Gimbal motor 云台电机
 Motor GMY(Motor::GM6020_VOLTAGE, -1, Motor::POSITION_SPEED,
-          PID(33, 0.27, 65, 20, 480, 0.1), PID(215, 0, 0, 500, 30000), false);
+          PID(32, 0.31, 65, 15, 480, 0.1), PID(300, 0, 0, 500, 30000), false);
 Motor GMP(Motor::GM6020_VOLTAGE, 1, Motor::POSITION_SPEED,
           PID(28, 0.8, 370, 8, 1800, 0.1), PID(145, 1.2, 0, 500, 30000), false);
 
