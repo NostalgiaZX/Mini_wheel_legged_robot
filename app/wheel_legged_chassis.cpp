@@ -2765,20 +2765,14 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
 
   if (chassis_mode_ == ChassisMode::JUMP_READY) {
     if (jump_target_ == JumpTarget::STEP300) {
-      velocity_max =
-          math::limitMax(velocity_max, kLimit_.velocity_max_jump_step300);
-      acceleration_max = math::limitMax(acceleration_max,
-                                        kLimit_.acceleration_max_jump_step300);
+      velocity_max = kLimit_.velocity_max_jump_step300;
+      acceleration_max = kLimit_.acceleration_max_jump_step300;
     } else if (jump_target_ == JumpTarget::STEP200) {
-      velocity_max =
-          math::limitMax(velocity_max, kLimit_.velocity_max_jump_step200);
-      acceleration_max = math::limitMax(acceleration_max,
-                                        kLimit_.acceleration_max_jump_step200);
+      velocity_max = kLimit_.velocity_max_jump_step200;
+      acceleration_max = kLimit_.acceleration_max_jump_step200;
     } else if (jump_target_ == JumpTarget::SLOPE) {
-      velocity_max =
-          math::limitMax(velocity_max, kLimit_.velocity_max_jump_slope);
-      acceleration_max =
-          math::limitMax(acceleration_max, kLimit_.acceleration_max_jump_slope);
+      velocity_max = kLimit_.velocity_max_jump_slope;
+      acceleration_max = kLimit_.acceleration_max_jump_slope;
     }
   }
 
