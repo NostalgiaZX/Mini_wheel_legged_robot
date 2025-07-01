@@ -2935,7 +2935,10 @@ void WheelLeggedChassis::PowerControl::KinematicLimit(
   float yaw_velocity_max =
       power2velocity_limit.power2yaw_velocity * sqrtf(total_power_limit);
   yaw_velocity_max = yaw_velocity_max_filter.update(yaw_velocity_max);
+}
 
+void WheelLeggedChassis::PowerControl::WheelTorqueLimit(
+    const WheelLeggedChassis& chassis) {
   // 估算底盘功率
   const float torque_l =
                   C620Intensity2Torque(chassis.wheel_l_->motor_data_.current),
@@ -2946,10 +2949,7 @@ void WheelLeggedChassis::PowerControl::KinematicLimit(
               omega_r =
                   math::dps2radps(chassis.wheel_r_->control_data_.fdb_speed);
   ChassisPowerEstimate(torque_l, omega_l, torque_r, omega_r);
-}
 
-void WheelLeggedChassis::PowerControl::WheelTorqueLimit(
-    const WheelLeggedChassis& chassis) {
   // 限制输出力矩
   if (power_estimation.chassis > total_power_limit) {
     // 减少力矩输出
