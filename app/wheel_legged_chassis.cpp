@@ -846,8 +846,8 @@ void WheelLeggedChassis::Reference() {
     l = 0.1f;
   } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
     l = 0.1f;
-  // } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
-  //   l = 0.3f;
+    // } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
+    //   l = 0.3f;
   } else if (slope_mode_ == SlopeMode::ON) {
     l = 0.25f;
   }
@@ -1090,8 +1090,8 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
     F_v_r_ = math::limit(F_l_r, -startup_force_max, startup_force_max);
   }
 
-  F_v_l_ -= SpringEquivalentForce(l_.l_l, l_.phi_2_l);
-  F_v_r_ -= SpringEquivalentForce(l_.l_r, l_.phi_2_r);
+  F_v_l_ -= SpringEquivalentForce(l_.l_l);
+  F_v_r_ -= SpringEquivalentForce(l_.l_r);
   F_v_l_ -= WheelTorqueEquivalentForce(motor_torque_.wheel_left, l_.phi_2_l);
   F_v_r_ -= WheelTorqueEquivalentForce(motor_torque_.wheel_right, l_.phi_2_r);
 }
@@ -1170,11 +1170,11 @@ void WheelLeggedChassis::VirtualModelControl() {
       right_leg_jacobian.inverse().transpose() * torque_right_feedback;
 
   v_l_.F = virtual_left_feedback.at(0) +
-           SpringEquivalentForce(l_.l_l, l_.phi_2_l) +
+           SpringEquivalentForce(l_.l_l) +
            WheelTorqueEquivalentForce(motor_torque_.wheel_left, l_.phi_2_l);
   v_l_.T_h = virtual_left_feedback.at(1);
   v_r_.F = virtual_right_feedback.at(0) +
-           SpringEquivalentForce(l_.l_r, l_.phi_2_r) +
+           SpringEquivalentForce(l_.l_r) +
            WheelTorqueEquivalentForce(motor_torque_.wheel_right, l_.phi_2_r);
   v_r_.T_h = virtual_right_feedback.at(1);
 }
@@ -1390,7 +1390,7 @@ float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
   // return 58.182f * powf(leg_length, 4) - 67.112f * powf(leg_length, 3) +
   //        27.291 * powf(leg_length, 2) - 4.4555f * leg_length + 0.2654f;
   return -10.825f * powf(leg_length, 4) + 16.196f * powf(leg_length, 3) -
-       9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.2817f;
+         9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.2817f;
 #elif ROBOT_NATIONAL_BLACK
   return 5.865f * powf(leg_length, 3) - 6.854f * powf(leg_length, 2) +
          2.706f * leg_length - 0.3923f;
@@ -2633,7 +2633,7 @@ void WheelLeggedChassis::RotateLegReset() {
   rotate_tick_ = 0;
 }
 
-float WheelLeggedChassis::SpringEquivalentForce(float l, float phi_2) {
+float WheelLeggedChassis::SpringEquivalentForce(const float l) const {
   float spring_force = 0.f;
   if (spring_type_ == SpringType::MPA9) {
     spring_force =
@@ -2648,19 +2648,7 @@ float WheelLeggedChassis::SpringEquivalentForce(float l, float phi_2) {
     spring_force = 2094.45f * powf(l, 3) - 3091.28f * powf(l, 2) +
                    1408.375f * l - 65.91f - 1000 * powf((l - 0.4f), 3);
   }
-
-  float calibration = 0.f;
-#if ROBOT_LEAGUE_HERO
-  calibration = 10279.f * powf(l, 3) - 9641.7f * powf(l, 2) + 2980.4f * l -
-                216.75f - spring_force;
-#elif ROBOT_NATIONAL_BLACK
-  calibration = 0.f;  // todo
-#elif ROBOT_NATIONAL_SILVER
-  calibration = 0.f;  // todo
-#elif ROBOT_REGIONAL_GOLD
-  calibration = 0.f;  // todo
-#endif
-  return spring_force + calibration;
+  return spring_force;
 }
 
 float WheelLeggedChassis::WheelTorqueEquivalentForce(float wheel_torque,

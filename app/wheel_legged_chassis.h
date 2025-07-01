@@ -407,7 +407,7 @@ class WheelLeggedChassis {
       float);  // Calculate the x-axis acceleration of the body
 
   float SpringEquivalentForce(
-      float, float);  // Calculate the equivalent force the spring compensated
+      float) const;  // Calculate the equivalent force the spring compensated
 
   float WheelTorqueEquivalentForce(
       float, float);  // Calculate the equivalent force of the wheel torque
