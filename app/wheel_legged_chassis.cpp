@@ -43,11 +43,7 @@ WheelLeggedChassis::WheelLeggedChassis(MechanicalDesign mechanical_design,
       body_imu_(imu),
       cap_comm_(cap_comm),
       referee_comm_(referee_comm),
-      tof_comm_(tof_comm),
-      velocity_max_filter(1e-2, 3),
-      yaw_velocity_max_filter(1e-2, 3) {
-  power_limit_.chassis_power_fdb_filter.setK(5e-2);
-}
+      tof_comm_(tof_comm) {}
 
 void WheelLeggedChassis::Initialize() {
   // Initialize FSMs
@@ -81,11 +77,7 @@ void WheelLeggedChassis::Initialize() {
 
   // Initialize power limit
   power_mode_ = PowerMode::ECONOMY;
-  power_limit_.chassis_power_fdb = 0.f;
-  power_limit_.motor_power_fdb_l = 0.f;
-  power_limit_.motor_power_fdb_r = 0.f;
-  power_limit_.ref_power_limit = 0.f;
-  power_limit_.extra_power_limit = 0.f;
+  power_control_.Init();
 
   // Initialize PIDs
   leg_length_controller_.reset();
@@ -509,21 +501,8 @@ void WheelLeggedChassis::Observer() {
     power_mode_ = PowerMode::NORMAL;
   }
 
-  // power limit feedback
-  power_limit_.cap_volt = cap_comm_->rx_msg_.cap_voltage;
-  if (referee_comm_->connect_.check()) {
-    if (referee_comm_->robot_status_.chassis_power_limit <= 0) {
-      // infinite power (unlimited)
-      power_limit_.referee_power_limit = 200;
-    } else {
-      power_limit_.referee_power_limit =
-          referee_comm_->robot_status_.chassis_power_limit;
-    }
-    power_limit_.referee_buffer = referee_comm_->power_heat_data_.buffer_energy;
-  } else {
-    power_limit_.referee_power_limit = 60;
-    power_limit_.referee_buffer = 10;
-  }
+  // 获取功率控制所需数据
+  power_control_.Observe(*this);
 
   // tof data process
   tof_data_.handle(x_.s_dot, x_.phi_dot, tof_comm_, l_.height, x_.theta_b);
@@ -2655,67 +2634,12 @@ float WheelLeggedChassis::WheelTorqueEquivalentForce(float wheel_torque,
            sqrtf(powf(p_.leg.B, 2) - pow(p_.leg.A, 2)) * powf(sinf(phi_2), 2)));
 }
 
-float WheelLeggedChassis::motorPower(const Motor::Type_e& type, const float& i,
-                                     const float& omega) {
-  if (type == Motor::M3508) {
-    // current_heat + mechanical_work + frictional_work
-    return motor_power_.m3508.k_i2 * i * i +
-           motor_power_.m3508.k_i_omega * i * omega +
-           motor_power_.m3508.k_abs_omega * fabs(omega);
-  }
-  // other motor types (to be added)
-  return 0;
-}
-// hard to understand
-float WheelLeggedChassis::extraPower(const float& max, const float& cap_volt,
-                                     const float& referee_power_limit,
-                                     const float& referee_buffer) {
-  return math::limit((cap_volt * 1e-3f - 20) * 25.0f, 0, max) +
-         math::limit((cap_volt * 1e-3f - 12) * 6.0f, -12, 0) +
-         math::limit(math::deadBand(referee_buffer - 40.0f, -15, 5) * 5.0f,
-                     -referee_power_limit + 20, 10);
-}
-
 void WheelLeggedChassis::CalculateKinematicLimit() {
-  if (power_mode_ == PowerMode::NORMAL) {
-    power_limit_.extra_power_limit = kLimit_.extra_power_limit_normal;
-  } else if (power_mode_ == PowerMode::ECONOMY) {
-    power_limit_.extra_power_limit = kLimit_.extra_power_limit_economy;
-  } else {  // PowerMode::MINIMUM
-    power_limit_.extra_power_limit = kLimit_.extra_power_limit_minimum;
-  }
+  power_control_.KinematicLimit(*this);
 
-  // calculate reference power limit
-  power_limit_.ref_power_limit =
-      power_limit_.referee_power_limit +
-      extraPower(power_limit_.extra_power_limit, power_limit_.cap_volt,
-                 power_limit_.referee_power_limit, power_limit_.referee_buffer);
-  power_limit_.ref_power_limit =
-      math::limitMin(power_limit_.ref_power_limit, 0);
-
-  // estimate chassis power
-  power_limit_.motor_power_fdb_l =
-      motorPower(wheel_l_->info_.type, wheel_l_->motor_data_.current,
-                 wheel_l_->realSpeed() * wheel_l_->ratio_);
-  power_limit_.motor_power_fdb_r =
-      motorPower(wheel_r_->info_.type, wheel_r_->motor_data_.current,
-                 wheel_r_->realSpeed() * wheel_r_->ratio_);
-  power_limit_.chassis_power_fdb =
-      power_limit_.motor_power_fdb_l + power_limit_.motor_power_fdb_r + 5;
-  power_limit_.chassis_power_fdb = power_limit_.chassis_power_fdb_filter.update(
-      power_limit_.chassis_power_fdb);
-
-  float velocity_max;
-  float acceleration_max;
-  float yaw_velocity_max;
-  velocity_max = power2velocity_limit_.k_power2velocity *
-                 sqrtf(power_limit_.ref_power_limit);
-  velocity_max = velocity_max_filter.update(velocity_max);
-  yaw_velocity_max =
-      power2velocity_limit_.k_power2yaw_velocity *
-      sqrtf(math::limitMin(
-          power_limit_.ref_power_limit - power_limit_.static_power, 0));
-  yaw_velocity_max = yaw_velocity_max_filter.update(yaw_velocity_max);
+  float velocity_max = 0;
+  float acceleration_max = 0;
+  float yaw_velocity_max = 0;
 
   if (displacement_mode_ == Displacement::NO_CONTROL) {
     if (power_mode_ == PowerMode::NORMAL) {
@@ -2902,4 +2826,126 @@ void WheelLeggedChassis::TofData::RData::r_calc(float dis, float theta_b,
   float delta_theta = theta_b + theta_tof - theta_0;
   r = math::limitMax(Gain * powf(delta_theta / theta_range, 4) + 10000.f,
                      20000.f);
+}
+
+void WheelLeggedChassis::PowerControl::Init() {
+  referee_power_limit = 45.f;
+  referee_buffer = 40.f;
+  cap_voltage = 20.f;
+
+  power_estimation.wheel_l = 0.f;
+  power_estimation.wheel_r = 0.f;
+  power_estimation.chassis = 0.f;
+  power_estimation.chassis_power_filter.reset();
+
+  extra_power_limit = 0.f;
+  total_power_limit = 0.f;
+
+  velocity_max_filter.reset(2.7f);
+  yaw_velocity_max_filter.reset(5 * PI);
+}
+
+void WheelLeggedChassis::PowerControl::Observe(
+    const WheelLeggedChassis& chassis) {
+  RefereeComm* referee = chassis.referee_comm_;
+  CapComm* cap = chassis.cap_comm_;
+
+  // 超电电压
+  if (cap->connect_.check()) {
+    cap_voltage = chassis.cap_comm_->rx_msg_.cap_voltage;
+  } else {
+    cap_voltage = 0;
+  }
+
+  // 裁判系统
+  if (referee->connect_.check()) {
+    if (referee->robot_status_.chassis_power_limit <= 0) {
+      // -1: infinite power (unlimited)
+      referee_power_limit = 200;
+    } else {
+      referee_power_limit = referee->robot_status_.chassis_power_limit;
+    }
+    referee_buffer = referee->power_heat_data_.buffer_energy;
+  } else {
+    referee_power_limit = 60;
+    referee_buffer = 10;
+  }
+}
+
+// 超电电压闭环 + 缓冲能量闭环
+float WheelLeggedChassis::PowerControl::ExtraPower(
+    const float max, const float cap_voltage, const float referee_power_limit,
+    const float referee_buffer) {
+  // TODO: PD控制
+  return math::limit((cap_voltage * 1e-3f - 20) * 25.0f, 0, max) +
+         math::limit((cap_voltage * 1e-3f - 12) * 6.0f, -12, 0) +
+         math::limit(math::deadBand(referee_buffer - 40.0f, -15, 5) * 5.0f,
+                     -referee_power_limit + 20, 10);
+}
+
+float WheelLeggedChassis::PowerControl::MotorPowerEstimate(
+    const Motor::Type_e type, const float torque, const float omega) const {
+  // 力矩: N*m
+  // 角速度: rad/s
+  // TODO: 决定模型
+  if (type == Motor::M3508) {
+    // 3508电机屁股 不带减速箱 注意ratio
+    // mechanical_work + current_heat + frictional_work
+    return power_model.m3508.k_T_omega * torque * omega +
+           power_model.m3508.k_T2 * torque * torque +
+           power_model.m3508.k_abs_omega * fabs(omega);
+  }
+  return 0;
+}
+
+float WheelLeggedChassis::PowerControl::ChassisPowerEstimate(
+    const float torque_l, const float omega_l, const float torque_r,
+    const float omega_r) {
+  power_estimation.wheel_l =
+      MotorPowerEstimate(Motor::Type_e::M3508, torque_l, omega_l);
+  power_estimation.wheel_r =
+      MotorPowerEstimate(Motor::Type_e::M3508, torque_r, omega_r);
+  power_estimation.chassis =
+      power_estimation.wheel_l + power_estimation.wheel_r + static_power;
+  power_estimation.chassis =
+      power_estimation.chassis_power_filter.update(power_estimation.chassis);
+  return power_estimation.chassis;
+}
+
+void WheelLeggedChassis::PowerControl::KinematicLimit(
+    const WheelLeggedChassis& chassis) {
+  // 计算实际最大功率
+  if (chassis.power_mode_ == PowerMode::NORMAL) {
+    extra_power_limit = extra_power_limit_normal;
+  } else if (chassis.power_mode_ == PowerMode::ECONOMY) {
+    extra_power_limit = extra_power_limit_economy;
+  } else if (chassis.power_mode_ == PowerMode::MINIMUM) {
+    extra_power_limit = extra_power_limit_minimum;
+  }
+  total_power_limit =
+      referee_power_limit + ExtraPower(extra_power_limit, cap_voltage,
+                                       referee_power_limit, referee_buffer);
+  total_power_limit = math::limitMin(total_power_limit, 0);
+
+  // 计算最大速度
+  float velocity_max =
+      power2velocity_limit.power2velocity * sqrtf(total_power_limit);
+  velocity_max = velocity_max_filter.update(velocity_max);
+
+  float yaw_velocity_max =
+      power2velocity_limit.power2yaw_velocity * sqrtf(total_power_limit);
+  yaw_velocity_max = yaw_velocity_max_filter.update(yaw_velocity_max);
+
+  // 估算底盘功率
+  const float torque_l = 0, torque_r = 0;
+  const float omega_l = 0, omega_r = 0;
+  ChassisPowerEstimate(torque_l, omega_l, torque_r, omega_r);
+}
+
+void WheelLeggedChassis::PowerControl::WheelTorqueLimit(
+    const WheelLeggedChassis& chassis) {
+  // 限制输出力矩
+  if (power_estimation.chassis > total_power_limit) {
+  } else {
+  }
 }

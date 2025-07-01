@@ -249,24 +249,6 @@ class WheelLeggedChassis {
 
   enum class WorkMode { STOP, WORKING };
 
-  struct PowerLimit {
-    // reference_power_limit = referee_limit + cap + buffer
-    float cap_volt;             // capacity voltage
-    float referee_power_limit;  // power limit read from referee
-    float referee_buffer;       // buffer read from referee
-    float extra_power_limit;    // capacity power
-    float ref_power_limit;      // total reference power
-
-    // power feedback (estimated)
-    float motor_power_fdb_l;  // left wheel motor feedback
-    float motor_power_fdb_r;  // right wheel motor feedback
-    float chassis_power_fdb;  // total feedback
-
-    const float static_power = 13;
-
-    LowPassFilter chassis_power_fdb_filter;  // filter of feedback power
-  };
-
   struct ChassisKinematicLimits {  // limit directly apply on kinematic
                                    // reference
     float velocity_max;
@@ -380,13 +362,6 @@ class WheelLeggedChassis {
   float WheelTorqueEquivalentForce(
       float, float);  // Calculate the equivalent force of the wheel torque
 
-  // Power estimate
-  float motorPower(const Motor::Type_e& type, const float& i,
-                   const float& omega);
-  float extraPower(const float& max, const float& cap_volt,
-                   const float& referee_power_limit,
-                   const float& referee_buffer);
-
   // multi-pose recover
   bool IfRotateNeededWhenPitchBack();
   bool IfRotateNeededWhenPitchFront();
@@ -417,8 +392,6 @@ class WheelLeggedChassis {
   ChassisKinematics feedback_, reference_;
 
   PredictState predictor_;
-
-  PowerLimit power_limit_;
 
   ChassisKinematicLimits kinematic_limit_;
 
@@ -479,13 +452,7 @@ class WheelLeggedChassis {
 
     float motor_max_speed = 50;  // rad/s
 
-    float extra_power_limit_minimum = 0.f;
-    float extra_power_limit_economy =
-        100.f;  // todo: Determine a reasonable value
-    float extra_power_limit_normal = 150.f;
-
   } kLimit_;
-  LowPassFilter velocity_max_filter, yaw_velocity_max_filter;
 
   MotorTorque motor_torque_;
 
@@ -512,21 +479,6 @@ class WheelLeggedChassis {
   PID leg_length_controller_r_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
   PID roll_position_controller_ = PID(40, 0, 50, 0, 10, 0.1);
   PID roll_velocity_controller_ = PID(40, 0, 0, 0, 150);
-
-  // parameters of motor power estimation
-  struct MotorPower {
-    struct M3508 {
-      const float k_i2 = 2e-7f;
-      const float k_i_omega = 4e-7f;
-      const float k_abs_omega = 1.6e-4f;
-    } m3508;
-  } motor_power_;
-
-  // coefficients of speed limit calculation
-  struct Power2VelocityLimit {
-    float k_power2velocity = 0.25f;
-    float k_power2yaw_velocity = 1.8f;
-  } power2velocity_limit_;
 
  private:
   IMU* body_imu_;
@@ -690,6 +642,67 @@ class WheelLeggedChassis {
                 float theta_b);     // 处理tof数据, called in Observer()
     void reset(TOFComm* tof_comm);  // 重置tof数据, called when prepare for jump
   } tof_data_;
+
+  struct PowerControl {
+    void Init();
+    void Observe(const WheelLeggedChassis& chassis);
+    float MotorPowerEstimate(Motor::Type_e type, float torque,
+                             float omega) const;
+    float ChassisPowerEstimate(float torque_l, float omega_l, float torque_r,
+                               float omega_r);
+    static float ExtraPower(float max, float cap_voltage,
+                            float referee_power_limit, float referee_buffer);
+    // 限制目标速度
+    void KinematicLimit(const WheelLeggedChassis& chassis);
+    // 限制输出力矩
+    void WheelTorqueLimit(const WheelLeggedChassis& chassis);
+
+    // 实际最大功率 = 裁判系统功率限制 + 缓冲能量闭环 + 超电能量闭环
+    float cap_voltage;          // 超电电压
+    float referee_power_limit;  // 裁判系统功率限制
+    float referee_buffer;       // 缓冲能量
+    float extra_power_limit;    // 能量闭环提供的最大额外功率
+
+    float total_power_limit;  // 实际最大功率
+
+    const float extra_power_limit_minimum = 0.f;
+    const float extra_power_limit_economy = 100.f;  // todo:
+    const float extra_power_limit_normal = 150.f;
+
+    struct Estimation {
+      float wheel_l;
+      float wheel_r;
+      float chassis;
+      LowPassFilter chassis_power_filter{0.05};
+    } power_estimation;
+
+    // 电机功率模型
+    // P =
+    struct Model {
+      struct M3508 {
+        const float k_T2 = 2e-7f;  // TODO
+        const float k_T_omega = 4e-7f;
+        const float k_abs_omega = 1.6e-4f;
+      } m3508;
+    } power_model;
+    const float static_power = 13.f;  // 底盘静息功率 TODO
+
+    // 功率到目标速度系数 v_ref = k * sqrt(P)
+    // omega_ref = k * sqrt(P)
+    struct Power2VelocityLimit {
+      const float power2velocity = 0.25f;     // TODO
+      const float power2yaw_velocity = 1.8f;  // TODO
+    } power2velocity_limit;
+
+    const float buffer_energy_min = 40.f;  // 最低缓冲能量
+    const float cap_voltage_ref = 22.f;    // 目标电容电压 TODO
+
+    PID cap_voltage_controller = PID();    // 电容能量PD控制 TODO
+    PID buffer_energy_controller = PID();  // 缓冲能量PD控制 TODO
+
+    LowPassFilter velocity_max_filter{0.05, 2.7},
+        yaw_velocity_max_filter{0.05, 5 * PI};
+  } power_control_;
 
  private:
   AverageDerivative l_l_ddot_calculator_ = AverageDerivative(100);

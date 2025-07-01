@@ -120,12 +120,12 @@ void SeggerRtt::TxAngularSpeed() {
 }
 
 void SeggerRtt::TxPower() {
-  int32_t wheel_l_power =
-      chassis.power_limit_.motor_power_fdb_l * 100;  // 左轮电机估计功率
-  int32_t wheel_r_power =
-      chassis.power_limit_.motor_power_fdb_r * 100;  // 右轮电机估计功率
+  int32_t wheel_l_power = chassis.power_control_.power_estimation.wheel_l *
+                          100;  // 左轮电机估计功率
+  int32_t wheel_r_power = chassis.power_control_.power_estimation.wheel_r *
+                          100;  // 右轮电机估计功率
   int32_t chassis_power =
-      chassis.power_limit_.chassis_power_fdb * 100;  // 底盘估计功率
+      chassis.power_control_.power_estimation.chassis * 100;  // 底盘估计功率
   SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d %d ", wheel_l_power,
                     wheel_r_power, chassis_power);
 }
