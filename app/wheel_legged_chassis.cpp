@@ -760,7 +760,7 @@ void WheelLeggedChassis::Reference() {
   if (jump_target_ == JumpTarget::STEP300) {
 #if ROBOT_NATIONAL_SILVER
     jump_target_distance_ =
-        math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.24f, 0);
+        math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.20f, 0);
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ =
         math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.24f, 0);
@@ -841,7 +841,7 @@ void WheelLeggedChassis::Reference() {
     l = 0.1f;
   } else if (chassis_mode_ == ChassisMode::JUMP_READY &&
              fabs(reference_.delta_yaw) < 1.6f) {
-    l = 0.16f;
+    l = 0.13f;
   } else if (chassis_mode_ == ChassisMode::JUMP_READY_HAND) {
     l = 0.1f;
   } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
@@ -1061,7 +1061,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       if (jump_target_ == JumpTarget::STEP200) {
         jump_accel = 3.f;
       } else {
-        jump_accel = 6.f;
+        jump_accel = 4.5f;
       }
       F_v_l_ = -F_psi + F_g * jump_accel;
       F_v_r_ = F_psi + F_g * jump_accel;
