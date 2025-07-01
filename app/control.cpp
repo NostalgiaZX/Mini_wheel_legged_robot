@@ -389,7 +389,7 @@ void ChassisTargetCalculation(float x, float y, SpinningTop mode) {
   if (mode == SpinningTop::OFF) {
     if (fabs(body_imu.wzWorld()) < 300.f) {
       if (chassis.GetChassisState() ==
-              WheelLeggedChassis::ChassisMode::STEP_READY ||
+              WheelLeggedChassis::ChassisMode::STEP_READY_200 ||
           chassis.GetChassisState() ==
               WheelLeggedChassis::ChassisMode::JUMP_READY ||
           chassis.GetFlyMode() == WheelLeggedChassis::FlyMode::ON) {
