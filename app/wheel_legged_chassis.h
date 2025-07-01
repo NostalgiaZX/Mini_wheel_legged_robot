@@ -650,12 +650,14 @@ class WheelLeggedChassis {
                              float omega) const;
     float ChassisPowerEstimate(float torque_l, float omega_l, float torque_r,
                                float omega_r);
-    static float ExtraPower(float max, float cap_voltage,
-                            float referee_power_limit, float referee_buffer);
+    float ExtraPower(float max, float cap_voltage, float referee_power_limit,
+                     float referee_buffer);
     // 限制目标速度
     void KinematicLimit(const WheelLeggedChassis& chassis);
     // 限制输出力矩
     void WheelTorqueLimit(const WheelLeggedChassis& chassis);
+
+    float C620Intensity2Torque(float intensity);  // 3508电机屁股
 
     // 实际最大功率 = 裁判系统功率限制 + 缓冲能量闭环 + 超电能量闭环
     float cap_voltage;          // 超电电压

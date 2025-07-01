@@ -69,20 +69,8 @@ void SeggerRtt::Handle() {
   if (!enable_) {
     return;
   }
-  // TxTimeStamp();
-  // TxPmPower();
-  // TxAngularSpeed();
-  // TxPower();
-  // if (!gimbal.gravity_autotune_enable_ || !gimbal.pitch_is_stable_) {
-  //   return;
-  // }
-  // TxPitchGravity();
 
-  if (!gimbal.friction_autotune_enable_ || !gimbal.yaw_is_stable_) {
-    // return;
-  }
-  TxYawFriction();
-
+  TxTimeStamp();
   TxSeparator();
 }
 

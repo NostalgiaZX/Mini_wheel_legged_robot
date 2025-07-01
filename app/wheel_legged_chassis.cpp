@@ -2876,7 +2876,7 @@ void WheelLeggedChassis::PowerControl::Observe(
 float WheelLeggedChassis::PowerControl::ExtraPower(
     const float max, const float cap_voltage, const float referee_power_limit,
     const float referee_buffer) {
-  // TODO: PD控制
+  // TODO: PD控制 buffer低于20J，限制总功率为20w
   return math::limit((cap_voltage * 1e-3f - 20) * 25.0f, 0, max) +
          math::limit((cap_voltage * 1e-3f - 12) * 6.0f, -12, 0) +
          math::limit(math::deadBand(referee_buffer - 40.0f, -15, 5) * 5.0f,
@@ -2937,8 +2937,14 @@ void WheelLeggedChassis::PowerControl::KinematicLimit(
   yaw_velocity_max = yaw_velocity_max_filter.update(yaw_velocity_max);
 
   // 估算底盘功率
-  const float torque_l = 0, torque_r = 0;
-  const float omega_l = 0, omega_r = 0;
+  const float torque_l =
+                  C620Intensity2Torque(chassis.wheel_l_->motor_data_.current),
+              torque_r =
+                  C620Intensity2Torque(chassis.wheel_r_->motor_data_.current),
+              omega_l =
+                  math::dps2radps(chassis.wheel_l_->control_data_.fdb_speed),
+              omega_r =
+                  math::dps2radps(chassis.wheel_r_->control_data_.fdb_speed);
   ChassisPowerEstimate(torque_l, omega_l, torque_r, omega_r);
 }
 
@@ -2946,6 +2952,13 @@ void WheelLeggedChassis::PowerControl::WheelTorqueLimit(
     const WheelLeggedChassis& chassis) {
   // 限制输出力矩
   if (power_estimation.chassis > total_power_limit) {
+    // 减少力矩输出
   } else {
+    // do nothing
   }
+}
+
+float WheelLeggedChassis::PowerControl::C620Intensity2Torque(
+    const float intensity) {
+  return intensity / 16384.f * 20.f * 0.3f / 19.2f;
 }
