@@ -2855,9 +2855,18 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
       (math::radps2dps(fabs(phi_dot)) + 3.f) * 0.001f * tolerate_k;
   float max_dis_change = fabs(s_dot) * 0.001f * tolerate_k;
 
-  // not credible when raw data is 0 or disconnect
-  if (raw_dis_left == 0 || raw_dis_right == 0 || !tof_comm->connect_.check()) {
-    return;
+  // when one tof disconnected, let its data equals to another.
+  if (raw_dis_left == 0) {
+    raw_dis_left = raw_dis_right;
+    tof_left_working_flag = false;
+  } else {
+    tof_left_working_flag = true;
+  }
+  if (raw_dis_right == 0) {
+    raw_dis_right = raw_dis_left;
+    tof_right_working_flag = false;
+  } else {
+    tof_right_working_flag = true;
   }
 
   // left and right distance

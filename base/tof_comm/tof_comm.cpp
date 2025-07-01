@@ -43,7 +43,7 @@ void TOFComm::canRxMsgCallback(CAN_HandleTypeDef* hcan,
                                uint8_t rx_data[8]) {
   memcpy(&rx_msg_, rx_data, 8);
   // 接收到0表示断连, 不刷新
-  if (rx_msg_.tof_distance_left && rx_msg_.tof_distance_right) {
+  if (rx_msg_.tof_distance_left != 0 || rx_msg_.tof_distance_right != 0 ) {
     connect_.refresh();
   }
 }

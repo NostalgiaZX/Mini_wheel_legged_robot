@@ -646,6 +646,8 @@ class WheelLeggedChassis {
   struct TofData {
     // true when tof data need to be reset
     bool reset_flag = false;
+    bool tof_left_working_flag = true;
+    bool tof_right_working_flag = true;
     // 单位 m
     float left_dis;    // 左侧tof测距
     float right_dis;   // 右侧tof测距
