@@ -9,8 +9,6 @@
 ******************************************************************************
 */
 
-#include <math.h>
-
 #include <cmath>
 
 #include "app/_robot_switch.h"
@@ -1169,12 +1167,10 @@ void WheelLeggedChassis::VirtualModelControl() {
   virtual_right_feedback =
       right_leg_jacobian.inverse().transpose() * torque_right_feedback;
 
-  v_l_.F = virtual_left_feedback.at(0) +
-           SpringEquivalentForce(l_.l_l) +
+  v_l_.F = virtual_left_feedback.at(0) + SpringEquivalentForce(l_.l_l) +
            WheelTorqueEquivalentForce(motor_torque_.wheel_left, l_.phi_2_l);
   v_l_.T_h = virtual_left_feedback.at(1);
-  v_r_.F = virtual_right_feedback.at(0) +
-           SpringEquivalentForce(l_.l_r) +
+  v_r_.F = virtual_right_feedback.at(0) + SpringEquivalentForce(l_.l_r) +
            WheelTorqueEquivalentForce(motor_torque_.wheel_right, l_.phi_2_r);
   v_r_.T_h = virtual_right_feedback.at(1);
 }
@@ -2904,5 +2900,6 @@ void WheelLeggedChassis::TofData::RData::r_calc(float dis, float theta_b,
   theta_0 = (0.1f - (height + height_bias + theta_b * length)) / dis;
   theta_range = 0.2f / dis;
   float delta_theta = theta_b + theta_tof - theta_0;
-  r = math::limitMax(Gain * powf(delta_theta / theta_range, 4) + 10000.f, 20000.f);
+  r = math::limitMax(Gain * powf(delta_theta / theta_range, 4) + 10000.f,
+                     20000.f);
 }

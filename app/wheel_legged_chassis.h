@@ -275,38 +275,6 @@ class WheelLeggedChassis {
   };
 
   StateVector x() { return x_; }
-  StateVector x_d() { return x_d_; }
-  StateVector x_hat() { return x_hat_; }
-  StateDotVector x_dot() { return x_dot_; }
-  MotorTorque t() { return motor_torque_; }
-  LegState l() { return l_; }
-  LegState l_d() { return l_d_; }
-  ControlVector u() { return u_; }
-  float ground_factor() const { return ground_factor_; }
-  float ground_factor_l() const { return ground_factor_l_; }
-  float ground_factor_r() const { return ground_factor_r_; }
-  float slip_factor() const { return slip_factor_; }
-  float F_N_l() const { return F_N_l_; }
-  float F_N_r() const { return F_N_r_; }
-  IMU* imu() const { return body_imu_; }
-  float a_x_imu() const { return a_x_imu_; }
-  float a_x_wheel() const { return a_x_wheel_; }
-  uint16_t last_500ms_count() { return last_500ms_count_; }
-  float ref_power_limit() const { return power_limit_.ref_power_limit; }
-  float power_fdb() const { return power_limit_.chassis_power_fdb; }
-  float velocity_max() const { return kinematic_limit_.velocity_max; }
-  float yaw_velocity_max() const { return kinematic_limit_.yaw_velocity_max; }
-  float power_limit_velocity_max() const {
-    return velocity_max_filter.output();
-  }
-  float power_limit_yaw_velocity_max() const {
-    return yaw_velocity_max_filter.output();
-  }
-  float absolute_roll() { return absolute_pose_.roll; }
-  float absolute_pitch() { return absolute_pose_.pitch; }
-  float absolute_yaw() { return absolute_pose_.yaw; }
-  float absolute_theta_ll() { return theta_ll_abs_; }
-  float absolute_theta_lr() { return theta_lr_abs_; }
 
   void SetChassisState(ChassisMode chassis_state) {
     chassis_mode_ = chassis_state;

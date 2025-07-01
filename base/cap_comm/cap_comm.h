@@ -45,9 +45,9 @@ class CapComm {
 
   // capacity to board
   struct RxMsg {
-    uint16_t input_voltage;
-    uint16_t cap_voltage;
-    float chassis_power;  // 电管chassis通道功率
+    uint16_t input_voltage;  // 电管chassis通道电压(mV)
+    uint16_t cap_voltage;    // 电容组电压(mV)
+    float chassis_power;     // 电管chassis通道功率
   } rx_msg_;
 
  private:
