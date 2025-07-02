@@ -909,6 +909,7 @@ void WheelLeggedChassis::LocomotionController() {
                                     {0, 0, 0, 0, r, r, r, r, 0, 0},
                                     {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
                                     {0, 0, 0, 0, 1, 1, 1, 1, 0, 0}};
+    factor = Matrix_f32<4, 10>(factor_data);
   } else {
     float32_t factor_data[4][10] = {{f, f, f, f, 1, 1, 1, 1, f, f},
                                     {f, f, f, f, 1, 1, 1, 1, f, f},
