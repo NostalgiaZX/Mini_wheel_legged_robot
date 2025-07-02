@@ -47,6 +47,8 @@ class SeggerRtt {
   void TxAngularSpeed();
   void TxPower();
   void TxPmPower();
+  void TxMotorModel();
+  void TxTorqueLimit();
 
   uint32_t Channel(RxChannel channel) { return static_cast<uint32_t>(channel); }
   uint32_t Channel(TxChannel channel) { return static_cast<uint32_t>(channel); }

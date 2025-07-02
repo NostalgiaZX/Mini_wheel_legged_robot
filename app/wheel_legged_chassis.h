@@ -317,14 +317,14 @@ class WheelLeggedChassis {
   void StartupController();  // Rotate the legs to lift the knee off the ground
   void StopController();     // 缓停控制器 三档时保护腿
   void LocomotionController();               // locomotion controller
-  void TorqueCompensation();                 // 两条腿的角度差的力矩补偿
+  void HipTorqueCompensation();              // 两条腿的角度差的力矩补偿
   void SupportForce(SupportForceMode mode);  // 计算虚拟支持力
   void VirtualModelControl();  // 将转矩和虚拟支持力映射到关节电机力矩
 
   void SetMotorTorque();  // 设置"最终"发送给电机的力矩
   void Predictor();  // Calculate the predicted changing rate of state vector
                      // according to the state space equation
-  void WheelTorqueController();  // Wheel torque closed loop control
+  void WheelSlipCompensation();  // Wheel torque closed loop control
   void GroundSupportForce();     // Calculate the support force of the ground
   bool IfRotateNeeded() const;
   void StartupFSM();               // Startup finite state machine
@@ -655,7 +655,8 @@ class WheelLeggedChassis {
     // 限制目标速度
     void KinematicLimit(const WheelLeggedChassis& chassis);
     // 限制输出力矩
-    void WheelTorqueLimit(const WheelLeggedChassis& chassis);
+    void WheelTorqueLimit(WheelLeggedChassis& chassis, Matrix_f32<4, 10>& K,
+                          Matrix_f32<10, 1>& x_delta);
 
     float C620Intensity2Torque(float intensity);  // 3508电机屁股
 
@@ -665,7 +666,11 @@ class WheelLeggedChassis {
     float referee_buffer;       // 缓冲能量
     float extra_power_limit;    // 能量闭环提供的最大额外功率
 
-    float total_power_limit;  // 实际最大功率
+    float total_power_limit;   // 实际最大功率
+    float custom_power_limit;  // 用户自定义功率限制
+
+    float restricted_torque_l;  // 限制后的左轮力矩
+    float restricted_torque_r;  // 限制后的右轮力矩
 
     const float extra_power_limit_minimum = 0.f;
     const float extra_power_limit_economy = 100.f;  // todo:

@@ -70,7 +70,9 @@ void SeggerRtt::Handle() {
     return;
   }
 
-  TxTimeStamp();
+  // TxPmPower();
+  TxTorqueLimit();
+  // TxTimeStamp();
   TxSeparator();
 }
 
@@ -119,8 +121,34 @@ void SeggerRtt::TxPower() {
 }
 
 void SeggerRtt::TxPmPower() {
-  int32_t pm_power = ultra_cap.rx_msg_.chassis_power * 100;  // 电管功率
+  int32_t pm_power = ultra_cap.rx_msg_.chassis_power * 1000;  // 电管功率
   SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d ", pm_power);
+}
+
+void SeggerRtt::TxMotorModel() {
+  int32_t torque_l = chassis.power_control_.C620Intensity2Torque(
+                         chassis.wheel_l_->motor_data_.current) *
+                     1000,
+          torque_r = chassis.power_control_.C620Intensity2Torque(
+                         chassis.wheel_r_->motor_data_.current) *
+                     1000,
+          omega_l = math::dps2radps(chassis.wheel_l_->control_data_.fdb_speed *
+                                    chassis.wheel_l_->ratio_) *
+                    1000,
+          omega_r = math::dps2radps(chassis.wheel_r_->control_data_.fdb_speed *
+                                    chassis.wheel_r_->ratio_) *
+                    1000;
+  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d %d %d ", torque_l, torque_r,
+                    omega_l, omega_r);
+}
+
+void SeggerRtt::TxTorqueLimit() {
+  int32_t torque_l = chassis.motor_torque_.wheel_left * 1000,
+          torque_r = chassis.motor_torque_.wheel_right * 1000;
+  int32_t r_torque_l = chassis.power_control_.restricted_torque_l * 1000,
+          r_torque_r = chassis.power_control_.restricted_torque_r * 1000;
+  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d ", torque_l, torque_r);
+  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d ", r_torque_l, r_torque_r);
 }
 
 void SeggerRtt::TxSeparator() {

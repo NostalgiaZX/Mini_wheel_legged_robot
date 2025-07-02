@@ -870,8 +870,7 @@ void WheelLeggedChassis::Reference() {
 
 void WheelLeggedChassis::Controller() {
   LocomotionController();
-  TorqueCompensation();
-  WheelTorqueController();  // Wheel slip control
+
   SupportForce(SupportForceMode::NORMAL);
   VirtualModelControl();
 }
@@ -1009,13 +1008,20 @@ void WheelLeggedChassis::LocomotionController() {
   // control)
   motor_torque_.wheel_left = u_.T_wl;
   motor_torque_.wheel_right = u_.T_wr;
+
+  HipTorqueCompensation();
+  WheelSlipCompensation();
+
+  x_delta = x_delta.cwiseProduct(x_factor);
+  power_control_.WheelTorqueLimit(*this, K, x_delta);
 }
 
-void WheelLeggedChassis::TorqueCompensation() {
-  float hip = leg_angle_difference_limit_.calc(0.f, x_.theta_ll - x_.theta_lr) *
-              math::limit((l_.height - 0.3f) * 30.f, 0, 1);
-  u_.T_hl += hip;
-  u_.T_hr -= hip;
+void WheelLeggedChassis::HipTorqueCompensation() {
+  const float torque =
+      leg_angle_difference_limit_.calc(0.f, x_.theta_ll - x_.theta_lr) *
+      math::limit((l_.height - 0.3f) * 30.f, 0, 1);
+  u_.T_hl += torque;
+  u_.T_hr -= torque;
 }
 
 void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
@@ -1285,7 +1291,7 @@ void WheelLeggedChassis::Predictor() {
   predictor_.wheel_speed_r = -(x_hat_.s_dot + x_hat_.phi_dot * p_.R_l) / p_.R_w;
 }
 
-void WheelLeggedChassis::WheelTorqueController() {
+void WheelLeggedChassis::WheelSlipCompensation() {
   // TODO: 修改转矩常数
   motor_torque_.wheel_left = math::limit(motor_torque_.wheel_left,
                                          -16384.f / 3.7e3f, 16384.f / 3.7e3f);
@@ -2881,7 +2887,7 @@ void WheelLeggedChassis::PowerControl::Observe(
 float WheelLeggedChassis::PowerControl::ExtraPower(
     const float max, const float cap_voltage, const float referee_power_limit,
     const float referee_buffer) {
-  // TODO: PD控制 buffer低于20J，限制总功率为20w
+  // TODO: PD控制? buffer低于20J，限制总功率为20w
   return math::limit((cap_voltage * 1e-3f - 20) * 25.0f, 0, max) +
          math::limit((cap_voltage * 1e-3f - 12) * 6.0f, -12, 0) +
          math::limit(math::deadBand(referee_buffer - 40.0f, -15, 5) * 5.0f,
@@ -2892,7 +2898,6 @@ float WheelLeggedChassis::PowerControl::MotorPowerEstimate(
     const Motor::Type_e type, const float torque, const float omega) const {
   // 力矩: N*m
   // 角速度: rad/s
-  // TODO: 决定模型
   if (type == Motor::M3508) {
     // 3508电机屁股 不带减速箱 注意ratio
     // mechanical_work + current_heat + frictional_work
@@ -2932,6 +2937,10 @@ void WheelLeggedChassis::PowerControl::KinematicLimit(
                                        referee_power_limit, referee_buffer);
   total_power_limit = math::limitMin(total_power_limit, 0);
 
+  if (custom_power_limit != 0) {
+    total_power_limit = math::limitMin(custom_power_limit, 0);
+  }
+
   // 计算最大速度
   float velocity_max =
       power2velocity_limit.power2velocity * sqrtf(total_power_limit);
@@ -2942,24 +2951,108 @@ void WheelLeggedChassis::PowerControl::KinematicLimit(
   yaw_velocity_max = yaw_velocity_max_filter.update(yaw_velocity_max);
 }
 
+float rtl = 0, rtr = 0;
 void WheelLeggedChassis::PowerControl::WheelTorqueLimit(
-    const WheelLeggedChassis& chassis) {
+    WheelLeggedChassis& chassis, Matrix_f32<4, 10>& K,
+    Matrix_f32<10, 1>& x_delta) {
   // 估算底盘功率
   const float torque_l =
                   C620Intensity2Torque(chassis.wheel_l_->motor_data_.current),
               torque_r =
                   C620Intensity2Torque(chassis.wheel_r_->motor_data_.current),
               omega_l =
-                  math::dps2radps(chassis.wheel_l_->control_data_.fdb_speed),
+                  math::dps2radps(chassis.wheel_l_->control_data_.fdb_speed *
+                                  chassis.wheel_l_->ratio_),
               omega_r =
-                  math::dps2radps(chassis.wheel_r_->control_data_.fdb_speed);
+                  math::dps2radps(chassis.wheel_r_->control_data_.fdb_speed *
+                                  chassis.wheel_r_->ratio_);
   ChassisPowerEstimate(torque_l, omega_l, torque_r, omega_r);
 
   // 限制输出力矩
   if (power_estimation.chassis > total_power_limit) {
-    // 减少力矩输出
-  } else {
-    // do nothing
+    // torque_l = tau_speed + tau_yaw + tau_else(balance, slip)
+    // torque_r = tau_speed - tau_yaw + tau_else(balance, slip)
+    float tau_speed = 0, tau_yaw = 0, tau_else = 0;
+
+    tau_speed = K.at(0, 0) * x_delta.at(0, 0) + K.at(0, 1) * x_delta.at(1, 0);
+
+    // TODO: 只有yaw？有角速度吗？
+    tau_yaw = K.at(0, 2) * x_delta.at(2, 0) + K.at(0, 3) * x_delta.at(3, 0);
+
+    for (uint8_t i = 4; i < 10; i++) {
+      tau_else += K.at(0, i) * x_delta.at(i, 0) + K.at(1, i) * x_delta.at(i, 0);
+    }
+    float tau_else_l = chassis.motor_torque_.wheel_left - tau_speed - tau_yaw;
+    float tau_else_r = chassis.motor_torque_.wheel_right - tau_speed + tau_yaw;
+    tau_else = (tau_else_l + tau_else_r) / 2.f;
+
+    // 计算 k = tau_speed / tau_yaw
+    float k = 1;
+    if (fabs(tau_yaw) < 1e-5f) {
+      k = 10000.f * math::sign(tau_speed * tau_yaw);
+    } else {
+      k = tau_speed / tau_yaw;
+    }
+
+    // 计算新的力矩 解方程
+    const float k1 = power_model.m3508.k_abs_omega;
+    const float k2 = power_model.m3508.k_T2;
+    const float k3 = static_power;
+    const float A = k2 * (2 * k * k + 2);
+    const float B = 2 * k2 * (k + 1) * tau_else_l +
+                    2 * k2 * (k - 1) * tau_else_r + omega_l * (k + 1) +
+                    omega_r * (k - 1);
+    const float C = omega_l * tau_else_l + omega_r * tau_else_r +
+                    k1 * (fabs(omega_l) + fabs(omega_r)) +
+                    k2 * (tau_else_l * tau_else_l + tau_else_r * tau_else_r) +
+                    k3 - total_power_limit;
+    const float delta = powf(B, 2) - 4 * A * C;
+
+    float restricted_tau_speed = 0, restricted_tau_yaw = 0;
+    if (fabs(delta) < 1e-5f || delta < 0) {
+      // delta <= 0, repeat roots or imaginary roots
+      float temp_tau_yaw = -B / (2 * A);
+      if (temp_tau_yaw * tau_yaw > 0) {
+        restricted_tau_yaw = math::limit(temp_tau_yaw, -tau_yaw, tau_yaw);
+      } else {
+        restricted_tau_yaw = 0;
+      }
+
+      restricted_tau_speed =
+          math::limit(k * restricted_tau_yaw, -tau_speed, tau_speed);
+    } else if (delta > 0) {
+      // delta > 0, distinct roots
+      float temp_tau_yaw1 = (-B - sqrtf(delta)) / (2 * A);
+      float temp_tau_yaw2 = (-B + sqrtf(delta)) / (2 * A);
+      if (temp_tau_yaw1 * tau_yaw > 0 && temp_tau_yaw2 * tau_yaw > 0) {
+        if (tau_yaw > 0) {
+          restricted_tau_yaw = math::limit(fmax(temp_tau_yaw1, temp_tau_yaw2),
+                                           -tau_yaw, tau_yaw);
+        } else {
+          restricted_tau_yaw = math::limit(fmin(temp_tau_yaw1, temp_tau_yaw2),
+                                           -tau_yaw, tau_yaw);
+        }
+      } else if (temp_tau_yaw1 * tau_yaw > 0) {
+        restricted_tau_yaw = math::limit(temp_tau_yaw1, -tau_yaw, tau_yaw);
+      } else if (temp_tau_yaw2 * tau_yaw > 0) {
+        restricted_tau_yaw = math::limit(temp_tau_yaw2, -tau_yaw, tau_yaw);
+      } else {
+        restricted_tau_yaw = 0;
+      }
+      restricted_tau_speed =
+          math::limit(k * restricted_tau_yaw, -tau_speed, tau_speed);
+    } else {
+      restricted_tau_yaw = tau_yaw;
+      restricted_tau_speed = tau_speed;
+    }
+
+    restricted_torque_l =
+        restricted_tau_speed + restricted_tau_yaw + tau_else_l;
+    restricted_torque_r =
+        restricted_tau_speed - restricted_tau_yaw + tau_else_r;
+
+    chassis.motor_torque_.wheel_left = restricted_torque_l;
+    chassis.motor_torque_.wheel_right = restricted_torque_r;
   }
 }
 
