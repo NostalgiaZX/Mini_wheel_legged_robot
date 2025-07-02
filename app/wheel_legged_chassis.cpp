@@ -2657,8 +2657,7 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
       acceleration_max = kLimit_.acceleration_max_economy;
     }
   } else {
-    velocity_max =
-        math::limitMax(velocity_max, kLimit_.velocity_max_displacement);
+    velocity_max = velocity_max, kLimit_.velocity_max_displacement;
     acceleration_max = kLimit_.acceleration_max_displacement;
   }
 
