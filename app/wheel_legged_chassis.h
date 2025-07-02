@@ -682,12 +682,12 @@ class WheelLeggedChassis {
     // P =
     struct Model {
       struct M3508 {
-        const float k_T2 = 2e-7f;  // TODO
-        const float k_T_omega = 4e-7f;
-        const float k_abs_omega = 1.6e-4f;
+        const float k_T_omega = 0.99934;
+        const float k_T2 = 445.1901;
+        const float k_abs_omega = 0.022441;
       } m3508;
     } power_model;
-    const float static_power = 13.f;  // 底盘静息功率 TODO
+    const float static_power = 10.f;  // 底盘静息功率
 
     // 功率到目标速度系数 v_ref = k * sqrt(P)
     // omega_ref = k * sqrt(P)
