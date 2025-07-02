@@ -2655,6 +2655,11 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
     acceleration_max = kLimit_.acceleration_max_displacement;
   }
 
+  yaw_velocity_max = power_control_.power2velocity_limit.power2yaw_velocity *
+                     sqrtf(power_control_.total_power_limit);
+  yaw_velocity_max =
+      power_control_.yaw_velocity_max_filter.update(yaw_velocity_max);
+
   yaw_velocity_max = math::limitMax(
       yaw_velocity_max, 15.f * (1 - math::limitMax(fabs(x_.s_dot) / 2.f, 1.f)));
 
