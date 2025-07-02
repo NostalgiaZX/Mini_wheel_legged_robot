@@ -1012,9 +1012,6 @@ void WheelLeggedChassis::LocomotionController() {
 
   HipTorqueCompensation();
   WheelSlipCompensation();
-
-  x_delta = x_delta.cwiseProduct(x_factor);
-  power_control_.WheelTorqueLimit(*this, K, x_delta);
 }
 
 void WheelLeggedChassis::HipTorqueCompensation() {
@@ -2871,7 +2868,7 @@ void WheelLeggedChassis::PowerControl::Observe(
   // 裁判系统
   if (referee->connect_.check()) {
     if (referee->robot_status_.chassis_power_limit <= 0) {
-      // -1: infinite power (unlimited)
+      // -1(65535): infinite power (unlimited)
       referee_power_limit = 200;
     } else {
       referee_power_limit = referee->robot_status_.chassis_power_limit;
@@ -2951,7 +2948,7 @@ void WheelLeggedChassis::PowerControl::KinematicLimit(
   yaw_velocity_max = yaw_velocity_max_filter.update(yaw_velocity_max);
 }
 
-float rtl = 0, rtr = 0;
+// 不使用，和平衡控制耦合，so sad
 void WheelLeggedChassis::PowerControl::WheelTorqueLimit(
     WheelLeggedChassis& chassis, Matrix_f32<4, 10>& K,
     Matrix_f32<10, 1>& x_delta) {
