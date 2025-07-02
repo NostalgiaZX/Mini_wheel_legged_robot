@@ -496,8 +496,9 @@ class WheelLeggedChassis {
     float velocity_max_fly = 2.0f;
     float velocity_max_slope = 2.f;
     float velocity_max_jump_step300 = 3.f;
-    float velocity_max_jump_step200 = 2.0f;
+    float velocity_max_jump_step200 = 2.5f;
     float velocity_max_jump_slope = 2.7f;
+    float velocity_max_step = 1.5f;
 
     float acceleration_max = 1.6f;
     float acceleration_max_normal = 1.3f;
@@ -637,7 +638,10 @@ class WheelLeggedChassis {
   const uint16_t kSquatTime = 10;
 
   float jump_target_distance_;
+  float step_target_distance_;
+  float step_jump_threshold_ = 0.00f;
   const float kJumpTime = 0.367f;
+  const float kStepTime = 0.4f;
 
   JumpTarget jump_target_ = JumpTarget::STEP300;
 
@@ -653,6 +657,7 @@ class WheelLeggedChassis {
     float right_dis;   // 右侧tof测距
     float error_dis;   // 左右tof测距差值
     float center_dis;  // 底盘中心距离
+    float closet_dis;
     // filter
     LowPassFilter closest_dis_filter{0.88};
     float tolerate_k = 1.1f;  // 变化率系数
@@ -704,6 +709,7 @@ class WheelLeggedChassis {
       float p_;
       float k_;
       float r_;
+      float differ_dis;
       float center_dis_;
       void kalman_handle(float left_dis, float right_dis, float s_dot, float r);
     } tof_kalman_filter_data;
