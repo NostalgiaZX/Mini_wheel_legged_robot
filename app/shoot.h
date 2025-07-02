@@ -13,7 +13,7 @@
 
 #include "app/_robot_switch.h"
 #include "base/motor/motor.h"
-#include "stm32f4xx_hal.h"
+#include "main.h"
 
 class Shoot {
  public:
@@ -75,13 +75,13 @@ class Shoot {
   float fric_speed_;      // 摩擦轮转速
   float max_fric_speed_;  // 最大摩擦轮转速
   float last_fric_speed_;
-  float bullet_speed_;        // 弹速
-  uint32_t cd_;               // 发射间隔(ms)
-  uint32_t last_tick_;        // 发射时间记录(ms)
-  uint32_t block_tick_ = 0;   // 卡弹时间记录(ms)
-  uint16_t over_torque_tick;  // 高扭矩时间记录(ms)
-  uint32_t shoot_delay_;      // 发弹延迟(ms)
-  float calc_heat_;           // 计算热量
+  float bullet_speed_;         // 弹速
+  uint32_t cd_;                // 发射间隔(ms)
+  uint32_t last_tick_;         // 发射时间记录(ms)
+  uint32_t block_tick_ = 0;    // 卡弹时间记录(ms)
+  uint16_t over_torque_tick_;  // 高扭矩时间记录(ms)
+  uint32_t shoot_delay_;       // 发弹延迟(ms)
+  float calc_heat_;            // 计算热量
 #if ROBOT_NATIONAL_SILVER
   uint8_t delay_ = 32;  // 发弹延迟(控制+机械延迟，ms)
 #elif ROBOT_NATIONAL_BLACK
@@ -93,12 +93,12 @@ class Shoot {
 #endif
   bool new_bullet_;
   void BulletSpeedHandle();
-  uint8_t record_count = 0;
-  float speed_record[5];
-  float adaptation_target = 23.0f;
-  const float accelerate_kp = 500.0f;
-  const float decelerate_kp = 800.0f;
-  float fric_speed_offset = 0.0f;
+  uint8_t record_count_ = 0;
+  float speed_record_[5];
+  float adaptation_target_ = 23.0f;
+  const float accelerate_kp_ = 500.0f;
+  const float decelerate_kp_ = 800.0f;
+  float fric_speed_offset_ = 0.0f;
 
   float fric_diff_ = -180.f;  // 摩擦轮速度差
 };

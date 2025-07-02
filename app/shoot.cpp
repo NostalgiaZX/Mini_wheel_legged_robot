@@ -9,10 +9,11 @@
  */
 
 #include "app/shoot.h"
+#include <cmath>
 #include "app/_robot_switch.h"
+#include "app/motor_monitor.h"
 #include "base/common/math.h"
 #include "base/referee_comm/referee_comm.h"
-#include "motor_monitor.h"
 
 extern RefereeComm referee;
 
@@ -115,22 +116,23 @@ void Shoot::handle(void) {
 void Shoot::BulletSpeedHandle() {
   if (getBulletSpeed() > speed_limit_ - 8.0f &&
       getBulletSpeed() < speed_limit_ + 8.0f) {
-    speed_record[record_count++] = getBulletSpeed();
+    speed_record_[record_count_++] = getBulletSpeed();
   }
-  if (record_count == 5) {
-    float average_speed = (speed_record[0] + speed_record[1] + speed_record[2] +
-                           speed_record[3] + speed_record[4]) /
-                          5.0f;
-    if (average_speed > adaptation_target) {
-      fric_speed_offset += math::limit(
-          decelerate_kp * (adaptation_target - average_speed), -800, 0);
+  if (record_count_ == 5) {
+    float average_speed =
+        (speed_record_[0] + speed_record_[1] + speed_record_[2] +
+         speed_record_[3] + speed_record_[4]) /
+        5.0f;
+    if (average_speed > adaptation_target_) {
+      fric_speed_offset_ += math::limit(
+          decelerate_kp_ * (adaptation_target_ - average_speed), -800, 0);
     } else {
-      fric_speed_offset += math::limit(
-          accelerate_kp * (adaptation_target - average_speed), 0, 800);
+      fric_speed_offset_ += math::limit(
+          accelerate_kp_ * (adaptation_target_ - average_speed), 0, 800);
     }
-    record_count = 0;
+    record_count_ = 0;
   }
-  fric_speed_offset = math::limit(fric_speed_offset, -5000.0f, 5000.0f);
+  fric_speed_offset_ = math::limit(fric_speed_offset_, -5000.0f, 5000.0f);
 }
 
 // 设置射击参数
@@ -165,7 +167,7 @@ void Shoot::speedHandle(void) {
             ? fric_l_->connect_.connect_tick_
             : fric_r_->connect_.connect_tick_;
     fric_speed_ = math::limit(60 * (HAL_GetTick() - connect_tick), 0,
-                              max_fric_speed_ + fric_speed_offset);
+                              max_fric_speed_ + fric_speed_offset_);
     fric_l_->setSpeed(-fric_speed_);
     fric_r_->setSpeed(fric_speed_ + fric_diff_);
   }
@@ -176,19 +178,19 @@ void Shoot::blockHandle(void) {
   if (!block_state_) {
     if (stir_->motor_data_.current / math::sign(stir_->ratio_) <
         -stir_block_current) {
-      over_torque_tick++;
+      over_torque_tick_++;
     } else {
-      over_torque_tick = 0;
+      over_torque_tick_ = 0;
     }
 
     if ((stir_->motor_data_.current / math::sign(stir_->ratio_) <
              -stir_block_current &&
          (stir_->targetAngle() - stir_->realAngle()) < -stir_block_angle) ||
-        over_torque_tick > stir_block_time) {
+        over_torque_tick_ > stir_block_time) {
       // 检测到卡弹
       block_state_ = true;
       block_tick_ = HAL_GetTick();
-      over_torque_tick = 0;
+      over_torque_tick_ = 0;
       stir_->targetAngle() =
           math::loopLimit(stir_->targetAngle(), stir_->realAngle(),
                           stir_->realAngle() + stir_step_angle);
@@ -241,11 +243,13 @@ void Shoot::StirCalibrationHandle() {
 }
 
 void Shoot::calcShootDelay() {
-  float this_fric_speed_ =
+  const float this_fric_speed =
       (FRICR.control_data_.fdb_speed - FRICL.control_data_.fdb_speed) / 2;
-  float decelebration_threshold = 500.f;
-  if (last_fric_speed_ > fric_speed_ - decelebration_threshold && this_fric_speed_ < fric_speed_ - decelebration_threshold) {
+  constexpr float deceleration_threshold = 500.f;
+  // 摩擦轮降速
+  if (last_fric_speed_ > fric_speed_ - deceleration_threshold &&
+      this_fric_speed < fric_speed_ - deceleration_threshold) {
     shoot_delay_ = HAL_GetTick() - last_tick_;
   }
-  last_fric_speed_ = this_fric_speed_;
+  last_fric_speed_ = this_fric_speed;
 }
