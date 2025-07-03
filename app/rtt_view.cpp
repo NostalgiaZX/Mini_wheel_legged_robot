@@ -64,14 +64,15 @@ void SeggerRtt::Init() {
       rtt::kRttRxBufferSize, SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL);
 }
 
-// SEGGER_RTT_printf 不支持浮点数
+// SEGGER_RTT_printf 不支持浮点数 发送1000倍的整数
 void SeggerRtt::Handle() {
   if (!enable_) {
     return;
   }
 
-  // TxPmPower();
-  TxTorqueLimit();
+  TxKiloFloat(ultra_cap.rx_msg_.chassis_power);
+  TxKiloFloat(chassis.x_.phi_dot);
+
   // TxTimeStamp();
   TxSeparator();
 }
@@ -85,28 +86,14 @@ void SeggerRtt::TxTimeStamp() {
   SEGGER_RTT_printf(Channel(TxChannel::Ch1), "%d ", timestamp);
 }
 
-void SeggerRtt::TxPitchGravity() {
-  int32_t current = GMP.motor_data_.current;
-  int32_t angle = GMP.control_data_.fdb_angle * 1000;
-  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d ", current, angle);
+void SeggerRtt::TxInt(int data) {
+  SEGGER_RTT_printf(Channel(TxChannel::Ch1), "%d ", data);
 }
 
-void SeggerRtt::TxYawFriction() {
-  int32_t current = GMY.motor_data_.current;
-  int32_t speed = GMY.control_data_.fdb_speed * 1000;
-  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d ", current, speed);
-}
-
-void SeggerRtt::TxBodyPose() {
-  int32_t yaw = body_imu.yaw() * 100;
-  int32_t pitch = body_imu.pitch() * 100;
-  int32_t roll = body_imu.roll() * 100;
-  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d %d ", roll, pitch, yaw);
-}
-
-void SeggerRtt::TxAngularSpeed() {
-  int32_t omega = chassis.x_.phi_dot * 100;  // 100rad/s
-  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d ", omega);
+void SeggerRtt::TxKiloFloat(float data) {
+  // 1000倍浮点数数据
+  int32_t kilo_data = static_cast<int32_t>(data * 1000);
+  SEGGER_RTT_printf(Channel(TxChannel::Ch1), "%d ", kilo_data);
 }
 
 void SeggerRtt::TxPower() {
@@ -149,6 +136,23 @@ void SeggerRtt::TxTorqueLimit() {
           r_torque_r = chassis.power_control_.restricted_torque_r * 1000;
   SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d ", torque_l, torque_r);
   SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d ", r_torque_l, r_torque_r);
+}
+
+void SeggerRtt::TxMaxSpeed() {
+  // int32_t max_speed = chassis.kLimit_.velocity_max_normal * 1000;  //
+  // 最大速度
+  int32_t torque =
+      (chassis.motor_torque_.wheel_left + chassis.motor_torque_.wheel_right) /
+      2 * 1000;                                            // 平均轮子力矩)
+  int32_t s_dot = chassis.x_d_.s_dot * 1000;               // 期望速度
+  int32_t power = ultra_cap.rx_msg_.chassis_power * 1000;  // 电管功率
+  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d %d ", torque, s_dot, power);
+}
+
+void SeggerRtt::TxMaxRotate() {
+  int32_t omega = chassis.x_.phi_dot * 1000;               // 角速度
+  int32_t power = ultra_cap.rx_msg_.chassis_power * 1000;  // 电管功率
+  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d ", omega, power);
 }
 
 void SeggerRtt::TxSeparator() {
