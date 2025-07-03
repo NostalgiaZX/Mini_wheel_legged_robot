@@ -76,7 +76,7 @@ void WheelLeggedChassis::Initialize() {
   reference_.yaw_velocity = 0.0f;
 
   // Initialize power limit
-  power_mode_ = PowerMode::ECONOMY;
+  // power_mode_ = PowerMode::ECONOMY;
   power_control_.Init();
 
   // Initialize PIDs
@@ -495,11 +495,11 @@ void WheelLeggedChassis::Observer() {
   slip_factor_ = 1.f - math::limitMax(fabs(a_x_imu_ - a_x_wheel_) / 20.f, 1.f);
 
   // Power mode Schmitt trigger
-  if (cap_comm_->rx_msg_.cap_voltage < 18000) {
-    power_mode_ = PowerMode::ECONOMY;
-  } else if (cap_comm_->rx_msg_.cap_voltage > 20000) {
-    power_mode_ = PowerMode::NORMAL;
-  }
+  // if (cap_comm_->rx_msg_.cap_voltage < 18000) {
+  //   power_mode_ = PowerMode::ECONOMY;
+  // } else if (cap_comm_->rx_msg_.cap_voltage > 20000) {
+  //   power_mode_ = PowerMode::NORMAL;
+  // }
 
   // 获取功率控制所需数据
   power_control_.Observe(*this);
@@ -674,6 +674,7 @@ void WheelLeggedChassis::Reference() {
     k = max_product / fabs(x_.s_dot * reference_.delta_yaw * factor);
   }
 
+  // locomotion
   x_d_.s = (displacement_mode_ == Displacement::CONTROL && slip_factor_ > 0.8f)
                ? x_d_.s + target_velocity * 1e-3f
                : x_.s;
@@ -683,17 +684,13 @@ void WheelLeggedChassis::Reference() {
   x_d_.phi_dot =
       math::limit(reference_.yaw_velocity, -kinematic_limit_.yaw_velocity_max,
                   kinematic_limit_.yaw_velocity_max);
+  // balance
   x_d_.theta_ll = ReferenceLegAngle(l_.l_l);
   x_d_.theta_ll_dot = 0.f;
   x_d_.theta_lr = ReferenceLegAngle(l_.l_r);
   x_d_.theta_lr_dot = 0.f;
   x_d_.theta_b = math::deg2rad(kPitchAngleOffset);
   x_d_.theta_b_dot = 0.f;
-
-  // if (fly_mode_ == FlyMode::ON) {
-  //   x_d_.theta_ll = 0;
-  //   x_d_.theta_lr = 0;
-  // }
 
   // reference for step
   // 台阶模式腿角向后打
@@ -2639,65 +2636,61 @@ float WheelLeggedChassis::WheelTorqueEquivalentForce(float wheel_torque,
 }
 
 void WheelLeggedChassis::CalculateKinematicLimit() {
-  power_control_.KinematicLimit(*this);
-
-  float velocity_max = 0;
-  float acceleration_max = 0;
-  float yaw_velocity_max = 0;
+  KinematicLimits limit{0, 0, 0};
+  power_control_.KinematicLimit(limit);
 
   if (displacement_mode_ == Displacement::NO_CONTROL) {
-    if (power_mode_ == PowerMode::NORMAL) {
-      velocity_max = kLimit_.velocity_max_normal;
-      acceleration_max = kLimit_.acceleration_max_normal;
-    } else {  // PowerMode::ECONOMY || PowerMode::MINIMUM
-      velocity_max = kLimit_.velocity_max_economy;
-      acceleration_max = kLimit_.acceleration_max_economy;
-    }
+    // if (power_mode_ == PowerMode::NORMAL) {
+    //   limit.velocity_max = kLimit_.velocity_max_normal;
+    //   limit.acceleration_max = kLimit_.acceleration_max_normal;
+    // } else {  // PowerMode::ECONOMY || PowerMode::MINIMUM
+    //   limit.velocity_max = kLimit_.velocity_max_economy;
+    //   limit.acceleration_max = kLimit_.acceleration_max_economy;
+    // }
+    limit.velocity_max =
+        math::limitMax(limit.velocity_max, kLimit_.velocity_max_normal);
+    limit.acceleration_max = kLimit_.acceleration_max;
   } else {
-    velocity_max = velocity_max, kLimit_.velocity_max_displacement;
-    acceleration_max = kLimit_.acceleration_max_displacement;
+    limit.velocity_max = kLimit_.velocity_max_displacement;
+    limit.acceleration_max = kLimit_.acceleration_max_displacement;
   }
 
-  yaw_velocity_max = power_control_.power2velocity_limit.power2yaw_velocity *
-                     sqrtf(power_control_.total_power_limit);
-  yaw_velocity_max =
-      power_control_.yaw_velocity_max_filter.update(yaw_velocity_max);
+  // limit.yaw_velocity_max = power_control_.power2limit.k_omega *
+  //                          sqrtf(power_control_.total_power_limit);
+  // limit.yaw_velocity_max =
+  //     power_control_.yaw_velocity_max_filter.update(limit.yaw_velocity_max);
 
-  yaw_velocity_max = math::limitMax(
-      yaw_velocity_max, 15.f * (1 - math::limitMax(fabs(x_.s_dot) / 2.f, 1.f)));
-
-  // if (fly_mode_ == FlyMode::ON) {
-  //   velocity_max = math::limitMax(velocity_max, kLimit_.velocity_max_fly);
-  //   acceleration_max =
-  //       math::limitMax(acceleration_max, kLimit_.acceleration_max_fly);
-  // }
+  limit.yaw_velocity_max =
+      math::limitMax(limit.yaw_velocity_max,
+                     15.f * (1 - math::limitMax(fabs(x_.s_dot) / 2.f, 1.f)));
 
   if (slope_mode_ == SlopeMode::ON) {
-    velocity_max = math::limitMax(velocity_max, kLimit_.velocity_max_slope);
-    acceleration_max =
-        math::limitMax(acceleration_max, kLimit_.acceleration_max_slope);
+    limit.velocity_max =
+        math::limitMax(limit.velocity_max, kLimit_.velocity_max_slope);
+    limit.acceleration_max =
+        math::limitMax(limit.acceleration_max, kLimit_.acceleration_max_slope);
   }
 
   if (chassis_mode_ == ChassisMode::JUMP_READY) {
     if (jump_target_ == JumpTarget::STEP300) {
-      velocity_max = kLimit_.velocity_max_jump_step300;
-      acceleration_max = kLimit_.acceleration_max_jump_step300;
+      limit.velocity_max = kLimit_.velocity_max_jump_step300;
+      limit.acceleration_max = kLimit_.acceleration_max_jump_step300;
     } else if (jump_target_ == JumpTarget::STEP200) {
-      velocity_max = kLimit_.velocity_max_jump_step200;
-      acceleration_max = kLimit_.acceleration_max_jump_step200;
+      limit.velocity_max = kLimit_.velocity_max_jump_step200;
+      limit.acceleration_max = kLimit_.acceleration_max_jump_step200;
     } else if (jump_target_ == JumpTarget::SLOPE) {
-      velocity_max = kLimit_.velocity_max_jump_slope;
-      acceleration_max = kLimit_.acceleration_max_jump_slope;
+      limit.velocity_max = kLimit_.velocity_max_jump_slope;
+      limit.acceleration_max = kLimit_.acceleration_max_jump_slope;
     }
   }
 
   if (l_.height > 0.3f && chassis_mode_ == ChassisMode::NORMAL) {
-    velocity_max = math::limitMax(velocity_max, 1.f);
+    limit.velocity_max = math::limitMax(limit.velocity_max, 1.f);
   }
 
-  kinematic_limit_.velocity_max = velocity_max;
-  kinematic_limit_.yaw_velocity_max = yaw_velocity_max;
-  kinematic_limit_.acceleration_max = acceleration_max;
+  kinematic_limit_.velocity_max = limit.velocity_max;
+  kinematic_limit_.yaw_velocity_max = limit.yaw_velocity_max;
+  kinematic_limit_.acceleration_max = limit.acceleration_max;
 }
 
 void WheelLeggedChassis::StopController() {
@@ -2882,13 +2875,13 @@ void WheelLeggedChassis::PowerControl::Observe(
 
 // 超电电压闭环 + 缓冲能量闭环
 float WheelLeggedChassis::PowerControl::ExtraPower(
-    const float max, const float cap_voltage, const float referee_power_limit,
-    const float referee_buffer) {
-  // TODO: PD控制? buffer低于20J，限制总功率为20w
+    const float max, const uint16_t cap_voltage,
+    const uint16_t referee_power_limit, const uint16_t referee_buffer) {
   return math::limit((cap_voltage * 1e-3f - 20) * 25.0f, 0, max) +
-         math::limit((cap_voltage * 1e-3f - 12) * 6.0f, -12, 0) +
-         math::limit(math::deadBand(referee_buffer - 40.0f, -15, 5) * 5.0f,
-                     -referee_power_limit + 20, 10);
+         math::limit((cap_voltage * 1e-3f - cap_voltage_min) * 12.0f, -12, 0) +
+         math::limit(
+             math::deadBand(referee_buffer - buffer_energy_min, -15, 5) * 5.0f,
+             -referee_power_limit + 20, 5);
 }
 
 float WheelLeggedChassis::PowerControl::MotorPowerEstimate(
@@ -2919,16 +2912,16 @@ float WheelLeggedChassis::PowerControl::ChassisPowerEstimate(
   return power_estimation.chassis;
 }
 
-void WheelLeggedChassis::PowerControl::KinematicLimit(
-    const WheelLeggedChassis& chassis) {
+void WheelLeggedChassis::PowerControl::KinematicLimit(KinematicLimits& limit) {
   // 计算实际最大功率
-  if (chassis.power_mode_ == PowerMode::NORMAL) {
-    extra_power_limit = extra_power_limit_normal;
-  } else if (chassis.power_mode_ == PowerMode::ECONOMY) {
-    extra_power_limit = extra_power_limit_economy;
-  } else if (chassis.power_mode_ == PowerMode::MINIMUM) {
-    extra_power_limit = extra_power_limit_minimum;
-  }
+  // if (chassis.power_mode_ == PowerMode::NORMAL) {
+  //   extra_power_limit = extra_power_limit_normal;
+  // } else if (chassis.power_mode_ == PowerMode::ECONOMY) {
+  //   extra_power_limit = extra_power_limit_economy;
+  // } else if (chassis.power_mode_ == PowerMode::MINIMUM) {
+  //   extra_power_limit = extra_power_limit_minimum;
+  // }
+  extra_power_limit = 150;  // TODO: 需要根据实际功率限制来调整
   total_power_limit =
       referee_power_limit + ExtraPower(extra_power_limit, cap_voltage,
                                        referee_power_limit, referee_buffer);
@@ -2939,13 +2932,14 @@ void WheelLeggedChassis::PowerControl::KinematicLimit(
   }
 
   // 计算最大速度
-  float velocity_max =
-      power2velocity_limit.power2velocity * sqrtf(total_power_limit);
+  float velocity_max = power2limit.k_v * sqrtf(total_power_limit);
   velocity_max = velocity_max_filter.update(velocity_max);
 
-  float yaw_velocity_max =
-      power2velocity_limit.power2yaw_velocity * sqrtf(total_power_limit);
+  float yaw_velocity_max = power2limit.k_omega * sqrtf(total_power_limit);
   yaw_velocity_max = yaw_velocity_max_filter.update(yaw_velocity_max);
+
+  limit.velocity_max = velocity_max;
+  limit.yaw_velocity_max = yaw_velocity_max;
 }
 
 // 不使用，和平衡控制耦合，so sad

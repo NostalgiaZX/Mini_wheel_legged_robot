@@ -249,8 +249,7 @@ class WheelLeggedChassis {
 
   enum class WorkMode { STOP, WORKING };
 
-  struct ChassisKinematicLimits {  // limit directly apply on kinematic
-                                   // reference
+  struct KinematicLimits {  // limit directly apply on kinematic reference
     float velocity_max;
     float acceleration_max;
     float yaw_velocity_max;
@@ -393,7 +392,7 @@ class WheelLeggedChassis {
 
   PredictState predictor_;
 
-  ChassisKinematicLimits kinematic_limit_;
+  KinematicLimits kinematic_limit_;
 
   StateVector x_;  // Feedback state vector
   float theta_ll_abs_,
@@ -650,10 +649,10 @@ class WheelLeggedChassis {
                              float omega) const;
     float ChassisPowerEstimate(float torque_l, float omega_l, float torque_r,
                                float omega_r);
-    float ExtraPower(float max, float cap_voltage, float referee_power_limit,
-                     float referee_buffer);
+    float ExtraPower(float max, uint16_t cap_voltage,
+                     uint16_t referee_power_limit, uint16_t referee_buffer);
     // 限制目标速度
-    void KinematicLimit(const WheelLeggedChassis& chassis);
+    void KinematicLimit(KinematicLimits& limit);
     // 限制输出力矩
     void WheelTorqueLimit(WheelLeggedChassis& chassis, Matrix_f32<4, 10>& K,
                           Matrix_f32<10, 1>& x_delta);
@@ -661,20 +660,20 @@ class WheelLeggedChassis {
     float C620Intensity2Torque(float intensity);  // 3508电机屁股
 
     // 实际最大功率 = 裁判系统功率限制 + 缓冲能量闭环 + 超电能量闭环
-    float cap_voltage;          // 超电电压
-    float referee_power_limit;  // 裁判系统功率限制
-    float referee_buffer;       // 缓冲能量
-    float extra_power_limit;    // 能量闭环提供的最大额外功率
+    uint16_t cap_voltage;          // 超电电压 0~26000mV
+    uint16_t referee_power_limit;  // 裁判系统功率限制
+    uint16_t referee_buffer;       // 缓冲能量
+    uint16_t extra_power_limit;    // 能量闭环提供的最大额外功率
 
-    float total_power_limit;   // 实际最大功率
-    float custom_power_limit;  // 用户自定义功率限制
+    float total_power_limit;      // 实际最大功率
+    uint16_t custom_power_limit;  // 用户自定义功率限制
 
     float restricted_torque_l;  // 限制后的左轮力矩
     float restricted_torque_r;  // 限制后的右轮力矩
 
-    const float extra_power_limit_minimum = 0.f;
-    const float extra_power_limit_economy = 100.f;  // todo:
-    const float extra_power_limit_normal = 150.f;
+    // const float extra_power_limit_minimum = 0.f;
+    // const float extra_power_limit_economy = 100.f;
+    // const float extra_power_limit_normal = 150.f;
 
     struct Estimation {
       float wheel_l;
@@ -684,28 +683,23 @@ class WheelLeggedChassis {
     } power_estimation;
 
     // 电机功率模型
-    // P =
     struct Model {
       struct M3508 {
-        const float k_T_omega = 0.99934;
-        const float k_T2 = 445.1901;
-        const float k_abs_omega = 0.022441;
+        const float k_T_omega = 0.99934f;
+        const float k_T2 = 445.1901f;
+        const float k_abs_omega = 0.022441f;
       } m3508;
     } power_model;
-    const float static_power = 10.f;  // 底盘静息功率
+    const uint16_t static_power = 10;  // 底盘静息功率
 
-    // 功率到目标速度系数 v_ref = k * sqrt(P)
-    // omega_ref = k * sqrt(P)
+    // 功率到目标速度系数 v_ref = k * sqrt(P) omega_ref = k * sqrt(P)
     struct Power2VelocityLimit {
-      const float power2velocity = 0.25f;     // TODO
-      const float power2yaw_velocity = 1.8f;  // TODO
-    } power2velocity_limit;
+      const float k_v = 0.20f;
+      const float k_omega = 1.8f;
+    } power2limit;
 
-    const float buffer_energy_min = 40.f;  // 最低缓冲能量
-    const float cap_voltage_ref = 22.f;    // 目标电容电压 TODO
-
-    PID cap_voltage_controller = PID();    // 电容能量PD控制 TODO
-    PID buffer_energy_controller = PID();  // 缓冲能量PD控制 TODO
+    const uint16_t buffer_energy_min = 40.f;  // 最低缓冲能量
+    const uint16_t cap_voltage_min = 16.f;    // 最低电容电压
 
     LowPassFilter velocity_max_filter{0.05, 2.7},
         yaw_velocity_max_filter{0.05, 5 * PI};
@@ -716,7 +710,7 @@ class WheelLeggedChassis {
   AverageDerivative l_r_ddot_calculator_ = AverageDerivative(100);
 
   // now power mode determine max extra power(capacity) we use
-  enum class PowerMode { NORMAL, ECONOMY, MINIMUM } power_mode_;
+  // enum class PowerMode { NORMAL, ECONOMY, MINIMUM } power_mode_;
 
   PID leg_angle_difference_limit_ = PID(150.f, 0.f, 10.f, 0.f, 50.f, 0.1f);
 
