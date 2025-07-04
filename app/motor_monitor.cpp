@@ -26,18 +26,16 @@ float TorqueToC620Intensity(const Motor& motor, const float& torque,
   // 3508在19.2减速比下的转矩系数为0.3
   // 转矩系数 = 0.3 / 19.2
   // 在这里的扭矩是转子输出端的扭矩
-  float intensity =
-      torque * (16384.f / 20.f) / (0.3f / 19.2f * fabs(motor.ratio_));
-  return intensity;
+  // torque * (16384.f / 20.f) / (0.3f / 19.2f * fabs(motor.ratio_));
+  return torque * 52428.8f / fabs(motor.ratio_);
 }
 
 float TorqueTo_DM8009_Intensity(const Motor& motor, const float& torque,
                                 const float& speed = 0) {
-  float intensity = torque * 312.68f / fabs(motor.ratio_);
   // 系数计算方式：k = 线性映射系数/转矩系数
   // 其中 线性映射系数 = 控制量最大值/Imax = 10000/41
   // 转矩系数 = 1.5*极对数*磁链*减速比*齿轮系数 = 1.5*21*0.004522*9*1
-  return intensity;
+  return torque * 312.68f / fabs(motor.ratio_);
 }
 
 // 电机停转速度上限(dps)
