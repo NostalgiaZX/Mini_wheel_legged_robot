@@ -323,8 +323,8 @@ class WheelLeggedChassis {
   void SetMotorTorque();  // 设置"最终"发送给电机的力矩
   void Predictor();  // Calculate the predicted changing rate of state vector
                      // according to the state space equation
-  void WheelSlipCompensation();  // Wheel torque closed loop control
-  void GroundSupportForce();     // Calculate the support force of the ground
+  void WheelTorqueCompensation();  // Wheel torque closed loop control
+  void GroundSupportForce();       // Calculate the support force of the ground
   bool IfRotateNeeded() const;
   void StartupFSM();               // Startup finite state machine
   void JumpFSM();                  // Jump finite state machine
@@ -482,7 +482,7 @@ class WheelLeggedChassis {
  private:
   IMU* body_imu_;
 
-  const uint16_t kStopTime = 1000;
+  const uint16_t kStopTime = 800;
   uint16_t stop_time_count_ = 0;
   uint16_t extend_start_tick_ = 0;
   float extend_start_leg_length_ = 0;
@@ -525,7 +525,7 @@ class WheelLeggedChassis {
   const float kRollAngleOffset = 0.03;
   const float kPitchAngleOffset = 0.f;
 #endif
-  PID wheel_slip_controller_ = PID(0.12f, 0.f, 0.f, 0.f, 5.f, 0.1f);
+  PID wheel_slip_controller_ = PID(0.12f, 0.f, 0.f, 0.f, 4.f, 0.1f);  // TODO
 
   // Joint motor encoder zero position offset
   // Unit: Degree
@@ -659,6 +659,10 @@ class WheelLeggedChassis {
 
     float C620Intensity2Torque(float intensity);  // 3508电机屁股
 
+    bool power_overflow = false;  // 是否功率溢出
+
+    bool keep_balance = true;  // 是否保持平衡
+
     // 实际最大功率 = 裁判系统功率限制 + 缓冲能量闭环 + 超电能量闭环
     uint16_t cap_voltage;          // 超电电压 0~26000mV
     uint16_t referee_power_limit;  // 裁判系统功率限制
@@ -668,8 +672,16 @@ class WheelLeggedChassis {
     float total_power_limit;      // 实际最大功率
     uint16_t custom_power_limit;  // 用户自定义功率限制
 
+    // 3508屁股
+    float torque_l, torque_r;  // N·m
+    float omega_l, omega_r;    // rad/s
+
+    float restricted_rate;
+
     float restricted_torque_l;  // 限制后的左轮力矩
     float restricted_torque_r;  // 限制后的右轮力矩
+
+    float restricted_power;  // 限制后的功率
 
     // const float extra_power_limit_minimum = 0.f;
     // const float extra_power_limit_economy = 100.f;
@@ -699,11 +711,14 @@ class WheelLeggedChassis {
     } power2limit;
 
     const uint16_t buffer_energy_min = 40.f;  // 最低缓冲能量
-    const uint16_t cap_voltage_min = 16.f;    // 最低电容电压
+    const uint16_t cap_voltage_min = 18.f;    // 最低电容电压
 
     LowPassFilter velocity_max_filter{0.05, 2.7},
         yaw_velocity_max_filter{0.05, 5 * PI};
   } power_control_;
+
+  // 限制轮子转速
+  PID speed_limit_controller_ = PID(0.3, 0, 0.1, 0, 3, 0.1);
 
  private:
   AverageDerivative l_l_ddot_calculator_ = AverageDerivative(100);
