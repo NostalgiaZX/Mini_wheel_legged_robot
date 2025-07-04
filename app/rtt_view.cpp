@@ -17,10 +17,12 @@
 #include "app/motor_monitor.h"
 #include "app/wheel_legged_chassis.h"
 #include "base/cap_comm/cap_comm.h"
+#include "base/referee_comm/referee_comm.h"
 
 extern CapComm ultra_cap;
 extern WheelLeggedChassis chassis;
 extern Gimbal gimbal;
+extern RefereeComm referee;
 
 namespace rtt {
 // RTT 发送缓冲区大小
@@ -70,8 +72,10 @@ void SeggerRtt::Handle() {
     return;
   }
 
-  TxKiloFloat(ultra_cap.rx_msg_.chassis_power);
-  TxKiloFloat(chassis.x_.phi_dot);
+  TxInt(chassis.power_control_.total_power_limit);
+  TxInt(ultra_cap.rx_msg_.chassis_power);
+  TxInt(referee.power_heat_data_.buffer_energy);
+  // TxInt(ultra_cap.rx_msg_.cap_voltage);
 
   // TxTimeStamp();
   TxSeparator();
@@ -110,23 +114,6 @@ void SeggerRtt::TxPower() {
 void SeggerRtt::TxPmPower() {
   int32_t pm_power = ultra_cap.rx_msg_.chassis_power * 1000;  // 电管功率
   SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d ", pm_power);
-}
-
-void SeggerRtt::TxMotorModel() {
-  int32_t torque_l = chassis.power_control_.C620Intensity2Torque(
-                         chassis.wheel_l_->motor_data_.current) *
-                     1000,
-          torque_r = chassis.power_control_.C620Intensity2Torque(
-                         chassis.wheel_r_->motor_data_.current) *
-                     1000,
-          omega_l = math::dps2radps(chassis.wheel_l_->control_data_.fdb_speed *
-                                    chassis.wheel_l_->ratio_) *
-                    1000,
-          omega_r = math::dps2radps(chassis.wheel_r_->control_data_.fdb_speed *
-                                    chassis.wheel_r_->ratio_) *
-                    1000;
-  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d %d %d ", torque_l, torque_r,
-                    omega_l, omega_r);
 }
 
 void SeggerRtt::TxTorqueLimit() {
