@@ -27,15 +27,15 @@ float TorqueToC620Intensity(const Motor& motor, const float& torque,
   // 转矩系数 = 0.3 / 19.2
   // 在这里的扭矩是转子输出端的扭矩
   // torque * (16384.f / 20.f) / (0.3f / 19.2f * fabs(motor.ratio_));
-  return torque * 52428.8f / fabs(motor.ratio_);
+  return math::limitAbs(torque * 52428.8f / fabs(motor.ratio_), 16384);
 }
 
-float TorqueTo_DM8009_Intensity(const Motor& motor, const float& torque,
-                                const float& speed = 0) {
+float TorqueToDm8009Intensity(const Motor& motor, const float& torque,
+                              const float& speed = 0) {
   // 系数计算方式：k = 线性映射系数/转矩系数
   // 其中 线性映射系数 = 控制量最大值/Imax = 10000/41
   // 转矩系数 = 1.5*极对数*磁链*减速比*齿轮系数 = 1.5*21*0.004522*9*1
-  return torque * 312.68f / fabs(motor.ratio_);
+  return math::limitAbs(torque * 312.68f / fabs(motor.ratio_), 10000);
 }
 
 // 电机停转速度上限(dps)
@@ -186,13 +186,13 @@ Motor wheel_r(Motor::M3508, -13.3f, Motor::TORQUE, PID(), PID(), false,
               wheel_kf_param, TorqueToC620Intensity);
 // Chassis joint motor 底盘关节电机
 Motor hip_l(Motor::DM8009, -20 / 15.0f, Motor::TORQUE, PID(), PID(), false,
-            joint_kf_param, TorqueTo_DM8009_Intensity);
+            joint_kf_param, TorqueToDm8009Intensity);
 Motor hip_r(Motor::DM8009, 20 / 15.0f, Motor::TORQUE, PID(), PID(), false,
-            joint_kf_param, TorqueTo_DM8009_Intensity);
+            joint_kf_param, TorqueToDm8009Intensity);
 Motor knee_l(Motor::DM8009, -20 / 16.0f, Motor::TORQUE, PID(), PID(), false,
-             joint_kf_param, TorqueTo_DM8009_Intensity);
+             joint_kf_param, TorqueToDm8009Intensity);
 Motor knee_r(Motor::DM8009, 20 / 16.0f, Motor::TORQUE, PID(), PID(), false,
-             joint_kf_param, TorqueTo_DM8009_Intensity);
+             joint_kf_param, TorqueToDm8009Intensity);
 // Friction wheel motors 摩擦轮电机
 const PID fricl_spid(4, 0, 0, 0, 16384);
 const PID fricr_spid(4, 0, 0, 0, 16384);
@@ -268,13 +268,13 @@ Motor wheel_r(Motor::M3508, -16.3f, Motor::TORQUE, PID(), PID(), false,
               wheel_kf_param, TorqueToC620Intensity);
 // Chassis joint motor 底盘关节电机
 Motor hip_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(), PID(), false,
-            joint_kf_param, TorqueTo_DM8009_Intensity);
+            joint_kf_param, TorqueToDm8009Intensity);
 Motor hip_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(), PID(), false,
-            joint_kf_param, TorqueTo_DM8009_Intensity);
+            joint_kf_param, TorqueToDm8009Intensity);
 Motor knee_l(Motor::DM8009, -1.0f, Motor::TORQUE, PID(), PID(), false,
-             joint_kf_param, TorqueTo_DM8009_Intensity);
+             joint_kf_param, TorqueToDm8009Intensity);
 Motor knee_r(Motor::DM8009, 1.0f, Motor::TORQUE, PID(), PID(), false,
-             joint_kf_param, TorqueTo_DM8009_Intensity);
+             joint_kf_param, TorqueToDm8009Intensity);
 // Friction wheel motors 摩擦轮电机
 const PID fricl_spid(4, 0, 0, 0, 16384);
 const PID fricr_spid(4, 0, 0, 0, 16384);
@@ -351,13 +351,13 @@ Motor wheel_r(Motor::M3508, -16.3f, Motor::TORQUE, PID(), PID(), false,
               wheel_kf_param, TorqueToC620Intensity);
 // Chassis joint motor 底盘关节电机
 Motor hip_l(Motor::DM8009, -20.0f / 15, Motor::TORQUE, PID(), PID(), false,
-            joint_kf_param, TorqueTo_DM8009_Intensity);
+            joint_kf_param, TorqueToDm8009Intensity);
 Motor hip_r(Motor::DM8009, 20.0f / 15, Motor::TORQUE, PID(), PID(), false,
-            joint_kf_param, TorqueTo_DM8009_Intensity);
+            joint_kf_param, TorqueToDm8009Intensity);
 Motor knee_l(Motor::DM8009, -20.0f / 16, Motor::TORQUE, PID(), PID(), false,
-             joint_kf_param, TorqueTo_DM8009_Intensity);
+             joint_kf_param, TorqueToDm8009Intensity);
 Motor knee_r(Motor::DM8009, 20.0f / 16, Motor::TORQUE, PID(), PID(), false,
-             joint_kf_param, TorqueTo_DM8009_Intensity);
+             joint_kf_param, TorqueToDm8009Intensity);
 // Friction wheel motors 摩擦轮电机
 const PID fricl_spid(4, 0, 0, 0, 16384);
 const PID fricr_spid(4, 0, 0, 0, 16384);
