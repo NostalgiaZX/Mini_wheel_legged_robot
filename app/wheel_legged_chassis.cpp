@@ -995,31 +995,21 @@ void WheelLeggedChassis::LocomotionController() {
 
   friction_control_k_ = k;
 
-  // Save the result
+  // LQR计算得到的力矩
   u_.T_wl = u.at(0);
   u_.T_wr = u.at(1);
   u_.T_hl = u.at(2);
   u_.T_hr = u.at(3);
-
-  // Wheel motor torques have been calculated
-  // Hip and knee motor torques need to be calculated by VMC (virtual model
-  // control)
-  motor_torque_.wheel_left = u_.T_wl;
-  motor_torque_.wheel_right = u_.T_wr;
-
-  // 1 / 16384 * 20 * 0.3 / 19.2 = 0.3125 3508电机屁股的力矩上限
-  const float torque_l_max = 0.3125f * wheel_l_->ratio_;
-  const float torque_r_max = 0.3125f * wheel_r_->ratio_;
-  motor_torque_.wheel_left =
-      math::limitAbs(motor_torque_.wheel_left, torque_l_max);
-  motor_torque_.wheel_right =
-      math::limitAbs(motor_torque_.wheel_right, torque_r_max);
 
   x_delta = x_delta.cwiseProduct(x_factor);
   power_control_.WheelTorqueLimit(*this, K, x_delta);
 
   HipTorqueCompensation();
   WheelTorqueCompensation();
+
+  // 最终发送给轮电机的力矩
+  motor_torque_.wheel_left = u_.T_wl;
+  motor_torque_.wheel_right = u_.T_wr;
 }
 
 void WheelLeggedChassis::HipTorqueCompensation() {
@@ -1303,21 +1293,21 @@ void WheelLeggedChassis::WheelTorqueCompensation() {
   // 两个omega同方向同符号的 减速比一正一负
   const float omega_l = math::dps2radps(wheel_l_->control_data_.fdb_speed);
   const float omega_r = math::dps2radps(wheel_r_->control_data_.fdb_speed);
-
+  // 防止小陀螺误触发
   if (reference_.yaw_velocity < kinematic_limit_.yaw_velocity_max * 0.4f) {
     if (fabs(omega_l) > omega_max) {
-      motor_torque_.wheel_left += speed_limit_controller_.calc(
-          omega_max * math::sign(omega_l), omega_l);
+      u_.T_wl += speed_limit_controller_.calc(omega_max * math::sign(omega_l),
+                                              omega_l);
     }
     if (fabs(omega_r) > omega_max) {
-      motor_torque_.wheel_right += speed_limit_controller_.calc(
-          omega_max * math::sign(omega_r), omega_r);
+      u_.T_wr += speed_limit_controller_.calc(omega_max * math::sign(omega_r),
+                                              omega_r);
     }
   }
   // 打滑控制
   const float offset = wheel_slip_controller_.calc(a_x_imu_, a_x_wheel_);
-  motor_torque_.wheel_left += offset;
-  motor_torque_.wheel_right += offset;
+  u_.T_wl += offset;
+  u_.T_wr += offset;
 }
 
 void WheelLeggedChassis::GroundSupportForce() {
@@ -2851,17 +2841,17 @@ void WheelLeggedChassis::TofData::RData::r_calc(float dis, float theta_b,
 }
 
 void WheelLeggedChassis::PowerControl::Init() {
-  referee_power_limit = 45.f;
-  referee_buffer = 40.f;
-  cap_voltage = 20.f;
+  referee_power_limit = 45;
+  referee_buffer = 40;
+  cap_voltage = 20000;
 
-  power_estimation.wheel_l = 0.f;
-  power_estimation.wheel_r = 0.f;
-  power_estimation.chassis = 0.f;
+  power_estimation.wheel_l = 0;
+  power_estimation.wheel_r = 0;
+  power_estimation.chassis = 0;
   power_estimation.chassis_power_filter.reset();
 
-  extra_power_limit = 0.f;
-  total_power_limit = 0.f;
+  extra_power_limit = 0;
+  total_power_limit = 0;
 
   velocity_max_filter.reset(2.7f);
   yaw_velocity_max_filter.reset(5 * PI);
@@ -2874,14 +2864,14 @@ void WheelLeggedChassis::PowerControl::Observe(
 
   // 超电电压
   if (cap->connect_.check()) {
-    cap_voltage = chassis.cap_comm_->rx_msg_.cap_voltage;
+    cap_voltage = cap->rx_msg_.cap_voltage;
   } else {
-    cap_voltage = 0;
+    cap_voltage = 20000;  // 将超电能量闭环功率置零
   }
 
   // 裁判系统
   if (referee->connect_.check()) {
-    if (referee->robot_status_.chassis_power_limit <= 0) {
+    if (referee->robot_status_.chassis_power_limit >= 2000) {
       // -1(65535): infinite power (unlimited)
       referee_power_limit = 200;
     } else {
@@ -2984,12 +2974,10 @@ void WheelLeggedChassis::PowerControl::WheelTorqueLimit(
       static Matrix_f32<4, 1> restricted_u;
       restricted_x_delta = x_delta;
       // 二分约束x_delta
-      float left = 0.f, right = 1.f;
-      float k = 0.5f;  // 最后x_delta = k * x_delta
-      // float restricted_x_delta[4] = {0};
+      float left = 0.f, right = 1.f, k = 0.5f;  // 最后x_delta = k * x_delta
       for (uint8_t i = 0; i < 5; i++) {
         // 计算削弱的x_delta前四项
-        k = (left + right) / 2.f;
+        k = (left + right) * 0.5f;
         restricted_x_delta.at(0, 0) = k * x_delta.at(0, 0);
         restricted_x_delta.at(1, 0) = k * x_delta.at(1, 0);
         restricted_x_delta.at(2, 0) = k * x_delta.at(2, 0);
@@ -3014,20 +3002,22 @@ void WheelLeggedChassis::PowerControl::WheelTorqueLimit(
         }
       }
       restricted_rate = k;
-      chassis.motor_torque_.wheel_left = restricted_torque_l;
-      chassis.motor_torque_.wheel_right = restricted_torque_r;
+      // Save the result
+      chassis.u_.T_wl = restricted_u.at(0);
+      chassis.u_.T_wr = restricted_u.at(1);
+      chassis.u_.T_hl = restricted_u.at(2);
+      chassis.u_.T_hr = restricted_u.at(3);
     } else {
       return;
       // 港科方案 可能保持不了平衡
-      // torque_l = tau_speed + tau_yaw + tau_else(balance, slip)
-      // torque_r = tau_speed - tau_yaw + tau_else(balance, slip)
+      // torque_l = tau_speed + tau_yaw + tau_else(balance)
+      // torque_r = tau_speed - tau_yaw + tau_else(balance)
       float tau_speed = 0, tau_yaw = 0;
       tau_speed = K.at(0, 0) * x_delta.at(0, 0) + K.at(0, 1) * x_delta.at(1, 0);
       tau_yaw = K.at(0, 2) * x_delta.at(2, 0) + K.at(0, 3) * x_delta.at(3, 0);
 
-      float tau_else_l = chassis.motor_torque_.wheel_left - tau_speed - tau_yaw;
-      float tau_else_r =
-          chassis.motor_torque_.wheel_right - tau_speed + tau_yaw;
+      float tau_else_l = chassis.u_.T_wl - tau_speed - tau_yaw;
+      float tau_else_r = chassis.u_.T_wr - tau_speed + tau_yaw;
 
       // 计算 k = tau_speed / tau_yaw
       float k = 1;
@@ -3094,8 +3084,8 @@ void WheelLeggedChassis::PowerControl::WheelTorqueLimit(
       restricted_torque_r =
           restricted_tau_speed - restricted_tau_yaw + tau_else_r;
 
-      chassis.motor_torque_.wheel_left = restricted_torque_l;
-      chassis.motor_torque_.wheel_right = restricted_torque_r;
+      chassis.u_.T_wl = restricted_torque_l;
+      chassis.u_.T_wr = restricted_torque_r;
     }
   }
 }
