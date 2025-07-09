@@ -88,6 +88,11 @@ void WheelLeggedChassis::Initialize() {
   wheel_slip_controller_.reset();
   leg_angle_difference_limit_.reset();
 
+  crawl_wheel_left_controller_.reset();
+  crawl_wheel_right_controller_.reset();
+  crawl_hip_left_controller_.reset();
+  crawl_hip_right_controller_.reset();
+
   // Initialize filters
   theta_ll_ddot_ = theta_lr_ddot_ = 0.f;
   s_ddot_ = 0.f;
@@ -848,7 +853,9 @@ void WheelLeggedChassis::Reference() {
 
     // 缓冲能量20J以下放弃平衡
     if (power_control_.referee_buffer <= power_control_.buffer_energy_min) {
-      l = kLimit_.leg_length_min - 0.05f;
+      l = kLimit_.leg_length_min - 0.02f;
+      x_d_.theta_ll = math::deg2rad(-10.f);
+      x_d_.theta_lr = math::deg2rad(-10.f);
     }
   }
 
@@ -871,9 +878,14 @@ void WheelLeggedChassis::Reference() {
 }
 
 void WheelLeggedChassis::Controller() {
-  LocomotionController();
+  if (power_control_.referee_buffer > power_control_.buffer_energy_min) {
+    LocomotionController();
+    SupportForce(SupportForceMode::NORMAL);
+  } else {
+    CrawlController();
+    SupportForce(SupportForceMode::STARTUP);
+  }
 
-  SupportForce(SupportForceMode::NORMAL);
   VirtualModelControl();
 }
 
@@ -911,14 +923,6 @@ void WheelLeggedChassis::LocomotionController() {
                                     {0, 0, 0, 0, r, r, r, r, 0, 0},
                                     {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
                                     {0, 0, 0, 0, 1, 1, 1, 1, 0, 0}};
-    factor = Matrix_f32<4, 10>(factor_data);
-  } else if (power_control_.referee_buffer <=
-             power_control_.buffer_energy_min) {
-    // 两轮车
-    float32_t factor_data[4][10] = {{1, 1, 1, 1, 0, 0, 0, 0, 0, 0},
-                                    {1, 1, 1, 1, 0, 0, 0, 0, 0, 0},
-                                    {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
-                                    {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}};
     factor = Matrix_f32<4, 10>(factor_data);
   } else {
     float32_t factor_data[4][10] = {{f, f, f, f, 1, 1, 1, 1, f, f},
@@ -2777,6 +2781,22 @@ void WheelLeggedChassis::StopFSM() {
       stop_time_count_ = 0;
     }
   }
+}
+
+void WheelLeggedChassis::CrawlController() {
+  // 轮速度 spid 控制
+  float follow_speed = (x_d_.phi - x_.phi) * 0.2f;
+  u_.T_wl = crawl_wheel_left_controller_.calc(
+      (-x_d_.s_dot + follow_speed + x_d_.phi_dot * p_.R_l) / p_.R_w,
+      math::dps2radps(wheel_l_->realSpeed()));
+  u_.T_wr = crawl_wheel_right_controller_.calc(
+      (-x_d_.s_dot - follow_speed - x_d_.phi_dot * p_.R_l) / p_.R_w,
+      math::dps2radps(wheel_r_->realSpeed()));
+  motor_torque_.wheel_left = u_.T_wl;
+  motor_torque_.wheel_right = u_.T_wr;
+  // 腿摆角 kp 控制
+  u_.T_hl = crawl_hip_left_controller_.calc(x_d_.theta_ll, x_.theta_ll);
+  u_.T_hr = crawl_hip_right_controller_.calc(x_d_.theta_lr, x_.theta_lr);
 }
 
 void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,

@@ -315,6 +315,7 @@ class WheelLeggedChassis {
   void Controller();     // Function calculating torques of all motors
   void StartupController();  // Rotate the legs to lift the knee off the ground
   void StopController();     // 缓停控制器 三档时保护腿
+  void CrawlController();    // 缓冲能量危险时切两轮车模式
   void LocomotionController();               // locomotion controller
   void HipTorqueCompensation();              // 两条腿的角度差的力矩补偿
   void SupportForce(SupportForceMode mode);  // 计算虚拟支持力
@@ -478,6 +479,12 @@ class WheelLeggedChassis {
   PID leg_length_controller_r_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
   PID roll_position_controller_ = PID(40, 0, 50, 0, 10, 0.1);
   PID roll_velocity_controller_ = PID(40, 0, 0, 0, 150);
+
+  // TODO: 调参
+  PID crawl_wheel_left_controller_ = PID(0.01f, 0, 0, 0, 4, 0.1f);
+  PID crawl_wheel_right_controller_ = PID(0.01f, 0, 0, 0, 4, 0.1f);
+  PID crawl_hip_left_controller_ = PID(18.f, 0.f, 1e4f, 0.f, 30.f, 0.1f);
+  PID crawl_hip_right_controller_ = PID(18.f, 0.f, 1e4f, 0.f, 30.f, 0.1f);
 
  private:
   IMU* body_imu_;
