@@ -2678,9 +2678,9 @@ float WheelLeggedChassis::SpringEquivalentForce(float l, float phi_2) {
 float WheelLeggedChassis::WheelTorqueEquivalentForce(float wheel_torque,
                                                      float phi_2) {
   return wheel_torque * cosf(phi_2) /
-         (sinf(phi_2) *
-          (p_.leg.A * cosf(phi_2) +
-           sqrtf(powf(p_.leg.B, 2) - pow(p_.leg.A, 2)) * powf(sinf(phi_2), 2)));
+         (sinf(phi_2) * (p_.leg.A * cosf(phi_2) +
+                         sqrtf(powf(p_.leg.B, 2) - powf(p_.leg.A, 2)) *
+                             powf(sinf(phi_2), 2)));
 }
 
 float WheelLeggedChassis::motorPower(const Motor::Type_e& type, const float& i,
