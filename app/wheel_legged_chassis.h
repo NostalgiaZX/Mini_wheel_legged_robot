@@ -656,12 +656,9 @@ class WheelLeggedChassis {
     // 限制输出力矩
     void WheelTorqueLimit(WheelLeggedChassis& chassis, Matrix_f32<4, 10>& K,
                           Matrix_f32<10, 1>& x_delta);
-
-    float C620Intensity2Torque(float intensity);  // 3508电机屁股
+    float C620Intensity2Torque(float intensity);  // M3508电机屁股力矩输出
 
     bool power_overflow = false;  // 是否功率溢出
-
-    bool keep_balance = true;  // 是否保持平衡
 
     // 实际最大功率 = 裁判系统功率限制 + 缓冲能量闭环 + 超电能量闭环
     uint16_t cap_voltage;          // 超电电压 0~26000mV
@@ -672,16 +669,13 @@ class WheelLeggedChassis {
     float total_power_limit;      // 实际最大功率
     uint16_t custom_power_limit;  // 用户自定义功率限制
 
-    // 3508屁股
-    float torque_l, torque_r;  // N·m
-    float omega_l, omega_r;    // rad/s
+    float torque_l, torque_r;  // 3508电机屁股 N·m
+    float omega_l, omega_r;    // 3508电机屁股 rad/s
 
+    float restricted_torque_l;  // 限制后的左轮力矩(过减速箱)
+    float restricted_torque_r;  // 限制后的右轮力矩(过减速箱)
+    float restricted_power;     // 限制后的功率
     float restricted_rate;
-
-    float restricted_torque_l;  // 限制后的左轮力矩
-    float restricted_torque_r;  // 限制后的右轮力矩
-
-    float restricted_power;  // 限制后的功率
 
     // const float extra_power_limit_minimum = 0.f;
     // const float extra_power_limit_economy = 100.f;
@@ -710,15 +704,17 @@ class WheelLeggedChassis {
       const float k_omega = 1.8f;
     } power2limit;
 
-    const uint16_t buffer_energy_min = 40.f;  // 最低缓冲能量
-    const uint16_t cap_voltage_min = 18.f;    // 最低电容电压
+    const uint8_t buffer_energy_target =
+        40;  // 超电控制缓冲能量目标值 超电工作时不应低于此值
+    const uint8_t buffer_energy_min = 15;  // 最低缓冲能量 低于此值放弃平衡
+    const uint8_t cap_voltage_min = 18;    // 最低电容电压
 
     LowPassFilter velocity_max_filter{0.05, 2.7},
         yaw_velocity_max_filter{0.05, 5 * PI};
   } power_control_;
 
   // 限制轮子转速
-  PID speed_limit_controller_ = PID(0.3, 0, 0.1, 0, 3, 0.1);
+  PID speed_limit_controller_ = PID(0.4, 0, 0.1, 0, 4, 0.1);
 
  private:
   AverageDerivative l_l_ddot_calculator_ = AverageDerivative(100);

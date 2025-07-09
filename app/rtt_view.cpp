@@ -75,6 +75,8 @@ void SeggerRtt::Handle() {
   TxInt(chassis.power_control_.total_power_limit);
   TxInt(ultra_cap.rx_msg_.chassis_power);
   TxInt(referee.power_heat_data_.buffer_energy);
+  TxTenFloat(chassis.wheel_slip_controller_.output_);
+  TxTenFloat(chassis.speed_limit_controller_.output_);
   // TxInt(ultra_cap.rx_msg_.cap_voltage);
 
   // TxTimeStamp();
@@ -98,6 +100,18 @@ void SeggerRtt::TxKiloFloat(float data) {
   // 1000倍浮点数数据
   int32_t kilo_data = static_cast<int32_t>(data * 1000);
   SEGGER_RTT_printf(Channel(TxChannel::Ch1), "%d ", kilo_data);
+}
+
+void SeggerRtt::TxHundredFloat(float data) {
+  // 100倍浮点数数据
+  int32_t hundred_data = static_cast<int32_t>(data * 100);
+  SEGGER_RTT_printf(Channel(TxChannel::Ch1), "%d ", hundred_data);
+}
+
+void SeggerRtt::TxTenFloat(float data) {
+  // 10倍浮点数数据
+  int32_t ten_data = static_cast<int32_t>(data * 10);
+  SEGGER_RTT_printf(Channel(TxChannel::Ch1), "%d ", ten_data);
 }
 
 void SeggerRtt::TxPower() {

@@ -14,16 +14,17 @@
 #include <cmath>
 
 #include "app/_robot_switch.h"
-#include "lib/arm_math/arm_math.h"
+#include "base/common/math.h"
 
 // Motor parameter config
 // 电机参数配置
 
 float TorqueToC620Intensity(const Motor& motor, const float& torque,
                             const float& speed = 0) {
+  // 从最后轮子的扭矩输出到发送给3508的控制量
   // 系数计算方式：k = 线性映射系数/转矩系数
   // 其中 线性映射系数 = 控制量最大值/Imax = 16384/20
-  // 3508在19.2减速比下的转矩系数为0.3
+  // 3508电机屁股(无减速箱)在19.2减速比下的转矩系数为0.3
   // 转矩系数 = 0.3 / 19.2
   // 在这里的扭矩是转子输出端的扭矩
   // torque * (16384.f / 20.f) / (0.3f / 19.2f * fabs(motor.ratio_));
