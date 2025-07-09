@@ -2758,7 +2758,7 @@ void WheelLeggedChassis::StopFSM() {
     }
   } else if (stop_state_ == StopState::ROTATE) {
     stop_time_count_++;
-    if (x_.theta_ll < -PI / 4 && x_.theta_lr < -PI / 4) {
+    if (x_.theta_ll < -PI / 3.5 && x_.theta_lr < -PI / 3.5) {
       stop_state_ = StopState::EXTEND;
       extend_start_tick_ = stop_time_count_;
       extend_start_leg_length_ = (l_.l_l + l_.l_r) / 2.f;
