@@ -170,7 +170,12 @@ typedef struct {
   //   • 1 为被己方占领，
   //   • 2 为被对方占领，
   //   • 3 为被双方占领。
-  // • bit 23-31：保留位
+  // • bit 23-24：己方堡垒增益点的占领状态，
+  //   • 0 为未被占领，
+  //   • 1 为被己方占领，
+  //   • 2 为被对方占领，
+  //   • 3 为被双方占领。
+  // • bit 25-31：保留位
   uint32_t event_data;
 } __packed event_data_t;
 
@@ -270,7 +275,7 @@ typedef struct {
 typedef struct {
   // 机器人回血增益（百分比，值为10表示每秒恢复血量上限的10%）
   uint8_t recovery_buff;
-  // 机器人射击热量冷却倍率（直接值，值为5表示5倍冷却）
+  // 机器人射击热量冷却倍率（直接值，值为5表示5倍冷却；堡垒增益点提供的固定热量冷却增益暂不适用）
   uint8_t cooling_buff;
   // 机器人防御增益（百分比，值为50表示50%防御增益）
   uint8_t defence_buff;
@@ -292,16 +297,13 @@ typedef struct {
 // 注：0x0206 的受伤害情况为机器人裁判系统本地判定，即时发送，但实际是否受到对
 //    应伤害受规则条例影响，请以服务器最终判定为准。
 typedef struct {
-  // 当扣血原因为装甲模块被弹丸攻击、受撞击、离线或测速模块离线时，
+  // bit 0-3：当扣血原因为装甲模块被弹丸攻击、受撞击、离线或测速模块离线时，
   // 该4 bit组成的数值为装甲模块或测速模块的ID编号；
   // 当其他原因导致扣血时，该数值为0
   uint8_t armor_id : 4;
-  // 血量变化类型
+  // bit 4-7：血量变化类型
   // • 0：装甲模块被弹丸攻击导致扣血
-  // • 1：裁判系统重要模块离线导致扣血
-  // • 2：射击初速度超限导致扣血
-  // • 3：射击热量超限导致扣血
-  // • 4：底盘功率超限导致扣血
+  // • 1：装甲模块或超级电容管理模块离线导致扣血
   // • 5：装甲模块受到撞击导致扣血
   uint8_t HP_deduction_reason : 4;
 } __packed hurt_data_t;
@@ -323,20 +325,24 @@ typedef struct {
   float initial_speed;
 } __packed shoot_data_t;
 
-// 0x0208 6 允许发弹量，固定10Hz频率发送 服务器→己方英雄、步兵、哨兵、空中机器人
+// 0x0208 8 允许发弹量，固定10Hz频率发送
+// 服务器→己方英雄、步兵、哨兵、空中机器人
 typedef struct {
-  // 17mm弹丸允许发弹量
+  // 机器人自身拥有的17mm弹丸允许发弹量
   uint16_t projectile_allowance_17mm;
   // 42mm弹丸允许发弹量
   uint16_t projectile_allowance_42mm;
   // 剩余金币数量
   uint16_t remaining_gold_coin;
+  // 堡垒增益点提供的储备17mm弹丸允许发弹量；
+  // 该值与机器人是否实际占领堡垒无关
+  uint16_t projectile_allowance_fortress;
 } __packed projectile_allowance_t;
 
 // 0x0209 4 机器人RFID模块状态，固定以3Hz频率发送
 // 服务器→己方装有RFID模块的机器人
 typedef struct {
-  // bit 位值为1/0的含义：是否已检测到该增益点RFID
+  // bit 位值为1/0的含义：是否已检测到该增益点RFID卡
   // • bit 0：己方基地增益点
   // • bit 1：己方中央高地增益点
   // • bit 2：对方中央高地增益点
@@ -361,7 +367,8 @@ typedef struct {
   // • bit 21：己方大资源岛增益点
   // • bit 22：对方大资源岛增益点
   // • bit 23：中心增益点（仅 RMUL 适用）
-  // • bit 24-31：保留
+  // • bit 24：对方堡垒增益点
+  // • bit 25-31：保留
   // 注：所有RFID卡仅在赛内生效。在赛外，即使检测到对应的RFID卡，对应值也为0。
   uint32_t rfid_status;
 } __packed rfid_status_t;
@@ -656,7 +663,7 @@ typedef struct {
   uint16_t reserved;
 } __packed custom_client_data_t;
 
-// 0x0307 103 选手端小地图接收哨兵数据，频率上限为1Hz
+// 0x0307 103 选手端小地图接收路径数据，频率上限为1Hz
 // 哨兵/半自动控制机器人→对应操作手选手端
 typedef struct {
   // 1：到目标点攻击

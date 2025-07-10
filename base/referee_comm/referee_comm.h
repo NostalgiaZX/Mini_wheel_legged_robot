@@ -61,19 +61,19 @@ class RefereeComm {
   referee_warning_t referee_warning_;  // 裁判警告数据
   dart_info_t dart_info_;              // 飞镖发射相关数据
 
-  robot_status_t robot_status_;  // 机器人性能体系数据
+  robot_status_t robot_status_;        // 机器人性能体系数据
   power_heat_data_t power_heat_data_;  // 实时底盘缓冲能量和射击热量数据
   robot_pos_t robot_pos_;              // 机器人位置数据
   buff_t buff_;                        // 机器人增益和底盘能量数据
   hurt_data_t hurt_data_;              // 伤害状态数据
   shoot_data_t shoot_data_;            // 实时射击数据
-  projectile_allowance_t projectile_allowance_;  // 允许发弹量
-  rfid_status_t rfid_status_;                    // 机器人RFID模块状态
-  dart_client_cmd_t dart_client_cmd_;            // 飞镖选手端指令数据
+  projectile_allowance_t projectile_allowance_;    // 允许发弹量
+  rfid_status_t rfid_status_;                      // 机器人RFID模块状态
+  dart_client_cmd_t dart_client_cmd_;              // 飞镖选手端指令数据
   ground_robot_position_t ground_robot_position_;  // 地面机器人位置数据
   radar_mark_data_t radar_mark_data_;              // 雷达标记进度数据
-  sentry_info_t sentry_info_;  // 哨兵自主决策信息同步
-  radar_info_t radar_info_;    // 雷达自主决策信息同步
+  sentry_info_t sentry_info_;                      // 哨兵自主决策信息同步
+  radar_info_t radar_info_;                        // 雷达自主决策信息同步
 
   // todo: interactive data
   custom_robot_data_t custom_robot_data_;  // 自定义控制器交互数据(另外实现)
@@ -82,8 +82,8 @@ class RefereeComm {
   remote_control_t remote_control_;  // 键鼠遥控数据(todo，文档混乱)
   map_robot_data_t map_robot_data_;  // 选手端小地图接收雷达数据
   custom_client_data_t
-      custom_client_data_;  // 自定义控制器与选手端交互数据(todo，文档混乱)
-  map_data_t map_data_;        // 选手端小地图接收哨兵数据
+      custom_client_data_;     // 自定义控制器与选手端交互数据(todo，文档混乱)
+  map_data_t map_data_;        // 选手端小地图接收路径数据
   custom_info_t custom_info_;  // 选手端小地图接收机器人数据
   robot_custom_data_t robot_custom_data_;  // 自定义控制器接收机器人数据
 
