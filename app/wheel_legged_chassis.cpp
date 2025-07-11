@@ -55,7 +55,7 @@ void WheelLeggedChassis::Initialize() {
   // Initialize FSMs
   work_mode_ = WorkMode::STOP;
   last_work_mode_ = WorkMode::STOP;
-  startup_state_ = StartupState::ROTATE;
+  startup_state_ = StartupState::ZERO_CALIBRATION;
   stop_state_ = StopState::FINISHED;
   chassis_mode_ = ChassisMode::NORMAL;
 
@@ -339,9 +339,6 @@ void WheelLeggedChassis::Handle() {
     StopController();
   }
   StartupFSM();
-  if (work_mode_ == WorkMode::STOP && last_work_mode_ == WorkMode::WORKING) {
-    stop_tick = HAL_GetTick();
-  }
   last_work_mode_ = work_mode_;
 
   // 最终发送给关节的力矩
@@ -360,8 +357,10 @@ void WheelLeggedChassis::MotorOffset() {
 }
 
 void WheelLeggedChassis::ZeroCalibrate() {
-  if (!hip_r_->connect_.check() || !hip_l_->connect_.check() ||
-      !knee_r_->connect_.check() || !knee_l_->connect_.check()) {
+  // 若已完成调零或有电机断连，不执行调零程序
+  if (zero_calibrated || !hip_r_->connect_.check() ||
+      !hip_l_->connect_.check() || !knee_r_->connect_.check() ||
+      !knee_l_->connect_.check()) {
     return;
   }
 
@@ -379,27 +378,40 @@ void WheelLeggedChassis::ZeroCalibrate() {
       -180 / fabs(knee_r_->ratio_), 180 / fabs(knee_r_->ratio_));
   float delta_hip_l = normalize_hip_l - hip_l_->motor_data_.angle - 31;
   float delta_knee_l = normalize_knee_l - knee_l_->motor_data_.angle + 31;
+
   float delta_hip_r = normalize_hip_r - hip_r_->motor_data_.angle - 31;
   float delta_knee_r = normalize_knee_r - knee_r_->motor_data_.angle + 31;
   float delta_l = normalize_hip_l - normalize_knee_l;
   float delta_r = normalize_hip_r - normalize_knee_r;
-  if (!zero_calibrated) {
-    float circle_l = math::round(delta_l / 360 * 20);
-    float circle_r = math::round(delta_r / 360 * 20);
-    d_l = delta_l / 360 * 20;
-    d_r = delta_r / 360 * 20;
-    c_l = circle_l;
-    c_r = circle_r;
+  float circle_l = math::round(delta_l / 360 * 20);
+  float circle_r = math::round(delta_r / 360 * 20);
 
-    joint_motor_zero_calibration_.hip_l =
-        circle_l * 360.0f / fabs(hip_l_->ratio_) + delta_hip_l;
-    joint_motor_zero_calibration_.hip_r =
-        circle_r * 360.0f / fabs(hip_r_->ratio_) + delta_hip_r;
-    joint_motor_zero_calibration_.knee_l =
-        circle_l * 360.0f / fabs(knee_l_->ratio_) + delta_knee_l;
-    joint_motor_zero_calibration_.knee_r =
-        circle_r * 360.0f / fabs(knee_r_->ratio_) + delta_knee_r;
+  d_l = delta_l / 360 * 20;
+  d_r = delta_r / 360 * 20;
+  c_l = circle_l;
+  c_r = circle_r;
+  // 若调零结果不接近整数或电机运动速度不接近零，认为调零结果不可信
+  if (fabs(d_l - c_l) > 0.2 || fabs(d_r - c_r) > 0.2 ||
+      fabs(hip_l_->motor_data_.rotate_speed) > 3.f ||
+      fabs(hip_r_->motor_data_.rotate_speed) > 3.f ||
+      fabs(knee_r_->motor_data_.rotate_speed) > 3.f ||
+      fabs(knee_l_->motor_data_.rotate_speed) > 3.f) {
+    zero_calibrated_count = 0;
+    return;
+  }
+  zero_calibrated_count++;
 
+  joint_motor_zero_calibration_.hip_l =
+      circle_l * 360.0f / fabs(hip_l_->ratio_) + delta_hip_l;
+  joint_motor_zero_calibration_.hip_r =
+      circle_r * 360.0f / fabs(hip_r_->ratio_) + delta_hip_r;
+  joint_motor_zero_calibration_.knee_l =
+      circle_l * 360.0f / fabs(knee_l_->ratio_) + delta_knee_l;
+  joint_motor_zero_calibration_.knee_r =
+      circle_r * 360.0f / fabs(knee_r_->ratio_) + delta_knee_r;
+  // 调零至少持续一秒
+  if (zero_calibrated_count >= 500) {
+    zero_calibrated_count = 0;
     zero_calibrated = true;
   }
 }
@@ -1249,7 +1261,11 @@ float WheelLeggedChassis::SimilarPartialThetaKnee() {
 
 void WheelLeggedChassis::SetMotorTorque() {
   if ((work_mode_ == WorkMode::STOP && stop_state_ == StopState::FINISHED) ||
-      !AllMotorsConnected() || !GMY.connect_.check()) {
+      !AllMotorsConnected() || !GMY.connect_.check() || !zero_calibrated) {
+    if (!(hip_l_->connect_.check() && hip_r_->connect_.check() &&
+          knee_l_->connect_.check() && knee_r_->connect_.check())) {
+      zero_calibrated = false;
+    }
     wheel_l_->targetTorque() = 0.f;
     wheel_r_->targetTorque() = 0.f;
     knee_l_->targetTorque() = 0.f;
@@ -1432,9 +1448,7 @@ bool WheelLeggedChassis::IfRotateNeeded() const {
 }
 
 void WheelLeggedChassis::StartupFSM() {
-  if (work_mode_ == WorkMode::STOP && HAL_GetTick() - stop_tick > 500 &&
-      stop_state_ == StopState::FINISHED) {
-    zero_calibrated = false;
+  if (!zero_calibrated) {
     startup_state_ = StartupState::ZERO_CALIBRATION;
   }
   if (startup_state_ == StartupState::ZERO_CALIBRATION) {

@@ -70,6 +70,7 @@ class WheelLeggedChassis {
     PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY
   };
   bool zero_calibrated = false;
+  uint16_t zero_calibrated_count = 0;
 
   enum class StopState { SQUAT, ROTATE, EXTEND, FINISHED };
   enum class RaceMode { OFF, ON } race_mode_ = RaceMode::OFF;
@@ -436,7 +437,6 @@ class WheelLeggedChassis {
   const SpringType spring_type_;
 
   WorkMode work_mode_, last_work_mode_;
-  uint32_t stop_tick;
 
   ChassisMode chassis_mode_;
 
