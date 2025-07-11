@@ -56,7 +56,7 @@ extern TOFComm tof_comm;
 
 #if ROBOT_NATIONAL_SILVER
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
-    51.06f - (-131.61f), 51.06f - (-81.44f), 113.06f - (-83.29f),
+    51.06f - (-97.98f), 51.06f - (-81.44f), 113.06f - (124.14f),
     113.06f - (18.11f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA15, chassis_joint_offset};
