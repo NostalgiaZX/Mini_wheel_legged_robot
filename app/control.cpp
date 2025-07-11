@@ -561,7 +561,7 @@ void robotControl(void) {
     gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
 
     shoot.fricOn();
-    shoot.setCD(40);
+    shoot.setCD(50);
     if (rc.channel_.r_col <= -630) {
       shoot.shootOneBullet();
     } else if (rc.channel_.r_col >= 630 && last_rc_channel.r_col < 630) {
@@ -582,7 +582,7 @@ void robotControl(void) {
     gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
 
     shoot.fricOn();
-    shoot.setCD(40);
+    shoot.setCD(50);
 
     if (last_rc_switch.l != rc.switch_.l || last_rc_switch.r != rc.switch_.r) {
       cv_comm.mode_ = CVMode::AUTOAIM;
@@ -896,7 +896,7 @@ void robotControl(void) {
         // 左键发射
         if (rc.mouse_.press_l) {
           autoaim.setState(true, true);
-          shoot.setCD(40);
+          shoot.setCD(50);
         } else {
           autoaim.setState(true, false);
           shoot.setCD(500);
