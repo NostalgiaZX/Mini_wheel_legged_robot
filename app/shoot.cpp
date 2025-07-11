@@ -21,7 +21,7 @@ const float stir_step_angle = 360.f / 10.f;
 
 // 拨盘电机零点 = 预置状态下的 stir.motor_data_.ecd_angle
 #if ROBOT_NATIONAL_SILVER
-float stir_zero_ecd = 206.6;  // 207.729614 + 10;
+float stir_zero_ecd = 26.6;  // 207.729614 + 10;
 #elif ROBOT_NATIONAL_BLACK
 float stir_zero_ecd = 0.f;
 #elif ROBOT_LEAGUE_HERO
