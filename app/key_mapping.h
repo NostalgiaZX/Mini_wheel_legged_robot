@@ -44,8 +44,8 @@
 
 // 跳跃目标配置
 #define KEY_CHANGE_TARGET KEY_SHIFT
-#define KEY_LEFT_JUMP_TARGET KEY_X   // 小跳200mm台阶
-#define KEY_RIGHT_JUMP_TARGET KEY_C  // 倒飞坡
+#define KEY_LEFT_JUMP_TARGET KEY_A   // 小跳200mm台阶
+#define KEY_RIGHT_JUMP_TARGET KEY_D  // 倒飞坡
 
 // 手动刷新UI
 #define KEY_REFRESH_UI KEY_G  // 刷新UI

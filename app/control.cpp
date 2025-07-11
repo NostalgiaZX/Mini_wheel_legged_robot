@@ -727,7 +727,7 @@ void robotControl(void) {
     }
 
     // 跳跃模式
-    if (IsPressed(KEY_CONFIGURE)) {
+    if (IsPressed(KEY_CHANGE_TARGET)) {
       if (!IsLastPressed(KEY_RIGHT_JUMP_TARGET) &&
           IsPressed(KEY_RIGHT_JUMP_TARGET)) {
         if (chassis.GetJumpTarget() ==
@@ -785,7 +785,6 @@ void robotControl(void) {
         chassis.JumpStart();
       } else if (IsPressed(KEY_RESET)) {
         chassis.ForceNormal();
-        chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP300);
       }
     }
 
