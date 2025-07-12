@@ -10,17 +10,44 @@
  */
 
 #include "rtt_view.h"
-#include "lib/RTT/SEGGER_RTT.h"
-
+#include "app/_robot_switch.h"
+#include "app/autoaim.h"
+#include "app/board_comm.h"
+#include "app/control.h"
 #include "app/gimbal.h"
 #include "app/imu_monitor.h"
+#include "app/key_mapping.h"
 #include "app/motor_monitor.h"
+#include "app/shoot.h"
 #include "app/wheel_legged_chassis.h"
+#include "base/bsp/bsp_buzzer.h"
+#include "base/bsp/bsp_led.h"
 #include "base/cap_comm/cap_comm.h"
+#include "base/common/math.h"
+#include "base/cv_comm/cv_comm.h"
+#include "base/imu/imu_comm.h"
+#include "base/referee_comm/referee_comm.h"
+#include "base/referee_comm/referee_ui.h"
+#include "base/remote/remote.h"
+#include "base/remote/wfly.h"
+#include "base/servo/servo.h"
+#include "base/tof_comm/tof_comm.h"
+#include "lib/RTT/SEGGER_RTT.h"
 
 extern CapComm ultra_cap;
 extern WheelLeggedChassis chassis;
 extern Gimbal gimbal;
+extern CVComm cv_comm;
+extern RC rc;
+extern RefereeComm referee;
+extern UI ui;
+extern BoardComm board_comm;
+extern ImuComm imu_comm;
+extern TOFComm tof_comm;
+extern Shoot shoot;
+extern BoardLed led;
+extern Autoaim autoaim;
+extern BoardBuzzer buzzer;
 
 namespace rtt {
 // RTT 发送缓冲区大小
@@ -70,18 +97,9 @@ void SeggerRtt::Handle() {
     return;
   }
   // TxTimeStamp();
-  // TxPmPower();
-  // TxAngularSpeed();
-  // TxPower();
-  // if (!gimbal.gravity_autotune_enable_ || !gimbal.pitch_is_stable_) {
-  //   return;
-  // }
-  // TxPitchGravity();
 
-  if (!gimbal.friction_autotune_enable_ || !gimbal.yaw_is_stable_) {
-    // return;
-  }
-  TxYawFriction();
+  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d",
+                    (uint32_t)(1000.f / cv_comm.aim_shoot_connect_.freq()));
 
   TxSeparator();
 }
