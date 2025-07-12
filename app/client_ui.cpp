@@ -80,6 +80,7 @@ void DrawJumping();
 void DrawAutoAim();
 void DrawHeading();
 void DrawDamage();
+void DrawCounterHero();
 void DrawGrid();
 
 extern bool boost_mode;
@@ -433,6 +434,28 @@ void DrawAutoAim() {
              ->setRelativePos("aa1", 50, 0)
              ->setPriority(2)
              ->setPriorityCalcFunc(defaultPriRule));
+}
+
+// TODO
+void DrawCounterHero() {
+  static uint16_t enemy_hero_hp = 0;
+  static uint16_t enemy_hero_last_hp = 0;
+  // 自己是红方还是蓝方
+  bool is_self_on_red = referee.robot_status_.robot_id < 100 ? true : false;
+  bool is_enemy_on_red = !is_self_on_red;
+  // 敌方英雄是否买活 判断条件为血量增加>=200
+  enemy_hero_last_hp = enemy_hero_hp;
+  if (is_enemy_on_red) {
+    enemy_hero_hp = referee.game_robot_HP_.red_1_robot_HP;
+  } else {
+    enemy_hero_hp = referee.game_robot_HP_.blue_1_robot_HP;
+  }
+  bool instant_revive =
+      enemy_hero_hp - enemy_hero_last_hp >= 200;  // 血量增加>=200
+  // 敌方英雄是否在己方基地里
+  // if (referee.map_robot_data_.hero_position_x != 0) {
+  //   if (enemy_color == TeamColor::RED) {
+  //
 }
 
 void DrawGrid() {
