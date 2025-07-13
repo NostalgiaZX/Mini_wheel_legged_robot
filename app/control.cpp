@@ -88,7 +88,6 @@ Gimbal gimbal(&GMY, &GMP, &gimbal_imu);
 Shoot shoot(&FRICL, &FRICR, &STIR);
 BoardLed led;
 Autoaim autoaim;
-
 BoardBuzzer buzzer;
 
 namespace remote {

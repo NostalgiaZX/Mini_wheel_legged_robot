@@ -58,7 +58,7 @@ CVComm cv_comm;
 // 裁判系统通信
 #ifdef REFEREE_UART
 RefereeComm referee(REFEREE_UART);
-UI ui(REFEREE_UART, &referee, ui_func, UI_FUNC_NUM);
+UI ui(REFEREE_UART, &referee, ui_func, ui_func_num);
 #else
 RefereeComm referee;
 #endif  // REFEREE_UART

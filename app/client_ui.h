@@ -1,14 +1,18 @@
-//
-// Created by oierp on 2024/8/2.
-//
+/**
+******************************************************************************
+* @file    client_ui.h
+* @brief   每个机器人的UI
+******************************************************************************
+* Copyright (c) 2023 Team JiaoLong-SJTU
+* All rights reserved.
+******************************************************************************
+*/
 
 #ifndef RM_WHEEL_LEGGED_ROBOT_APP_CLIENT_UI_H_
 #define RM_WHEEL_LEGGED_ROBOT_APP_CLIENT_UI_H_
 
 #include "base/referee_comm/referee_ui.h"
 
-#define UI_FUNC_NUM 4
-
-extern UIFunc_t ui_func[UI_FUNC_NUM];
+extern const uint8_t ui_func_num;
 
 #endif  // RM_WHEEL_LEGGED_ROBOT_APP_CLIENT_UI_H_
