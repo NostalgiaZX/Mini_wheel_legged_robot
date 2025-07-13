@@ -791,10 +791,10 @@ void WheelLeggedChassis::Reference() {
         math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.20f, 0);
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ =
-        math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.24f, 0);
+        math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.20f, 0);
 #elif ROBOT_REGIONAL_GOLD
     jump_target_distance_ =
-        math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.24f, 0);
+        math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.20f, 0);
 #endif
   }
   // 200mm台阶
@@ -803,11 +803,11 @@ void WheelLeggedChassis::Reference() {
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.15f, 0);
     step_target_distance_ = math::limitMin(x_.s_dot * kStepTime + 0.30f, 0);
 #elif ROBOT_NATIONAL_BLACK
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.07f, 0);
-    step_target_distance_ = math::limitMin(x_.s_dot * kStepTime + 0.1f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.15f, 0);
+    step_target_distance_ = math::limitMin(x_.s_dot * kStepTime + 0.30f, 0);
 #elif ROBOT_REGIONAL_GOLD
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.07f, 0);
-    step_target_distance_ = math::limitMin(x_.s_dot * kStepTime + 0.1f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.15f, 0);
+    step_target_distance_ = math::limitMin(x_.s_dot * kStepTime + 0.30f, 0);
 #endif
   }
   // 倒飞坡
@@ -815,9 +815,9 @@ void WheelLeggedChassis::Reference() {
 #if ROBOT_NATIONAL_SILVER
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.20f, 0);
 #elif ROBOT_NATIONAL_BLACK
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.30f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.20f, 0);
 #elif ROBOT_REGIONAL_GOLD
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.30f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.20f, 0);
 #endif
   }
 
@@ -959,7 +959,7 @@ void WheelLeggedChassis::LocomotionController() {
   } else if (chassis_mode_ == ChassisMode::STEP_RECOVER ||
              chassis_mode_ == ChassisMode::STEP_ANGLE ||
              chassis_mode_ == ChassisMode::STEP_LENGTH) {
-    float r = 0.f;
+    float r = 0.5f;
     float32_t factor_data[4][10] = {{0, 0, 0, 0, r, r, r, r, 0, 0},
                                     {0, 0, 0, 0, r, r, r, r, 0, 0},
                                     {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
@@ -1434,7 +1434,7 @@ float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
   return 0.f;  // todo
 #elif ROBOT_REGIONAL_GOLD
   return 3.5291f * powf(leg_length, 3) - 3.1888f * powf(leg_length, 2) +
-         1.0692f * leg_length - 0.2221f;
+         1.0692f * leg_length - 0.2621f;
 #endif
 }
 
