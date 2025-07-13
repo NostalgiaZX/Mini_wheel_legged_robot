@@ -56,14 +56,14 @@ extern TOFComm tof_comm;
 
 #if ROBOT_NATIONAL_SILVER
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
-    51.06f - (-97.98f), 51.06f - (-81.44f), 113.06f - (124.14f),
-    113.06f - (18.11f)};
+    51.06f - (-80.73f), 51.06f - (164.53f), 113.06f - (149.59f),
+    113.06f - (-116.19f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA15, chassis_joint_offset};
 #elif ROBOT_NATIONAL_BLACK
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
-    47.45f - (-129.111328f), 47.45f - (-39.2431641f), 108.13f - (-83.5400391f),
-    108.13f - (-172.441406f)};
+    51.06f - (108.73f), 51.06f - (41.13f), 117.06f - (119.39f),
+    117.06f - (-93.73f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA15, chassis_joint_offset};
 #elif ROBOT_LEAGUE_HERO
@@ -454,9 +454,6 @@ void robotControl(void) {
   // 遥控器挡位左上右上
   if (rc.switch_.l == RC::UP && rc.switch_.r == RC::UP) {
     gimbalChassisStartup();
-    if (rc.channel_.l_col < -600) {
-      chassis.Stop();
-    }
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
 #ifndef NO_GIMBAL
     ChassisTargetCalculation(r_col * remote::chassis_speed_rate,
@@ -478,12 +475,11 @@ void robotControl(void) {
       chassis.AddLegLength(remote::leg_length_rate);
     }
 
-    // if (rc.channel_.l_col < -600) {
-    //   chassis.SetFlyMode(WheelLeggedChassis::FlyMode::ON);
-    // } else {
-    //   chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
-    // }
-    chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
+    if (rc.channel_.l_col < -600) {
+      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
+    } else {
+      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
+    }
 
     gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
 
@@ -530,14 +526,14 @@ void robotControl(void) {
         SpinningTop::OFF);
     chassis.SetTarget(target_velocity, target_yaw_velocity, chassis_error);
     chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
-    #if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_REGIONAL_GOLD
-        chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP300);
-        if (rc.channel_.dial_wheel < -200) {
-          chassis.JumpStart();
-        } else if (rc.channel_.dial_wheel > 200) {
-          chassis.ForceNormal();
-        }
-    #endif
+#if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_REGIONAL_GOLD
+    chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP300);
+    if (rc.channel_.dial_wheel < -200) {
+      chassis.JumpStart();
+    } else if (rc.channel_.dial_wheel > 200) {
+      chassis.ForceNormal();
+    }
+#endif
     if (rc.channel_.l_col < -600) {
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
     } else {

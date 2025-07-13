@@ -19,8 +19,8 @@
 const float yaw_zero_ecd = 260.46f - 0.f;
 const float pitch_zero_ecd = 238.271484f - 25.0f;
 #elif ROBOT_NATIONAL_BLACK
-const float yaw_zero_ecd = 328.27f - 0.f;
-const float pitch_zero_ecd = 181.71f - 25.f;
+const float yaw_zero_ecd = 42.50f - 0.f;
+const float pitch_zero_ecd = 181.63f - 25.f;
 #elif ROBOT_LEAGUE_HERO
 const float yaw_zero_ecd = -96.1962891f;
 #elif ROBOT_REGIONAL_GOLD

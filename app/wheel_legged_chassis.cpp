@@ -363,24 +363,29 @@ void WheelLeggedChassis::ZeroCalibrate() {
       !knee_l_->connect_.check()) {
     return;
   }
-
+#if ROBOT_NATIONAL_BLACK
+  float phi2max = 33.f;
+#else
+  float phi2max = 31.f;
+#endif
   float normalize_hip_l = math::loopLimit(
-      hip_l_->motor_data_.angle + joint_motor_offset_.hip_l + 31.f,
+      hip_l_->motor_data_.angle + joint_motor_offset_.hip_l + phi2max,
       -180 / fabs(hip_l_->ratio_), 180 / fabs(hip_l_->ratio_));
   float normalize_knee_l = math::loopLimit(
-      knee_l_->motor_data_.angle + joint_motor_offset_.knee_l - 31.f,
+      knee_l_->motor_data_.angle + joint_motor_offset_.knee_l - phi2max,
       -180 / fabs(knee_l_->ratio_), 180 / fabs(knee_l_->ratio_));
   float normalize_hip_r = math::loopLimit(
-      hip_r_->motor_data_.angle + joint_motor_offset_.hip_r + 31.f,
+      hip_r_->motor_data_.angle + joint_motor_offset_.hip_r + phi2max,
       -180 / fabs(hip_r_->ratio_), 180 / fabs(hip_r_->ratio_));
   float normalize_knee_r = math::loopLimit(
-      knee_r_->motor_data_.angle + joint_motor_offset_.knee_r - 31.f,
+      knee_r_->motor_data_.angle + joint_motor_offset_.knee_r - phi2max,
       -180 / fabs(knee_r_->ratio_), 180 / fabs(knee_r_->ratio_));
-  float delta_hip_l = normalize_hip_l - hip_l_->motor_data_.angle - 31;
-  float delta_knee_l = normalize_knee_l - knee_l_->motor_data_.angle + 31;
 
-  float delta_hip_r = normalize_hip_r - hip_r_->motor_data_.angle - 31;
-  float delta_knee_r = normalize_knee_r - knee_r_->motor_data_.angle + 31;
+  float delta_hip_l = normalize_hip_l - hip_l_->motor_data_.angle - phi2max;
+  float delta_knee_l = normalize_knee_l - knee_l_->motor_data_.angle + phi2max;
+  float delta_hip_r = normalize_hip_r - hip_r_->motor_data_.angle - phi2max;
+  float delta_knee_r = normalize_knee_r - knee_r_->motor_data_.angle + phi2max;
+
   float delta_l = normalize_hip_l - normalize_knee_l;
   float delta_r = normalize_hip_r - normalize_knee_r;
   float circle_l = math::round(delta_l / 360 * 20);
@@ -555,6 +560,9 @@ void WheelLeggedChassis::JumpFSM() {
   if (chassis_mode_ == ChassisMode::STEP_READY_200 ||
       chassis_mode_ == ChassisMode::STEP_READY_100) {
     step_ready_count_++;
+    // if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f
+    // &&
+    //     step_ready_count_ >= kStepReadyTime) {
     if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f &&
         step_ready_count_ >= kStepReadyTime) {
       chassis_mode_ = ChassisMode::STEP_ANGLE;
@@ -869,8 +877,8 @@ void WheelLeggedChassis::Reference() {
     l = 0.1f;
   } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
     l = 0.1f;
-  // } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
-  //   l = 0.3f;
+    // } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
+    //   l = 0.3f;
   } else if (slope_mode_ == SlopeMode::ON) {
     l = 0.25f;
   }
@@ -2960,5 +2968,6 @@ void WheelLeggedChassis::TofData::RData::r_calc(float dis, float theta_b,
   theta_0 = (0.1f - (height + height_bias + theta_b * length)) / dis;
   theta_range = 0.2f / dis;
   float delta_theta = theta_b + theta_tof - theta_0;
-  r = math::limitMax(Gain * powf(delta_theta / theta_range, 4) + 10000.f, 20000.f);
+  r = math::limitMax(Gain * powf(delta_theta / theta_range, 4) + 10000.f,
+                     20000.f);
 }
