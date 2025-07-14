@@ -778,9 +778,9 @@ void WheelLeggedChassis::Reference() {
 #if ROBOT_NATIONAL_SILVER
       x_d_.theta_b = math::deg2rad(0);
 #elif ROBOT_NATIONAL_BLACK
-      x_d_.theta_b = math::deg2rad(-5.f);
+      x_d_.theta_b = math::deg2rad(-0.f);
 #elif ROBOT_REGIONAL_GOLD
-      x_d_.theta_b = math::deg2rad(-5.f);
+      x_d_.theta_b = math::deg2rad(-0.f);
 #endif
     } else {
 #if ROBOT_NATIONAL_SILVER
@@ -2813,8 +2813,7 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
       // 相对台阶的角度越大，速度越大
       velocity_max = math::limit(
           kLimit_.velocity_max_step +
-              5.f * (fabs(tof_data_.tof_kalman_filter_data.differ_dis) -
-                     step_jump_threshold_),
+              5.f * (fabs(tof_data_.tof_kalman_filter_data.differ_dis)),
           x_.s_dot, kLimit_.velocity_max_jump_step200);
       acceleration_max = kLimit_.acceleration_max_jump_step200;
     } else if (jump_target_ == JumpTarget::SLOPE) {
@@ -2977,6 +2976,6 @@ void WheelLeggedChassis::TofData::RData::r_calc(float dis, float theta_b,
   theta_0 = (0.1f - (height + height_bias + theta_b * length)) / dis;
   theta_range = 0.2f / dis;
   float delta_theta = theta_b + theta_tof - theta_0;
-  r = math::limitMax(Gain * powf(delta_theta / theta_range, 4) + 10000.f,
+  r = math::limitMax(Gain * powf(delta_theta / theta_range, 2) + 10000.f,
                      20000.f);
 }
