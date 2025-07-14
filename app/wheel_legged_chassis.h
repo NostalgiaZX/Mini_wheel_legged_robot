@@ -730,11 +730,13 @@ class WheelLeggedChassis {
       float Gain = 800000.f;
 
       float r;
-      void r_calc(float dis, float theta_b, float height);
+      void r_calc(float dis, float theta_b, float height,
+                  JumpTarget jump_target_);
     } r_data_;
 
     void handle(float s_dot, float phi_dot, TOFComm* tof_comm, float height,
-                float theta_b);     // 处理tof数据, called in Observer()
+                float theta_b,
+                JumpTarget jump_target_);  // 处理tof数据, called in Observer()
     void reset(TOFComm* tof_comm);  // 重置tof数据, called when prepare for jump
   } tof_data_;
 

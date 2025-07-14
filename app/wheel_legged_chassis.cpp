@@ -554,7 +554,8 @@ void WheelLeggedChassis::Observer() {
   }
 
   // tof data process
-  tof_data_.handle(x_.s_dot, x_.phi_dot, tof_comm_, l_.height, x_.theta_b);
+  tof_data_.handle(x_.s_dot, x_.phi_dot, tof_comm_, l_.height, x_.theta_b,
+                   jump_target_);
 }
 
 void WheelLeggedChassis::JumpFSM() {
@@ -632,24 +633,16 @@ void WheelLeggedChassis::JumpFSM() {
     // TOF数据重置后, 进行跳跃判断
     if (!tof_data_.reset_flag && tof_comm_->connect_.check() &&
         l_.height < 0.18f) {
-      // 根据倾斜程度选择收腿或跳跃
-      if (tof_data_.closet_dis < step_target_distance_ &&
-          fabs(tof_data_.tof_kalman_filter_data.differ_dis) <
-              step_jump_threshold_ &&
-          jump_target_ == JumpTarget::STEP200) {
-        chassis_mode_ = ChassisMode::STEP_READY_200;
-      } else if (x_.s_dot > jump_speed_threshold &&
-                 tof_data_.center_dis < jump_target_distance_ + 0.06f &&
-                 fabs(tof_data_.tof_kalman_filter_data.differ_dis) >
-                     step_jump_threshold_) {
+      if (x_.s_dot > jump_speed_threshold &&
+          tof_data_.center_dis < jump_target_distance_ + 0.06f) {
         chassis_mode_ = ChassisMode::JUMP_JUMP;
       }
       // 姿态不稳终止跳跃
-      if (fabs(math::degNormalize180(GMY.motor_data_.angle)) >
-              tof_data_.jump_abort_threshold.delta_yaw &&
-          !tof_data_.reset_flag) {
-        chassis_mode_ = ChassisMode::NORMAL;
-      }
+      //      if (fabs(math::degNormalize180(GMY.motor_data_.angle)) >
+      //              tof_data_.jump_abort_threshold.delta_yaw &&
+      //          !tof_data_.reset_flag) {
+      //        chassis_mode_ = ChassisMode::NORMAL;
+      //      }
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
     if (fabs(math::degNormalize180(GMY.motor_data_.angle)) >
@@ -2897,7 +2890,8 @@ void WheelLeggedChassis::StopFSM() {
 
 void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
                                          TOFComm* tof_comm, float height,
-                                         float theta_b) {
+                                         float theta_b,
+                                         JumpTarget jump_target_) {
   uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
            raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
   float max_angle_change =
@@ -2928,7 +2922,8 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
       math::limit(math::rad2deg(atanf(error_dis / tof_spacing)), -45.f, 45.f),
       angle - max_angle_change, angle + max_angle_change);
   // kalman filter
-  r_data_.r_calc(tof_kalman_filter_data.center_dis_, theta_b, height);
+  r_data_.r_calc(tof_kalman_filter_data.center_dis_, theta_b, height,
+                 jump_target_);
   tof_kalman_filter_data.kalman_handle(left_dis, right_dis, s_dot, r_data_.r);
   // center distance
   center_dis = tof_kalman_filter_data.center_dis_;
@@ -2969,11 +2964,19 @@ void WheelLeggedChassis::TofData::TofKalmanFilterData::kalman_handle(
 }
 
 void WheelLeggedChassis::TofData::RData::r_calc(float dis, float theta_b,
-                                                float height) {
+                                                float height,
+                                                JumpTarget jump_target_) {
   if (dis == 0.f) {
     dis = 4.f;
   }
-  theta_0 = (0.1f - (height + height_bias + theta_b * length)) / dis;
+  float ideal_height;
+  if (jump_target_ == JumpTarget::SLOPE) {
+    ideal_height = 0.35f / 2.f;
+  } else {
+    // STEP300 || STEP200
+    ideal_height = 0.1f;
+  }
+  theta_0 = (ideal_height - (height + height_bias + theta_b * length)) / dis;
   theta_range = 0.2f / dis;
   float delta_theta = theta_b + theta_tof - theta_0;
   r = math::limitMax(Gain * powf(delta_theta / theta_range, 2) + 10000.f,
