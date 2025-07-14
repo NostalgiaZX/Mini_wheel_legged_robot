@@ -639,7 +639,6 @@ class WheelLeggedChassis {
 
   float jump_target_distance_;
   float step_target_distance_;
-  float step_jump_threshold_ = 0.00f;
   const float kJumpTime = 0.367f;
   const float kStepTime = 0.4f;
 

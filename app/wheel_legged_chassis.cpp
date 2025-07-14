@@ -594,16 +594,17 @@ void WheelLeggedChassis::JumpFSM() {
     if (fabs(x_.theta_ll - x_d_.theta_ll) < math::deg2rad(5) &&
         fabs(x_.theta_lr - x_d_.theta_lr) < math::deg2rad(5)) {
       step_flag_ = false;
-      if (jump_target_ == JumpTarget::STEP200) {
-        chassis_mode_ = ChassisMode::NORMAL;
-        jump_target_ = JumpTarget::STEP300;
-      } else if (jump_target_ == JumpTarget::STEP300) {
-        chassis_mode_ = ChassisMode::STEP_READY_100;
-        jump_target_ = JumpTarget::STEP200;
-      }
+      //      if (jump_target_ == JumpTarget::STEP200) {
+      //        chassis_mode_ = ChassisMode::NORMAL;
+      //        jump_target_ = JumpTarget::STEP300;
+      //      } else if (jump_target_ == JumpTarget::STEP300) {
+      //        chassis_mode_ = ChassisMode::STEP_READY_100;
+      //        jump_target_ = JumpTarget::STEP200;
+      //      }
+      chassis_mode_ = ChassisMode::NORMAL;
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_READY_HAND) {
-    if (l_.height < 0.18f) {
+    if (l_.height < 0.14f) {
       chassis_mode_ = ChassisMode::JUMP_JUMP;
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_READY) {
@@ -616,9 +617,14 @@ void WheelLeggedChassis::JumpFSM() {
 #elif ROBOT_REGIONAL_GOLD
     body_pitch_down = x_.theta_b < math::deg2rad(-2.f);
 #endif
-    if (fabs(math::degNormalize180(GMY.motor_data_.angle)) < 2.0f &&
-        fabs(x_.phi_dot) < 0.05 && body_pitch_down && tof_data_.reset_flag) {
-      tof_data_.reset(tof_comm_);
+    //    if (fabs(math::degNormalize180(GMY.motor_data_.angle)) < 2.0f &&
+    //        fabs(x_.phi_dot) < 0.05 && body_pitch_down &&
+    //        tof_data_.reset_flag) {
+    //      tof_data_.reset(tof_comm_);
+    //      tof_data_.reset_flag = false;
+    //    }
+    if (true) {
+      ;
       tof_data_.reset_flag = false;
     }
 
@@ -2959,7 +2965,7 @@ void WheelLeggedChassis::TofData::TofKalmanFilterData::kalman_handle(
   left_dis_ = left_dis_ + k_ * (left_dis - left_dis_);
   right_dis_ = right_dis_ + k_ * (right_dis - right_dis_);
   p_ *= (1.f - k_);
-  differ_dis = left_dis_ - right_dis_;
+  differ_dis = fabs(left_dis_ - right_dis_);
   center_dis_ = (left_dis_ + right_dis_) / 2.f;
 }
 
