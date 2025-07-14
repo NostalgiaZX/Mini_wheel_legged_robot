@@ -357,6 +357,15 @@ void WheelLeggedChassis::MotorOffset() {
 }
 
 void WheelLeggedChassis::ZeroCalibrate() {
+#if ROBOT_NATIONAL_SILVER
+  joint_motor_zero_calibration_.hip_l = joint_motor_offset_.hip_l;
+  joint_motor_zero_calibration_.hip_r = joint_motor_offset_.hip_r;
+  joint_motor_zero_calibration_.knee_l = joint_motor_offset_.knee_l;
+  joint_motor_zero_calibration_.knee_r = joint_motor_offset_.knee_r;
+  zero_calibrated = true;
+  return;
+#endif
+
   // 若已完成调零或有电机断连，不执行调零程序
   if (zero_calibrated || !hip_r_->connect_.check() ||
       !hip_l_->connect_.check() || !knee_r_->connect_.check() ||
