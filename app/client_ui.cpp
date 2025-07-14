@@ -86,9 +86,10 @@ void DrawGrid();
 extern bool boost_mode;
 int loopcount = 0;
 
-const uint8_t ui_func_num = 6 - 1;
-UIFunc_t ui_func[]{DrawCap, DrawAmmo, DrawAutoAim, DrawHeading,
-                   DrawDamage /*, DrawDrid*/};
+const uint8_t ui_func_num = 7 - 1;
+UIFunc_t ui_func[]{
+    DrawCap,    DrawAmmo, DrawAutoAim, DrawHeading, DrawDamage /*, DrawDrid*/,
+    DrawJumping};
 
 // layer数字小的在上面 覆盖下面的
 // float的有效位数没用 实际上发出去的就是数字*1000 客户端把收到的数/1000再显示
@@ -230,94 +231,53 @@ void DrawJumping() {
   // 静态文字
   // j01: 跳跃目标
   // j02: 跳跃ON / OFF
-  if (loopcount < 5) {
-    loopcount++;
-    ui.add((new Str("jt1", 4, YELLOW, 15, 5, 4, 900, 180, "SLOPE"))
-               ->setPriority(1)
+  uint16_t x[3] = {900, 880, 860};
+  uint16_t y[3] = {180, 120, 60};
+  if (HAL_GetTick() % 5000) {
+    ui.add((new Str("jt1", 4, ORANGE, 15, 5, 4, 900, 180, "SLOPE"))
+               ->setPriority(2)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
-    ui.add((new Str("jt2", 4, YELLOW, 15, 5, 4, 880, 120, "STEP300"))
-               ->setPriority(1)
+    ui.add((new Str("jt2", 4, ORANGE, 15, 7, 4, 880, 120, "STEP300"))
+               ->setPriority(2)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
-    ui.add((new Str("jt3", 4, YELLOW, 15, 5, 4, 860, 60, "STEP200"))
-               ->setPriority(1)
+    ui.add((new Str("jt3", 4, ORANGE, 15, 7, 4, 860, 60, "STEP200"))
+               ->setPriority(2)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
-  } else {
-    // 跳跃开启
-    bool can_jump = chassis.GetChassisState() ==
-                        WheelLeggedChassis::ChassisMode::JUMP_READY &&
-                    !chassis.tof_data_.reset_flag;
-    Color color;
-    char graphic_name[3];
-    graphic_name[0] = 'j';
-    graphic_name[1] = 't';
-    WheelLeggedChassis::JumpTarget jump_target = chassis.GetJumpTarget();
-
-    if (can_jump) {
-      color = PURPLE;
-    } else {
-      color = YELLOW;
-    }
-
-    if (jump_target == WheelLeggedChassis::JumpTarget::SLOPE) {
-      graphic_name[2] = '1';
-    } else if (jump_target == WheelLeggedChassis::JumpTarget::STEP300) {
-      graphic_name[2] = '2';
-    } else if (jump_target == WheelLeggedChassis::JumpTarget::STEP200) {
-      graphic_name[2] = '3';
-    }
-    ui.del("jRT");
-    ui.add((new Str("jRT", 4, color, 20, 2, 4, 0, 0, "->"))
-               ->setPriority(1)
-               ->setRelativePos(graphic_name, -40, 0)
-               ->setPriorityCalcFunc(defaultPriRule));
-    // if (can_jump) {
-    //   ui.add((new Str("jON", 4, YELLOW, 20, 3, 4, 0, 0, "ON!"))
-    //              ->setPriority(1)
-    //              ->setRelativePos("j02", 0, -40)
-    //              ->setPriorityCalcFunc(defaultPriRule));
-    //   ui.del("jOF");
-    // } else {
-    //   ui.del("jON");
-    //   ui.add((new Str("jOF", 4, YELLOW, 20, 4, 4, 0, 0, "OFF!"))
-    //              ->setPriority(1)
-    //              ->setRelativePos("j02", 0, -40)
-    //              ->setPriorityCalcFunc(defaultPriRule));
-    // }
-    // 跳跃目标
-    // jt1: 300
-    // jt2: 200
-    // jt3: slope
-
-    // if (jump_target == WheelLeggedChassis::JumpTarget::STEP300) {
-    //   ui.add((new Str("jt1", 4, YELLOW, 20, 4, 4, 0, 0, "STEP300"))
-    //              ->setPriority(4)
-    //              ->setRelativePos("j01", 0, -40)
-    //              ->setPriorityCalcFunc(defaultPriRule))
-    //       .del("jt2")
-    //       .del("jt3");
-    // } else if (jump_target == WheelLeggedChassis::JumpTarget::STEP200) {
-    //   ui.del("jt1")
-    //       .add((new Str("jt2", 4, YELLOW, 20, 4, 4, 0, 0, "STEP200"))
-    //                ->setPriority(4)
-    //                ->setRelativePos("j01", 0, -40)
-    //                ->setPriorityCalcFunc(defaultPriRule))
-    //       .del("jt3");
-    //
-    // } else if (jump_target == WheelLeggedChassis::JumpTarget::SLOPE) {
-    //   ui.del("jt1").del("jt2").add(
-    //       (new Str("jt3", 4, YELLOW, 20, 4, 4, 0, 0, "SLOPE"))
-    //           ->setPriority(4)
-    //           ->setRelativePos("j01", 0, -40)
-    //           ->setPriorityCalcFunc(defaultPriRule));
-    // } else {
-    //   ui.del("jt1").del("jt2").del("jt3");
-    // }
-    // // 当前距离 TODO
-    // float distance = 0;
   }
+  // 跳跃开启
+  bool can_jump = chassis.GetChassisState() ==
+                      WheelLeggedChassis::ChassisMode::JUMP_READY &&
+                  !chassis.tof_data_.reset_flag;
+  Color color;
+  WheelLeggedChassis::JumpTarget jump_target = chassis.GetJumpTarget();
+  uint16_t x_, y_;
+  if (can_jump) {
+    color = PURPLE;
+  } else {
+    color = YELLOW;
+  }
+  if (ultra_cap.rx_msg_.input_voltage < 10) {
+    color = GREEN;
+  }
+
+  if (jump_target == WheelLeggedChassis::JumpTarget::SLOPE) {
+    x_ = x[0] - 40;
+    y_ = y[0];
+  } else if (jump_target == WheelLeggedChassis::JumpTarget::STEP300) {
+    x_ = x[1] - 40;
+    y_ = y[1];
+  } else if (jump_target == WheelLeggedChassis::JumpTarget::STEP200) {
+    x_ = x[2] - 40;
+    y_ = y[2];
+  }
+  ui.del("jRT");
+  ui.add((new Circle("jRT", 4, color, 3, x_, y_, 5))
+             ->setPriority(1)
+             ->setPriorityCalcFunc(relativeStaticPriRule)
+             ->setStaticContent());
 }
 
 void DrawHeading() {
