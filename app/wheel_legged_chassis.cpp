@@ -623,8 +623,8 @@ void WheelLeggedChassis::JumpFSM() {
     //      tof_data_.reset(tof_comm_);
     //      tof_data_.reset_flag = false;
     //    }
-    if (true) {
-      ;
+    if (tof_data_.reset_flag) {
+      tof_data_.reset(tof_comm_);
       tof_data_.reset_flag = false;
     }
 
@@ -2944,12 +2944,15 @@ void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
   left_dis = raw_dis_left * 0.001f + tof_offset + left_offset;
   right_dis = raw_dis_right * 0.001f + tof_offset + right_offset;
   // reset error distance
-  error_dis = left_dis - right_dis;
+  error_dis = fabs(left_dis - right_dis);
   // reset angle
   angle =
       math::limit(math::rad2deg(atanf(error_dis / tof_spacing)), -45.f, 45.f);
   // reset center distance
+  tof_kalman_filter_data.left_dis_ = left_dis;
+  tof_kalman_filter_data.right_dis_ = right_dis;
   center_dis = (left_dis + right_dis) / 2.f;
+  closet_dis = center_dis - 2.f * error_dis;
 }
 
 void WheelLeggedChassis::TofData::TofKalmanFilterData::kalman_handle(
@@ -2977,13 +2980,14 @@ void WheelLeggedChassis::TofData::RData::r_calc(float dis, float theta_b,
   }
   float ideal_height;
   if (jump_target_ == JumpTarget::SLOPE) {
-    ideal_height = 0.35f / 2.f;
+    ideal_height = 1.4 * 0.35f / 2.f;
+    theta_range = 1.6 * 0.35f / dis;
   } else {
     // STEP300 || STEP200
-    ideal_height = 0.1f;
+    ideal_height = 0.2f / 2;
+    theta_range = 1.5 * 0.2f / dis;
   }
   theta_0 = (ideal_height - (height + height_bias + theta_b * length)) / dis;
-  theta_range = 0.2f / dis;
   float delta_theta = theta_b + theta_tof - theta_0;
   r = math::limitMax(Gain * powf(delta_theta / theta_range, 2) + 10000.f,
                      20000.f);

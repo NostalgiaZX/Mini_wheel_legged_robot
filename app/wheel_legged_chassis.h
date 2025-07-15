@@ -726,7 +726,7 @@ class WheelLeggedChassis {
       float theta_range;
       float height_bias = 0.f;
       float length = 0.22f;
-      float Gain = 800000.f;
+      float Gain = 200000.f;
 
       float r;
       void r_calc(float dis, float theta_b, float height,
