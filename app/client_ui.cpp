@@ -82,14 +82,14 @@ void DrawHeading();
 void DrawDamage();
 void DrawCounterHero();
 void DrawGrid();
+void DrawTof();
 
 extern bool boost_mode;
 int loopcount = 0;
 
-const uint8_t ui_func_num = 7 - 1;
-UIFunc_t ui_func[]{
-    DrawCap,    DrawAmmo, DrawAutoAim, DrawHeading, DrawDamage /*, DrawDrid*/,
-    DrawJumping};
+const uint8_t ui_func_num = 7;
+UIFunc_t ui_func[]{DrawCap,    DrawAmmo, DrawAutoAim, DrawHeading,
+                   DrawDamage, DrawTof,  DrawJumping};
 
 // layer数字小的在上面 覆盖下面的
 // float的有效位数没用 实际上发出去的就是数字*1000 客户端把收到的数/1000再显示
@@ -440,4 +440,38 @@ void DrawGrid() {
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
   }
+}
+
+void DrawTof() {
+  int left_dis = chassis.tof_data_.left_dis * 1000;
+  int right_dis = chassis.tof_data_.right_dis * 1000;
+  int closet_dis = chassis.tof_data_.closet_dis * 1000;
+  int center_dis = chassis.tof_data_.center_dis * 1000;
+  int kf_r = chassis.tof_data_.r_data_.r;
+  int delta_theta_b =
+      math::rad2deg(chassis.x().theta_b + chassis.tof_data_.r_data_.theta_tof -
+                    chassis.tof_data_.r_data_.theta_0) *
+      10;
+  int s_dot = chassis.x().s_dot * 1000;
+  ui.add((new IntNum("ldt", 7, YELLOW, 3, 20, 400, 800, left_dis))
+             ->setPriority(5)
+             ->setPriorityCalcFunc(defaultPriRule));
+  ui.add((new IntNum("rdt", 7, YELLOW, 3, 20, 400, 770, right_dis))
+             ->setPriority(5)
+             ->setPriorityCalcFunc(defaultPriRule));
+  ui.add((new IntNum("cdt", 7, TEAM_COLOR, 3, 20, 400, 740, closet_dis))
+             ->setPriority(5)
+             ->setPriorityCalcFunc(defaultPriRule));
+  ui.add((new IntNum("edt", 7, TEAM_COLOR, 3, 20, 400, 710, center_dis))
+             ->setPriority(5)
+             ->setPriorityCalcFunc(defaultPriRule));
+  ui.add((new IntNum("kfr", 7, YELLOW, 3, 20, 400, 680, kf_r))
+             ->setPriority(5)
+             ->setPriorityCalcFunc(defaultPriRule));
+  ui.add((new IntNum("sdt", 7, YELLOW, 3, 20, 400, 650, s_dot))
+             ->setPriority(5)
+             ->setPriorityCalcFunc(defaultPriRule));
+  ui.add((new IntNum("dth", 7, YELLOW, 3, 20, 400, 620, delta_theta_b))
+             ->setPriority(5)
+             ->setPriorityCalcFunc(defaultPriRule));
 }
