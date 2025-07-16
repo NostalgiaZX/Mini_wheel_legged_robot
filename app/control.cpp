@@ -350,7 +350,15 @@ void ChassisTargetCalculation(float x, float y, SpinningTop mode) {
     }
   }
 
-  if (fixed_speed_mode) {
+  // 是否进行变速陀螺
+  if (ultra_cap.rx_msg_.cap_voltage < 20000) {
+    boost_mode = false;
+  } else if (ultra_cap.rx_msg_.cap_voltage > 23000) {
+    boost_mode = true;
+  }
+
+  if (fixed_speed_mode || referee.robot_status_.chassis_power_limit < 60 ||
+      !boost_mode) {
     top_speed_use = max_top_speed_use;
   }
 

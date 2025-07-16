@@ -2997,7 +2997,7 @@ void WheelLeggedChassis::PowerControl::Observe(
 float WheelLeggedChassis::PowerControl::ExtraPower(
     const float max, const uint16_t cap_voltage,
     const uint16_t referee_power_limit, const uint16_t referee_buffer) {
-  return math::limit((cap_voltage * 1e-3f - cap_voltage_min) * 25.0f, 0, max) +
+  return math::limit((cap_voltage * 1e-3f - 20) * 25.0f, 0, max) +
          math::limit((cap_voltage * 1e-3f - cap_voltage_min) * 12.0f, -16, 0) +
          math::limit((referee_buffer - buffer_energy_target) * 5.0f,
                      -referee_power_limit + 20, 5);
@@ -3050,7 +3050,7 @@ void WheelLeggedChassis::PowerControl::KinematicLimit(KinematicLimits& limit) {
 
   float yaw_velocity_max =
       power2limit.k_omega *
-      sqrtf(math::limitMax(total_power_limit, referee_power_limit + 5));
+      sqrtf(math::limitMax(total_power_limit, referee_power_limit - 5));
   yaw_velocity_max = yaw_velocity_max_filter.update(yaw_velocity_max);
 
   limit.velocity_max = velocity_max;
@@ -3073,7 +3073,7 @@ void WheelLeggedChassis::PowerControl::WheelTorqueLimit(
   }
 
   // 限制输出力矩
-  if (referee_buffer > buffer_energy_min) {
+  if (referee_buffer > buffer_energy_min || true) {
     static Matrix_f32<10, 1> restricted_x_delta;
     static Matrix_f32<4, 1> restricted_u;
     restricted_x_delta = x_delta;
