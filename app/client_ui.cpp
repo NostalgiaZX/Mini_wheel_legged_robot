@@ -457,19 +457,20 @@ void DrawTof() {
                     chassis.tof_data_.r_data_.theta_0) *
       10;
   int s_dot = chassis.x().s_dot * 1000;
+  float velocoty_max = chassis.KinematicLimit().velocity_max;
   ui.add((new IntNum("ldt", 7, YELLOW, 3, 20, 400, 800, left_dis))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
   ui.add((new IntNum("rdt", 7, YELLOW, 3, 20, 400, 770, right_dis))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
-  ui.add((new IntNum("cdt", 7, TEAM_COLOR, 3, 20, 400, 740, closet_dis))
+  ui.add((new IntNum("edt", 7, TEAM_COLOR, 3, 20, 400, 740, center_dis))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
-  ui.add((new IntNum("edt", 7, TEAM_COLOR, 3, 20, 400, 710, center_dis))
+  ui.add((new IntNum("kfr", 7, YELLOW, 3, 20, 400, 710, kf_r))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
-  ui.add((new IntNum("kfr", 7, YELLOW, 3, 20, 400, 680, kf_r))
+  ui.add((new FloatNum("vmx", 7, CYAN, 3, 20, 2, 400, 680, velocoty_max))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
   ui.add((new IntNum("sdt", 7, YELLOW, 3, 20, 400, 650, s_dot))

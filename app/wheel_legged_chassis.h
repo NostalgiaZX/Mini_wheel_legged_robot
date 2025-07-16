@@ -310,6 +310,7 @@ class WheelLeggedChassis {
   }
 
   bool AllMotorsConnected() const;  // Check if all motors are connected
+  KinematicLimits KinematicLimit() { return kinematic_limit_; }
 
  private:
   enum class SupportForceMode { STARTUP, NORMAL };
