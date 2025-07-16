@@ -281,8 +281,10 @@ void DrawHeading() {
   int16_t angle_size = 20;
   heading_angle =
       math::loopLimit(heading_angle, 0 + angle_size, 360 + angle_size);
-  ui.add((new Arc("hed", 8, GREEN, 5, 1920 / 2, 1080 / 2, 100, 100,
-                  heading_angle - angle_size, heading_angle + angle_size))
+  bool flying = chassis.GetFlyMode() == WheelLeggedChassis::FlyMode::ON;
+  ui.add((new Arc("hed", 8, flying ? PURPLE : GREEN, flying ? 6 : 8, 1920 / 2,
+                  1080 / 2, 100, 100, heading_angle - angle_size,
+                  heading_angle + angle_size))
              ->setPriority(4)
              ->setPriorityCalcFunc(defaultPriRule));
 }
