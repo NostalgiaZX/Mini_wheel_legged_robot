@@ -688,6 +688,8 @@ class WheelLeggedChassis {
 
     bool power_overflow = false;  // 是否功率溢出
 
+    bool two_wheels_mode = false;  // 两轮车 施密特触发
+
     // 实际最大功率 = 裁判系统功率限制 + 缓冲能量闭环 + 超电能量闭环
     uint16_t cap_voltage;          // 超电电压 0~26000mV
     uint16_t referee_power_limit;  // 裁判系统功率限制

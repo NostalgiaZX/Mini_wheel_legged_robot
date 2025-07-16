@@ -2987,6 +2987,12 @@ void WheelLeggedChassis::PowerControl::Observe(
     }
     referee_buffer = referee->power_heat_data_.buffer_energy;
     power_overflow = referee_buffer == 0;  // 超功率
+
+    if (referee_buffer < buffer_energy_min) {
+      two_wheels_mode = true;
+    } else if (referee_buffer > 33 && fabs(chassis.x_.s_dot) < 1.f) {
+      two_wheels_mode = false;
+    }
   } else {
     referee_power_limit = 60;
     referee_buffer = 10;
@@ -2998,7 +3004,7 @@ float WheelLeggedChassis::PowerControl::ExtraPower(
     const float max, const uint16_t cap_voltage,
     const uint16_t referee_power_limit, const uint16_t referee_buffer) {
   return math::limit((cap_voltage * 1e-3f - 20) * 25.0f, 0, max) +
-         math::limit((cap_voltage * 1e-3f - cap_voltage_min) * 12.0f, -16, 0) +
+         math::limit((cap_voltage * 1e-3f - cap_voltage_min) * 6.0f, -12, 0) +
          math::limit((referee_buffer - buffer_energy_target) * 5.0f,
                      -referee_power_limit + 20, 5);
 }
@@ -3073,7 +3079,7 @@ void WheelLeggedChassis::PowerControl::WheelTorqueLimit(
   }
 
   // 限制输出力矩
-  if (referee_buffer > buffer_energy_min || true) {
+  if (!two_wheels_mode || true) {
     static Matrix_f32<10, 1> restricted_x_delta;
     static Matrix_f32<4, 1> restricted_u;
     restricted_x_delta = x_delta;
