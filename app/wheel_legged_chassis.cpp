@@ -776,25 +776,20 @@ void WheelLeggedChassis::Reference() {
   // reference for jumping
   // tof数据初始化需要倾斜以照射台阶
   if (chassis_mode_ == ChassisMode::JUMP_READY) {
-    if (tof_data_.reset_flag &&
-        fabs(math::degNormalize180(GMY.motor_data_.angle)) < 2.0f &&
-        fabs(x_.phi_dot) < 0.05) {
+    float delta_theta_b =
+        x_.theta_b + tof_data_.r_data_.theta_tof - tof_data_.r_data_.theta_0;
+    float k = 1.2f;
 #if ROBOT_NATIONAL_SILVER
-      x_d_.theta_b = math::deg2rad(0);
+    x_d_.theta_b = math::deg2rad(0) - k * delta_theta_b;
 #elif ROBOT_NATIONAL_BLACK
-      x_d_.theta_b = math::deg2rad(-0.f);
-#elif ROBOT_REGIONAL_GOLD
-      x_d_.theta_b = math::deg2rad(-0.f);
-#endif
+    if (jump_target_ == JumpTarget::SLOPE) {
+      x_d_.theta_b = math::deg2rad(5.f) - k * delta_theta_b;
     } else {
-#if ROBOT_NATIONAL_SILVER
-      x_d_.theta_b = math::deg2rad(0.f);
-#elif ROBOT_NATIONAL_BLACK
-      x_d_.theta_b = math::deg2rad(-1.f);
-#elif ROBOT_REGIONAL_GOLD
-      x_d_.theta_b = math::deg2rad(-1.f);
-#endif
+      x_d_.theta_b = math::deg2rad(3.f) - k * delta_theta_b;
     }
+#elif ROBOT_REGIONAL_GOLD
+    x_d_.theta_b = math::deg2rad(-0.f) - k * delta_theta_b;
+#endif
   }
   // 目标距离
   // 两级台阶
@@ -813,14 +808,11 @@ void WheelLeggedChassis::Reference() {
   // 200mm台阶
   else if (jump_target_ == JumpTarget::STEP200) {
 #if ROBOT_NATIONAL_SILVER
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.15f, 0);
-    step_target_distance_ = math::limitMin(x_.s_dot * kStepTime + 0.30f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.25f, 0);
 #elif ROBOT_NATIONAL_BLACK
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.15f, 0);
-    step_target_distance_ = math::limitMin(x_.s_dot * kStepTime + 0.30f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.25f, 0);
 #elif ROBOT_REGIONAL_GOLD
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.15f, 0);
-    step_target_distance_ = math::limitMin(x_.s_dot * kStepTime + 0.30f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.25f, 0);
 #endif
   }
   // 倒飞坡
