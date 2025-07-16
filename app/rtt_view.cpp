@@ -113,40 +113,40 @@ void SeggerRtt::TxTimeStamp() {
   SEGGER_RTT_printf(Channel(TxChannel::Ch1), "%d ", timestamp);
 }
 
-void SeggerRtt::TxPitchGravity() {
-  int32_t current = GMP.motor_data_.current;
-  int32_t angle = GMP.control_data_.fdb_angle * 1000;
-  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d ", current, angle);
-}
-
-void SeggerRtt::TxYawFriction() {
-  int32_t current = GMY.motor_data_.current;
-  int32_t speed = GMY.control_data_.fdb_speed * 1000;
-  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d ", current, speed);
-}
-
-void SeggerRtt::TxBodyPose() {
-  int32_t yaw = body_imu.yaw() * 100;
-  int32_t pitch = body_imu.pitch() * 100;
-  int32_t roll = body_imu.roll() * 100;
-  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d %d ", roll, pitch, yaw);
-}
-
-void SeggerRtt::TxAngularSpeed() {
-  int32_t omega = chassis.x_.phi_dot * 100;  // 100rad/s
-  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d ", omega);
-}
-
-void SeggerRtt::TxPower() {
-  int32_t wheel_l_power =
-      chassis.power_limit_.motor_power_fdb_l * 100;  // 左轮电机估计功率
-  int32_t wheel_r_power =
-      chassis.power_limit_.motor_power_fdb_r * 100;  // 右轮电机估计功率
-  int32_t chassis_power =
-      chassis.power_limit_.chassis_power_fdb * 100;  // 底盘估计功率
-  SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d %d ", wheel_l_power,
-                    wheel_r_power, chassis_power);
-}
+// void SeggerRtt::TxPitchGravity() {
+//   int32_t current = GMP.motor_data_.current;
+//   int32_t angle = GMP.control_data_.fdb_angle * 1000;
+//   SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d ", current, angle);
+// }
+//
+// void SeggerRtt::TxYawFriction() {
+//   int32_t current = GMY.motor_data_.current;
+//   int32_t speed = GMY.control_data_.fdb_speed * 1000;
+//   SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d ", current, speed);
+// }
+//
+// void SeggerRtt::TxBodyPose() {
+//   int32_t yaw = body_imu.yaw() * 100;
+//   int32_t pitch = body_imu.pitch() * 100;
+//   int32_t roll = body_imu.roll() * 100;
+//   SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d %d ", roll, pitch, yaw);
+// }
+//
+// void SeggerRtt::TxAngularSpeed() {
+//   int32_t omega = chassis.x_.phi_dot * 100;  // 100rad/s
+//   SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d ", omega);
+// }
+//
+// void SeggerRtt::TxPower() {
+//   int32_t wheel_l_power =
+//       chassis.power_limit_.motor_power_fdb_l * 100;  // 左轮电机估计功率
+//   int32_t wheel_r_power =
+//       chassis.power_limit_.motor_power_fdb_r * 100;  // 右轮电机估计功率
+//   int32_t chassis_power =
+//       chassis.power_limit_.chassis_power_fdb * 100;  // 底盘估计功率
+//   SEGGER_RTT_printf(Channel(RxChannel::Ch1), "%d %d %d ", wheel_l_power,
+//                     wheel_r_power, chassis_power);
+// }
 
 void SeggerRtt::TxPmPower() {
   int32_t pm_power = ultra_cap.rx_msg_.chassis_power * 100;  // 电管功率

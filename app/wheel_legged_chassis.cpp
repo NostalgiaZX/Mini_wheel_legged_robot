@@ -2715,7 +2715,7 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
   if (displacement_mode_ == Displacement::NO_CONTROL) {
     limit.velocity_max =
         math::limitMax(limit.velocity_max, kLimit_.velocity_max_normal);
-    limit.acceleration_max = kLimit_.acceleration_max;
+    limit.acceleration_max = kLimit_.acceleration_max_normal;
   } else {
     limit.velocity_max = kLimit_.velocity_max_displacement;
     limit.acceleration_max = kLimit_.acceleration_max_displacement;

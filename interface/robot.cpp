@@ -34,7 +34,7 @@
 
 // 调试 上场建议关掉
 CmsisView cmsis_view;
-SeggerRtt rtt_view(true);
+SeggerRtt rtt_view(false);
 
 // 串口通信设置
 // -----------------------------------------------------------
