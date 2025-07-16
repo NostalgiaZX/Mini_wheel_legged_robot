@@ -2726,8 +2726,7 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
                      15.f * (1 - math::limitMax(fabs(x_.s_dot) / 2.f, 1.f)));
 
   if (slope_mode_ == SlopeMode::ON) {
-    limit.velocity_max =
-        math::limitMax(limit.velocity_max, kLimit_.velocity_max_slope);
+    limit.velocity_max = kLimit_.velocity_max_slope;
     limit.acceleration_max =
         math::limitMax(limit.acceleration_max, kLimit_.acceleration_max_slope);
   }
