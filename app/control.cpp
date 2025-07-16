@@ -963,6 +963,10 @@ void robotControl(void) {
         ui.reload();
       }
     }
+    if (IsPressed(KEY_CONFIGURE))
+      if (IsNewPressed(KEY_RESET)) {
+        chassis.zero_calibrated = false;
+      }
   }
 
   // 记录遥控器挡位状态
