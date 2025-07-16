@@ -2666,13 +2666,6 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
   power_control_.KinematicLimit(limit);
 
   if (displacement_mode_ == Displacement::NO_CONTROL) {
-    // if (power_mode_ == PowerMode::NORMAL) {
-    //   limit.velocity_max = kLimit_.velocity_max_normal;
-    //   limit.acceleration_max = kLimit_.acceleration_max_normal;
-    // } else {  // PowerMode::ECONOMY || PowerMode::MINIMUM
-    //   limit.velocity_max = kLimit_.velocity_max_economy;
-    //   limit.acceleration_max = kLimit_.acceleration_max_economy;
-    // }
     limit.velocity_max =
         math::limitMax(limit.velocity_max, kLimit_.velocity_max_normal);
     limit.acceleration_max = kLimit_.acceleration_max;
@@ -2680,11 +2673,6 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
     limit.velocity_max = kLimit_.velocity_max_displacement;
     limit.acceleration_max = kLimit_.acceleration_max_displacement;
   }
-
-  // limit.yaw_velocity_max = power_control_.power2limit.k_omega *
-  //                          sqrtf(power_control_.total_power_limit);
-  // limit.yaw_velocity_max =
-  //     power_control_.yaw_velocity_max_filter.update(limit.yaw_velocity_max);
 
   limit.yaw_velocity_max =
       math::limitMax(limit.yaw_velocity_max,
@@ -2961,15 +2949,7 @@ float WheelLeggedChassis::PowerControl::ChassisPowerEstimate(
 }
 
 void WheelLeggedChassis::PowerControl::KinematicLimit(KinematicLimits& limit) {
-  // 计算实际最大功率
-  // if (chassis.power_mode_ == PowerMode::NORMAL) {
-  //   extra_power_limit = extra_power_limit_normal;
-  // } else if (chassis.power_mode_ == PowerMode::ECONOMY) {
-  //   extra_power_limit = extra_power_limit_economy;
-  // } else if (chassis.power_mode_ == PowerMode::MINIMUM) {
-  //   extra_power_limit = extra_power_limit_minimum;
-  // }
-  extra_power_limit = 150;  // TODO: 需要根据实际功率限制来调整
+  extra_power_limit = 150;
   total_power_limit = referee_power_limit +
                       ExtraPower(extra_power_limit, cap_voltage * 0 + 19000,
                                  referee_power_limit, referee_buffer);
