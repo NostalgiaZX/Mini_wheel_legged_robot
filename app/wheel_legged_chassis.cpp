@@ -3027,9 +3027,9 @@ float WheelLeggedChassis::PowerControl::ChassisPowerEstimate(
 
 void WheelLeggedChassis::PowerControl::KinematicLimit(KinematicLimits& limit) {
   extra_power_limit = 150;
-  total_power_limit = referee_power_limit +
-                      ExtraPower(extra_power_limit, cap_voltage * 0 + 19000,
-                                 referee_power_limit, referee_buffer);
+  total_power_limit =
+      referee_power_limit + ExtraPower(extra_power_limit, cap_voltage,
+                                       referee_power_limit, referee_buffer);
   total_power_limit = math::limitMin(total_power_limit, 0);
 
   if (custom_power_limit != 0) {
