@@ -2899,9 +2899,7 @@ void WheelLeggedChassis::PowerControl::Observe(
       referee_power_limit = referee->robot_status_.chassis_power_limit;
     }
     referee_buffer = referee->power_heat_data_.buffer_energy;
-    if (referee_buffer == 0) {
-      power_overflow = true;  // 超功率
-    }
+    power_overflow = referee_buffer == 0;  // 超功率
   } else {
     referee_power_limit = 60;
     referee_buffer = 10;

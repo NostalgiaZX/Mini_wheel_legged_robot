@@ -176,10 +176,6 @@ void controlLoop(void) {
   robotPowerStateFSM(!rc.connect_.check() || rc.switch_.r == RC::DOWN ||
                      !board_comm.connect_.check());
 
-  if (rc.switch_.r == RC::DOWN) {
-    chassis.power_control_.power_overflow = false;
-  }
-
   if (robot_state == STOP) {
     allMotorsStopShutoff();
     robotReset();
@@ -952,9 +948,6 @@ void boardBuzzerHandle() {
     buzzer.SetBuzzer(2, H7);
   } else {
     buzzer.SetBuzzer(0, 0);
-  }
-  if (chassis.power_control_.power_overflow) {
-    buzzer.SetBuzzer(8, H2);
   }
   buzzer.Handle();
 }
