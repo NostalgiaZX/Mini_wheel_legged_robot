@@ -127,21 +127,13 @@ void DrawCap() {
 
 void DrawWarning(bool flag, const char name[3], const char* message,
                  uint8_t& error_count, uint8_t length) {
-  uint32_t blink_time = 500;
   uint16_t line_space = 40;
-  uint8_t priority = 2;
   if (flag) {
-    if (HAL_GetTick() / blink_time % 2) {
-      ui.add((new Str(name, 1, BLACK, 20, length, 3, 1500,
-                      800 - line_space * error_count, message))
-                 ->setPriority(priority)
-                 ->setPriorityCalcFunc(defaultPriRule));
-    } else {
-      ui.add((new Str(name, 1, WHITE, 20, length, 3, 1500,
-                      800 - line_space * error_count, message))
-                 ->setPriority(priority)
-                 ->setPriorityCalcFunc(defaultPriRule));
-    }
+    ui.add((new Str(name, 1, CYAN, 20, length, 3, 1500,
+                    800 - line_space * error_count, message))
+               ->setPriority(2)
+               ->setPriorityCalcFunc(relativeStaticPriRule)
+               ->setStaticContent());
     error_count++;
   } else {
     ui.del(name);
