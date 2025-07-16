@@ -3040,7 +3040,9 @@ void WheelLeggedChassis::PowerControl::KinematicLimit(KinematicLimits& limit) {
   float velocity_max = power2limit.k_v * sqrtf(total_power_limit);
   velocity_max = velocity_max_filter.update(velocity_max);
 
-  float yaw_velocity_max = power2limit.k_omega * sqrtf(total_power_limit);
+  float yaw_velocity_max =
+      power2limit.k_omega *
+      sqrtf(math::limitMax(total_power_limit, referee_power_limit + 5));
   yaw_velocity_max = yaw_velocity_max_filter.update(yaw_velocity_max);
 
   limit.velocity_max = velocity_max;
