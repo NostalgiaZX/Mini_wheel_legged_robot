@@ -2989,7 +2989,7 @@ void WheelLeggedChassis::PowerControl::Observe(
 float WheelLeggedChassis::PowerControl::ExtraPower(
     const float max, const uint16_t cap_voltage,
     const uint16_t referee_power_limit, const uint16_t referee_buffer) {
-  return math::limit((cap_voltage * 1e-3f - 20) * 25.0f, 0, max) +
+  return math::limit((cap_voltage * 1e-3f - cap_voltage_min) * 25.0f, 0, max) +
          math::limit((cap_voltage * 1e-3f - cap_voltage_min) * 12.0f, -16, 0) +
          math::limit((referee_buffer - buffer_energy_target) * 5.0f,
                      -referee_power_limit + 20, 5);
