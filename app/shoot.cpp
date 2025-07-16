@@ -27,7 +27,7 @@ float stir_zero_ecd = 0.f;
 #elif ROBOT_LEAGUE_HERO
 float stir_zero_ecd = 7.5f;
 #elif ROBOT_REGIONAL_GOLD
-float stir_zero_ecd = 27.729614;
+float stir_zero_ecd = 207.729614;
 #endif
 
 const float heat_17mm_bullet = 10;
@@ -46,8 +46,7 @@ Shoot::Shoot(Motor* fric_l, Motor* fric_r, Motor* stir)
       speed_limit_(25),
       heat_limit_(200),
       cooling_rate_(10),
-      cd_(40),
-      max_fric_speed_(33000.f) {}
+      cd_(40) {}
 
 // 发射一发弹丸(发射-true，未发射-false)
 bool Shoot::shootOneBullet(void) {

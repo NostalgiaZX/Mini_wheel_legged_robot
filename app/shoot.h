@@ -72,8 +72,7 @@ class Shoot {
   float heat_limit_;    // 热量上限
   float cooling_rate_;  // 冷却
 
-  float fric_speed_;      // 摩擦轮转速
-  float max_fric_speed_;  // 最大摩擦轮转速
+  float fric_speed_;  // 摩擦轮转速
   float last_fric_speed_;
   float bullet_speed_;         // 弹速
   uint32_t cd_;                // 发射间隔(ms)
@@ -83,11 +82,14 @@ class Shoot {
   uint32_t shoot_delay_;       // 发弹延迟(ms)
   float calc_heat_;            // 计算热量
 #if ROBOT_NATIONAL_SILVER
-  uint8_t delay_ = 32;  // 发弹延迟(控制+机械延迟，ms)
+  uint8_t delay_ = 32;            // 发弹延迟(控制+机械延迟，ms)
+  float max_fric_speed_ = 32800;  // 最大摩擦轮转速
 #elif ROBOT_NATIONAL_BLACK
-  uint8_t delay_ = 34;  // 发弹延迟(控制+机械延迟，ms)
+  uint8_t delay_ = 34;            // 发弹延迟(控制+机械延迟，ms)
+  float max_fric_speed_ = 33000;  // 最大摩擦轮转速
 #elif ROBOT_REGIONAL_GOLD
-  uint8_t delay_ = 32;  // 发弹延迟(控制+机械延迟，ms)
+  uint8_t delay_ = 32;            // 发弹延迟(控制+机械延迟，ms)
+  float max_fric_speed_ = 33000;  // 最大摩擦轮转速
 #else
   uint8_t delay_ = 20;  // 发弹延迟(控制+机械延迟，ms)
 #endif
