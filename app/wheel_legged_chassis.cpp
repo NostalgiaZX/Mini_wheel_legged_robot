@@ -2994,8 +2994,8 @@ void WheelLeggedChassis::PowerControl::WheelTorqueLimit(
     WheelLeggedChassis& chassis, Matrix_f32<4, 10>& K,
     Matrix_f32<10, 1>& x_delta) {
   // 估算底盘功率 (3508电机屁股)
-  torque_l = C620Intensity2Torque(chassis.wheel_l_->motor_data_.current);
-  torque_r = C620Intensity2Torque(chassis.wheel_r_->motor_data_.current);
+  torque_l = chassis.u_.T_wl / chassis.wheel_l_->ratio_;
+  torque_r = chassis.u_.T_wr / chassis.wheel_r_->ratio_;
   omega_l = math::dps2radps(chassis.wheel_l_->control_data_.fdb_speed *
                             chassis.wheel_l_->ratio_);
   omega_r = math::dps2radps(chassis.wheel_r_->control_data_.fdb_speed *
@@ -3015,9 +3015,9 @@ void WheelLeggedChassis::PowerControl::WheelTorqueLimit(
     for (uint8_t i = 0; i < 5; i++) {
       // 计算削弱的x_delta前四项
       k = (left + right) * 0.5f;
-      restricted_x_delta.at(0, 0) = k * x_delta.at(0, 0);
-      restricted_x_delta.at(1, 0) = k * x_delta.at(1, 0);
-      restricted_x_delta.at(2, 0) = k * x_delta.at(2, 0);
+      // restricted_x_delta.at(0, 0) = k * x_delta.at(0, 0);
+      // restricted_x_delta.at(1, 0) = k * x_delta.at(1, 0);
+      // restricted_x_delta.at(2, 0) = k * x_delta.at(2, 0);
       restricted_x_delta.at(3, 0) = k * x_delta.at(3, 0);
       // 计算当前输出(过减速箱)的力矩
       restricted_u = K * restricted_x_delta;
