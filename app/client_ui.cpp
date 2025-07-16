@@ -142,7 +142,7 @@ void DrawWarning(bool flag, const char name[3], const char* message,
 
 void DrawError() {
   // Check errors
-  // return;
+  return;
   static bool last_is_alive = false;
   static uint32_t revive_tick = 0;
   bool is_alive = referee.robot_status_.current_HP > 0;
@@ -316,49 +316,18 @@ void DrawDamage() {
   last_HP = current_HP;
 }
 
-// TODO: 调整参数符合实际图传画面
 void DrawAutoAim() {
+  // 自瞄模式
+  CVMode cv_mode = cv_comm.mode_;
+
   // 相机视野
-  const uint16_t fov_x_start = 1920 / 2 - 300, fov_y_start = 1080 / 2 - 300,
-                 fov_x_end = 1920 / 2 + 300, fov_y_end = 1080 / 2 + 300;
-  ui.add((new Rect("fov", 3, BLACK, 1, fov_x_start, fov_y_start, fov_x_end,
-                   fov_y_end))
-             ->setPriority(1)
-             ->setPriorityCalcFunc(relativeStaticPriRule)
-             ->setStaticContent());
+  const uint16_t fov_x_start = 1920 / 2 - 250, fov_y_start = 1080 / 2 - 200,
+                 fov_x_end = 1920 / 2 + 250, fov_y_end = 1080 / 2 + 200;
+  Color fov_color = WHITE;
   // 是否检测到敌人
   const bool enemy_detected = !autoaim.status_.idle_flag;
-  if (!cv_comm.aim_shoot_connect_.check() || !enemy_detected) {
-    ui.del("aa1").del("aa2").del("aa3");
-    return;
-  }
   // 自瞄距离
   const float enemy_distance = autoaim.status_.dist;
-  // 装甲板框
-  const float k = -200;
-  const float b = 100;
-  const float yaw_offset =
-      sinf(math::deg2rad(autoaim.status_.relative_yaw)) * enemy_distance * k;
-  const float pitch_offset =
-      sinf(math::deg2rad(autoaim.status_.relative_pitch)) * enemy_distance * k +
-      b;
-  const float x_pos = 1920 / 2 + yaw_offset;
-  const float y_pos = 1080 / 2 + pitch_offset;
-  const uint8_t radius = 20;
-  if (x_pos < fov_x_start || x_pos > fov_x_end || y_pos < fov_y_start ||
-      y_pos > fov_y_end) {
-    // 如果装甲板在视野外则不画
-    ui.del("aa1").del("aa2").del("aa3");
-    return;
-  }
-  ui.add((new Circle("aa1", 3, autoaim.status_.shoot_flag ? PURPLE : ORANGE, 5,
-                     x_pos, y_pos, radius))
-             ->setPriority(2)
-             ->setPriorityCalcFunc(defaultPriRule));
-  ui.add((new FloatNum("aa2", 3, YELLOW, 3, 20, 4, 1300, 700, enemy_distance))
-             ->setRelativePos("aa1", 50, 30)
-             ->setPriority(2)
-             ->setPriorityCalcFunc(defaultPriRule));
   // 敌人血量
   const uint8_t enemy_id = autoaim.status_.enemy_id;
   // true for RED, false for BLUE
@@ -374,6 +343,12 @@ void DrawAutoAim() {
       enemy_hp = referee.game_robot_HP_.red_3_robot_HP;
     } else if (enemy_id == 4) {
       enemy_hp = referee.game_robot_HP_.red_4_robot_HP;
+    } else if (false) {
+      enemy_hp = referee.game_robot_HP_.red_7_robot_HP;
+    } else if (false) {
+      enemy_hp = referee.game_robot_HP_.red_outpost_HP;
+    } else if (false) {
+      enemy_hp = referee.game_robot_HP_.red_base_HP;
     }
   } else {
     if (enemy_id == 1) {
@@ -384,10 +359,43 @@ void DrawAutoAim() {
       enemy_hp = referee.game_robot_HP_.blue_3_robot_HP;
     } else if (enemy_id == 4) {
       enemy_hp = referee.game_robot_HP_.blue_4_robot_HP;
+    } else if (false) {
+      enemy_hp = referee.game_robot_HP_.blue_7_robot_HP;
+    } else if (false) {
+      enemy_hp = referee.game_robot_HP_.blue_outpost_HP;
+    } else if (false) {
+      enemy_hp = referee.game_robot_HP_.blue_base_HP;
     }
   }
-  ui.add((new IntNum("aa3", 3, YELLOW, 3, 20, 0, 0, enemy_hp))
-             ->setRelativePos("aa1", 50, 0)
+  if (!cv_comm.aim_shoot_connect_.check()) {
+    fov_color = BLACK;
+  } else if (autoaim.status_.shoot_flag) {
+    fov_color = PURPLE;
+  } else if (enemy_detected) {
+    fov_color = ORANGE;
+  }
+  ui.add((new Rect("fov", 3, fov_color, 3, fov_x_start, fov_y_start, fov_x_end,
+                   fov_y_end))
+             ->setPriority(2)
+             ->setPriorityCalcFunc(defaultPriRule));
+
+  if (!cv_comm.aim_shoot_connect_.check() || !enemy_detected) {
+    ui.del("aa1").del("aa2").del("aa3");
+    return;
+  }
+  // distance
+  ui.add(
+      (new FloatNum("aa1", 3, YELLOW, 3, 20, 4, 1100, 1080 / 2, enemy_distance))
+          ->setPriority(2)
+          ->setPriorityCalcFunc(defaultPriRule));
+  // hp
+  ui.add((new IntNum("aa2", 3, enemy_hp < 100 ? PURPLE : YELLOW, 3, 20, 0, 0,
+                     enemy_hp))
+             ->setRelativePos("aa1", 0, -30)
+             ->setPriority(2)
+             ->setPriorityCalcFunc(defaultPriRule));
+  // enemy id
+  ui.add((new IntNum("aa3", 3, YELLOW, 3, 20, 800, 1080 / 2, enemy_id))
              ->setPriority(2)
              ->setPriorityCalcFunc(defaultPriRule));
 }
@@ -470,4 +478,26 @@ void DrawTof() {
   ui.add((new IntNum("dth", 7, YELLOW, 3, 20, 400, 620, delta_theta_b))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
+}
+
+void DrawId() {
+#if ROBOT_NATIONAL_BLACK
+  char robot_name[5] = "BLK0";
+#elif ROBOT_NATIONAL_SILVER
+  char robot_name[5] = "SLV0";
+#elif ROBOT_REGIONAL_GOLD
+  char robot_name[5] = "GLD0";
+#else
+  char robot_name[5] = "###0";
+#endif
+  uint16_t car_id = referee.robot_status_.robot_id % 100;
+  if (car_id == 3) {
+    robot_name[3] = '3';
+  } else if (car_id == 4) {
+    robot_name[3] = '4';
+  }
+  ui.add((new Str("cid", 3, YELLOW, 20, 4, 3, 1800, 1080 / 2, robot_name))
+             ->setPriority(2)
+             ->setPriorityCalcFunc(relativeStaticPriRule)
+             ->setStaticContent());
 }
