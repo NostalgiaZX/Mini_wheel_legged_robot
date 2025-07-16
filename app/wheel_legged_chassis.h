@@ -76,7 +76,12 @@ class WheelLeggedChassis {
   enum class RaceMode { OFF, ON } race_mode_ = RaceMode::OFF;
   enum class TallMode { OFF, ON } tall_mode_ = TallMode::OFF;
 
-  enum class JumpTarget { STEP300, STEP200, SLOPE };  // 跳台阶 or 倒飞坡
+  enum class JumpTarget {
+    STEP300,
+    STEP200,
+    SLOPE,
+    BY_HAND
+  };  // 跳台阶 or 倒飞坡
 
   struct JointMotorOffset {
     float hip_l;

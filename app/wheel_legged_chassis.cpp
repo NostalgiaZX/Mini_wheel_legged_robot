@@ -604,7 +604,7 @@ void WheelLeggedChassis::JumpFSM() {
       chassis_mode_ = ChassisMode::NORMAL;
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_READY_HAND) {
-    if (l_.height < 0.14f) {
+    if (l_.height < 0.125f) {
       chassis_mode_ = ChassisMode::JUMP_JUMP;
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_READY) {
@@ -667,7 +667,8 @@ void WheelLeggedChassis::JumpFSM() {
     if (jump_target_ == JumpTarget::STEP200) {
       jump_hold_time = kJumpHoldShorterTime;
     } else if (jump_target_ == JumpTarget::SLOPE ||
-               jump_target_ == JumpTarget::STEP300) {
+               jump_target_ == JumpTarget::STEP300 ||
+               jump_target_ == JumpTarget::BY_HAND) {
       jump_hold_time = kJumpHoldTime;
     }
     if (jump_hold_count_ > jump_hold_time) {
@@ -1102,6 +1103,8 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       float jump_accel = 0.f;
       if (jump_target_ == JumpTarget::STEP200) {
         jump_accel = 3.f;
+      } else if (jump_target_ == JumpTarget::BY_HAND) {
+        jump_accel = 4.2f;
       } else {
         jump_accel = 4.2f;
       }

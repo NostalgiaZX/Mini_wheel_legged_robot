@@ -259,9 +259,6 @@ void DrawJumping() {
   } else {
     color = YELLOW;
   }
-  if (ultra_cap.rx_msg_.input_voltage < 10) {
-    color = GREEN;
-  }
 
   if (jump_target == WheelLeggedChassis::JumpTarget::SLOPE) {
     x_ = x[0] - 40;
@@ -272,6 +269,13 @@ void DrawJumping() {
   } else if (jump_target == WheelLeggedChassis::JumpTarget::STEP200) {
     x_ = x[2] - 40;
     y_ = y[2];
+  } else if (jump_target == WheelLeggedChassis::JumpTarget::BY_HAND) {
+    color = WHITE;
+    x_ = x[0] - 40;
+    y_ = y[0] + 40;
+  }
+  if (ultra_cap.rx_msg_.input_voltage < 10) {
+    color = GREEN;
   }
   ui.del("jRT");
   ui.add((new Circle("jRT", 4, color, 3, x_, y_, 5))
