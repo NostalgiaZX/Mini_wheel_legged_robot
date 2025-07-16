@@ -30,4 +30,5 @@ DebugConfig
 *.bat
 *.Bak
 *.__i
+*.i
 *.user

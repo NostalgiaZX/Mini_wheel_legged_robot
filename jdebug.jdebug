@@ -22,7 +22,6 @@ void OnProjectLoad (void) {
   //
   // Dialog-generated settings
   //
-  Project.SetTraceSource ("Trace Buffer");
   Project.SetDevice ("Cortex-M4");
   Project.SetHostIF ("USB", "1040401258");
   Project.SetTargetIF ("SWD");
@@ -35,7 +34,6 @@ void OnProjectLoad (void) {
   // User settings
   //
   Edit.SysVar (VAR_HSS_SPEED, BP_STATE_OFF);
-  Edit.SysVar (VAR_TRACE_CORE_CLOCK, 168000000);
   File.Open ("$(ProjectDir)/mcu/stm32f407/MDK-ARM/stm32f407/stm32f407.axf");
   Project.SetOSPlugin ("FreeRTOSPlugin_CM4");
 }

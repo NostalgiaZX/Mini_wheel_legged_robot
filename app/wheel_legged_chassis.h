@@ -255,64 +255,13 @@ class WheelLeggedChassis {
 
   enum class WorkMode { STOP, WORKING };
 
-  struct PowerLimit {
-    // reference_power_limit = referee_limit + cap + buffer
-    float cap_volt;             // capacity voltage
-    float referee_power_limit;  // power limit read from referee
-    float referee_buffer;       // buffer read from referee
-    float extra_power_limit;    // capacity power
-    float ref_power_limit;      // total reference power
-
-    // power feedback (estimated)
-    float motor_power_fdb_l;  // left wheel motor feedback
-    float motor_power_fdb_r;  // right wheel motor feedback
-    float chassis_power_fdb;  // total feedback
-
-    const float static_power = 13;
-
-    LowPassFilter chassis_power_fdb_filter;  // filter of feedback power
-  };
-
-  struct ChassisKinematicLimits {  // limit directly apply on kinematic
-                                   // reference
+  struct KinematicLimits {  // limit directly apply on kinematic reference
     float velocity_max;
     float acceleration_max;
     float yaw_velocity_max;
   };
 
   StateVector x() { return x_; }
-  StateVector x_d() { return x_d_; }
-  StateVector x_hat() { return x_hat_; }
-  StateDotVector x_dot() { return x_dot_; }
-  MotorTorque t() { return motor_torque_; }
-  LegState l() { return l_; }
-  LegState l_d() { return l_d_; }
-  ControlVector u() { return u_; }
-  float ground_factor() const { return ground_factor_; }
-  float ground_factor_l() const { return ground_factor_l_; }
-  float ground_factor_r() const { return ground_factor_r_; }
-  float slip_factor() const { return slip_factor_; }
-  float F_N_l() const { return F_N_l_; }
-  float F_N_r() const { return F_N_r_; }
-  IMU* imu() const { return body_imu_; }
-  float a_x_imu() const { return a_x_imu_; }
-  float a_x_wheel() const { return a_x_wheel_; }
-  uint16_t last_500ms_count() { return last_500ms_count_; }
-  float ref_power_limit() const { return power_limit_.ref_power_limit; }
-  float power_fdb() const { return power_limit_.chassis_power_fdb; }
-  float velocity_max() const { return kinematic_limit_.velocity_max; }
-  float yaw_velocity_max() const { return kinematic_limit_.yaw_velocity_max; }
-  float power_limit_velocity_max() const {
-    return velocity_max_filter.output();
-  }
-  float power_limit_yaw_velocity_max() const {
-    return yaw_velocity_max_filter.output();
-  }
-  float absolute_roll() { return absolute_pose_.roll; }
-  float absolute_pitch() { return absolute_pose_.pitch; }
-  float absolute_yaw() { return absolute_pose_.yaw; }
-  float absolute_theta_ll() { return theta_ll_abs_; }
-  float absolute_theta_lr() { return theta_lr_abs_; }
 
   void SetChassisState(ChassisMode chassis_state) {
     chassis_mode_ = chassis_state;
@@ -372,16 +321,17 @@ class WheelLeggedChassis {
   void Controller();     // Function calculating torques of all motors
   void StartupController();  // Rotate the legs to lift the knee off the ground
   void StopController();     // 缓停控制器 三档时保护腿
+  void CrawlController();    // 缓冲能量危险时切两轮车模式
   void LocomotionController();               // locomotion controller
-  void TorqueCompensation();                 // 两条腿的角度差的力矩补偿
+  void HipTorqueCompensation();              // 两条腿的角度差的力矩补偿
   void SupportForce(SupportForceMode mode);  // 计算虚拟支持力
   void VirtualModelControl();  // 将转矩和虚拟支持力映射到关节电机力矩
 
   void SetMotorTorque();  // 设置"最终"发送给电机的力矩
   void Predictor();  // Calculate the predicted changing rate of state vector
                      // according to the state space equation
-  void WheelTorqueController();  // Wheel torque closed loop control
-  void GroundSupportForce();     // Calculate the support force of the ground
+  void WheelTorqueCompensation();  // Wheel torque closed loop control
+  void GroundSupportForce();       // Calculate the support force of the ground
   bool IfRotateNeeded() const;
   void StartupFSM();               // Startup finite state machine
   void JumpFSM();                  // Jump finite state machine
@@ -413,17 +363,10 @@ class WheelLeggedChassis {
       float);  // Calculate the x-axis acceleration of the body
 
   float SpringEquivalentForce(
-      float, float);  // Calculate the equivalent force the spring compensated
+      float) const;  // Calculate the equivalent force the spring compensated
 
   float WheelTorqueEquivalentForce(
       float, float);  // Calculate the equivalent force of the wheel torque
-
-  // Power estimate
-  float motorPower(const Motor::Type_e& type, const float& i,
-                   const float& omega);
-  float extraPower(const float& max, const float& cap_volt,
-                   const float& referee_power_limit,
-                   const float& referee_buffer);
 
   // multi-pose recover
   bool IfRotateNeededWhenPitchBack();
@@ -455,9 +398,7 @@ class WheelLeggedChassis {
 
   PredictState predictor_;
 
-  PowerLimit power_limit_;
-
-  ChassisKinematicLimits kinematic_limit_;
+  KinematicLimits kinematic_limit_;
 
   StateVector x_;  // Feedback state vector
   float theta_ll_abs_,
@@ -517,13 +458,7 @@ class WheelLeggedChassis {
 
     float motor_max_speed = 50;  // rad/s
 
-    float extra_power_limit_minimum = 0.f;
-    float extra_power_limit_economy =
-        100.f;  // todo: Determine a reasonable value
-    float extra_power_limit_normal = 150.f;
-
   } kLimit_;
-  LowPassFilter velocity_max_filter, yaw_velocity_max_filter;
 
   MotorTorque motor_torque_;
 
@@ -551,25 +486,16 @@ class WheelLeggedChassis {
   PID roll_position_controller_ = PID(40, 0, 50, 0, 10, 0.1);
   PID roll_velocity_controller_ = PID(40, 0, 0, 0, 150);
 
-  // parameters of motor power estimation
-  struct MotorPower {
-    struct M3508 {
-      const float k_i2 = 2e-7f;
-      const float k_i_omega = 4e-7f;
-      const float k_abs_omega = 1.6e-4f;
-    } m3508;
-  } motor_power_;
-
-  // coefficients of speed limit calculation
-  struct Power2VelocityLimit {
-    float k_power2velocity = 0.25f;
-    float k_power2yaw_velocity = 1.8f;
-  } power2velocity_limit_;
+  // TODO: 调参
+  PID crawl_wheel_left_controller_ = PID(0.01f, 0, 0, 0, 4, 0.1f);
+  PID crawl_wheel_right_controller_ = PID(0.01f, 0, 0, 0, 4, 0.1f);
+  PID crawl_hip_left_controller_ = PID(18.f, 0.f, 1e4f, 0.f, 30.f, 0.1f);
+  PID crawl_hip_right_controller_ = PID(18.f, 0.f, 1e4f, 0.f, 30.f, 0.1f);
 
  private:
   IMU* body_imu_;
 
-  const uint16_t kStopTime = 1000;
+  const uint16_t kStopTime = 800;
   uint16_t stop_time_count_ = 0;
   uint16_t extend_start_tick_ = 0;
   float extend_start_leg_length_ = 0;
@@ -612,7 +538,7 @@ class WheelLeggedChassis {
   const float kRollAngleOffset = 0.03;
   const float kPitchAngleOffset = 0.f;
 #endif
-  PID wheel_slip_controller_ = PID(0.12f, 0.f, 0.f, 0.f, 5.f, 0.1f);
+  PID wheel_slip_controller_ = PID(0.12f, 0.f, 0.f, 0.f, 4.f, 0.1f);  // TODO
 
   // Joint motor encoder zero position offset
   // Unit: Degree
@@ -743,12 +669,86 @@ class WheelLeggedChassis {
     void reset(TOFComm* tof_comm);  // 重置tof数据, called when prepare for jump
   } tof_data_;
 
+  struct PowerControl {
+    void Init();
+    void Observe(const WheelLeggedChassis& chassis);
+    float MotorPowerEstimate(Motor::Type_e type, float torque,
+                             float omega) const;
+    float ChassisPowerEstimate(float torque_l, float omega_l, float torque_r,
+                               float omega_r);
+    float ExtraPower(float max, uint16_t cap_voltage,
+                     uint16_t referee_power_limit, uint16_t referee_buffer);
+    // 限制目标速度
+    void KinematicLimit(KinematicLimits& limit);
+    // 限制输出力矩
+    void WheelTorqueLimit(WheelLeggedChassis& chassis, Matrix_f32<4, 10>& K,
+                          Matrix_f32<10, 1>& x_delta);
+    float C620Intensity2Torque(float intensity);  // M3508电机屁股力矩输出
+
+    bool power_overflow = false;  // 是否功率溢出
+
+    // 实际最大功率 = 裁判系统功率限制 + 缓冲能量闭环 + 超电能量闭环
+    uint16_t cap_voltage;          // 超电电压 0~26000mV
+    uint16_t referee_power_limit;  // 裁判系统功率限制
+    uint16_t referee_buffer;       // 缓冲能量
+    uint16_t extra_power_limit;    // 能量闭环提供的最大额外功率
+
+    float total_power_limit;      // 实际最大功率
+    uint16_t custom_power_limit;  // 用户自定义功率限制
+
+    float torque_l, torque_r;  // 3508电机屁股 N·m
+    float omega_l, omega_r;    // 3508电机屁股 rad/s
+
+    float restricted_torque_l;  // 限制后的左轮力矩(过减速箱)
+    float restricted_torque_r;  // 限制后的右轮力矩(过减速箱)
+    float restricted_power;     // 限制后的功率
+    float restricted_rate;
+
+    // const float extra_power_limit_minimum = 0.f;
+    // const float extra_power_limit_economy = 100.f;
+    // const float extra_power_limit_normal = 150.f;
+
+    struct Estimation {
+      float wheel_l;
+      float wheel_r;
+      float chassis;
+      LowPassFilter chassis_power_filter{0.05};
+    } power_estimation;
+
+    // 电机功率模型
+    struct Model {
+      struct M3508 {
+        const float k_T_omega = 0.99934f;
+        const float k_T2 = 445.1901f;
+        const float k_abs_omega = 0.022441f;
+      } m3508;
+    } power_model;
+    const uint16_t static_power = 10;  // 底盘静息功率
+
+    // 功率到目标速度系数 v_ref = k * sqrt(P) omega_ref = k * sqrt(P)
+    struct Power2VelocityLimit {
+      const float k_v = 0.20f;
+      const float k_omega = 1.8f;
+    } power2limit;
+
+    const uint8_t buffer_energy_target =
+        40;  // 超电控制缓冲能量目标值 超电工作时不应低于此值
+    const uint8_t buffer_energy_min = 15;  // 最低缓冲能量 低于此值放弃平衡
+    const uint8_t cap_voltage_min = 18;    // 最低电容电压
+
+    LowPassFilter velocity_max_filter{0.05, 2.7},
+        yaw_velocity_max_filter{0.05, 5 * PI};
+  } power_control_;
+
+  // 限制轮子转速
+  PID speed_limit_controller_ = PID(0.4, 0, 0.1, 0, 4, 0.1);
+
  private:
   AverageDerivative l_l_ddot_calculator_ = AverageDerivative(100);
   AverageDerivative l_r_ddot_calculator_ = AverageDerivative(100);
 
   // now power mode determine max extra power(capacity) we use
-  enum class PowerMode { NORMAL, ECONOMY, MINIMUM } power_mode_;
+  // enum class PowerMode { NORMAL, ECONOMY, MINIMUM } power_mode_;
 
   PID leg_angle_difference_limit_ = PID(150.f, 0.f, 10.f, 0.f, 50.f, 0.1f);
 
