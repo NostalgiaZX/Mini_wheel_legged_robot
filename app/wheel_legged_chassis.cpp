@@ -405,8 +405,7 @@ void WheelLeggedChassis::ZeroCalibrate() {
   c_l = circle_l;
   c_r = circle_r;
   // 若调零结果不接近整数或电机运动速度不接近零，认为调零结果不可信
-  if (fabs(d_l - c_l) > 0.2 || fabs(d_r - c_r) > 0.2 ||
-      fabs(hip_l_->motor_data_.rotate_speed) > 3.f ||
+  if (fabs(hip_l_->motor_data_.rotate_speed) > 3.f ||
       fabs(hip_r_->motor_data_.rotate_speed) > 3.f ||
       fabs(knee_r_->motor_data_.rotate_speed) > 3.f ||
       fabs(knee_l_->motor_data_.rotate_speed) > 3.f) {
@@ -1283,8 +1282,8 @@ float WheelLeggedChassis::SimilarPartialThetaKnee() {
 void WheelLeggedChassis::SetMotorTorque() {
   if ((work_mode_ == WorkMode::STOP && stop_state_ == StopState::FINISHED) ||
       !AllMotorsConnected() || !GMY.connect_.check() || !zero_calibrated) {
-    if (!(hip_l_->connect_.check() && hip_r_->connect_.check() &&
-          knee_l_->connect_.check() && knee_r_->connect_.check())) {
+    if (!hip_l_->connect_.check() && !hip_r_->connect_.check() &&
+        !knee_l_->connect_.check() && !knee_r_->connect_.check()) {
       zero_calibrated = false;
     }
     wheel_l_->targetTorque() = 0.f;
