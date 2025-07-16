@@ -3035,9 +3035,9 @@ float WheelLeggedChassis::PowerControl::ChassisPowerEstimate(
 
 void WheelLeggedChassis::PowerControl::KinematicLimit(KinematicLimits& limit) {
   extra_power_limit = 150;
-  total_power_limit = referee_power_limit +
-                      ExtraPower(extra_power_limit, cap_voltage * 0 + 19000,
-                                 referee_power_limit, referee_buffer);
+  total_power_limit =
+      referee_power_limit + ExtraPower(extra_power_limit, cap_voltage,
+                                       referee_power_limit, referee_buffer);
   total_power_limit = math::limitMin(total_power_limit, 0);
 
   if (custom_power_limit != 0) {
@@ -3048,7 +3048,9 @@ void WheelLeggedChassis::PowerControl::KinematicLimit(KinematicLimits& limit) {
   float velocity_max = power2limit.k_v * sqrtf(total_power_limit);
   velocity_max = velocity_max_filter.update(velocity_max);
 
-  float yaw_velocity_max = power2limit.k_omega * sqrtf(total_power_limit);
+  float yaw_velocity_max =
+      power2limit.k_omega *
+      sqrtf(math::limitMax(total_power_limit, referee_power_limit + 5));
   yaw_velocity_max = yaw_velocity_max_filter.update(yaw_velocity_max);
 
   limit.velocity_max = velocity_max;

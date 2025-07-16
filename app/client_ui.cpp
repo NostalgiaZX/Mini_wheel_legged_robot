@@ -102,12 +102,12 @@ UIFunc_t ui_func[]{DrawCap,    DrawAmmo, DrawAutoAim, DrawHeading,
 
 void DrawCap() {
   // 5.4F max 26V 1825.2J
-  const float cap_voltage_min = 18.f;                               // 18V
+  const float ui_cap_voltage_min = 20.f;                            // 18V
   const float cap_voltage = ultra_cap.rx_msg_.cap_voltage * 1e-3f;  // V
   const float cap_energy = 0.5f * 5.4f * powf(cap_voltage, 2);      // J
   const float energy_percent = cap_energy / 1825.2f;
 
-  const Color color = cap_voltage > cap_voltage_min ? GREEN : PURPLE;
+  const Color color = cap_voltage > ui_cap_voltage_min ? GREEN : PURPLE;
 
   // 电容条
   ui.add((new Rect("rc0", 2, TEAM_COLOR, 8, 700, 800 - 15, 700 + 500, 800 + 15))
@@ -281,8 +281,10 @@ void DrawHeading() {
   int16_t angle_size = 20;
   heading_angle =
       math::loopLimit(heading_angle, 0 + angle_size, 360 + angle_size);
-  ui.add((new Arc("hed", 8, GREEN, 5, 1920 / 2, 1080 / 2, 100, 100,
-                  heading_angle - angle_size, heading_angle + angle_size))
+  bool flying = chassis.GetFlyMode() == WheelLeggedChassis::FlyMode::ON;
+  ui.add((new Arc("hed", 8, flying ? PURPLE : GREEN, flying ? 6 : 8, 1920 / 2,
+                  1080 / 2, 100, 100, heading_angle - angle_size,
+                  heading_angle + angle_size))
              ->setPriority(4)
              ->setPriorityCalcFunc(defaultPriRule));
 }
@@ -497,7 +499,7 @@ void DrawId() {
   } else if (car_id == 4) {
     robot_name[3] = '4';
   }
-  ui.add((new Str("cid", 3, YELLOW, 20, 4, 3, 1800, 1080 / 2, robot_name))
+  ui.add((new Str("cid", 3, YELLOW, 20, 4, 3, 300, 1080 / 2, robot_name))
              ->setPriority(2)
              ->setPriorityCalcFunc(relativeStaticPriRule)
              ->setStaticContent());
