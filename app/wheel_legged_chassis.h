@@ -647,11 +647,11 @@ class WheelLeggedChassis {
     struct RData {
       float theta_0;
 #if ROBOT_NATIONAL_SILVER
-      float theta_tof = math::deg2rad(2.3f);
+      float theta_tof = math::deg2rad(0.5f);
 #elif ROBOT_NATIONAL_BLACK
       float theta_tof = math::deg2rad(0.5f);
 #elif ROBOT_REGIONAL_GOLD
-      float theta_tof = math::deg2rad(2.3f);
+      float theta_tof = math::deg2rad(0.5f);
 #endif
 
       float theta_range;

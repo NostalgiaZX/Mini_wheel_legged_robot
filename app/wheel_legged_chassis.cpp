@@ -764,7 +764,11 @@ void WheelLeggedChassis::Reference() {
         x_.theta_b + tof_data_.r_data_.theta_tof - tof_data_.r_data_.theta_0;
     float k = 1.2f;
 #if ROBOT_NATIONAL_SILVER
-    x_d_.theta_b = math::deg2rad(0) - k * delta_theta_b;
+    if (jump_target_ == JumpTarget::SLOPE) {
+      x_d_.theta_b = math::deg2rad(5.f) - k * delta_theta_b;
+    } else {
+      x_d_.theta_b = math::deg2rad(3.f) - k * delta_theta_b;
+    }
 #elif ROBOT_NATIONAL_BLACK
     if (jump_target_ == JumpTarget::SLOPE) {
       x_d_.theta_b = math::deg2rad(5.f) - k * delta_theta_b;
@@ -772,7 +776,11 @@ void WheelLeggedChassis::Reference() {
       x_d_.theta_b = math::deg2rad(3.f) - k * delta_theta_b;
     }
 #elif ROBOT_REGIONAL_GOLD
-    x_d_.theta_b = math::deg2rad(-0.f) - k * delta_theta_b;
+    if (jump_target_ == JumpTarget::SLOPE) {
+      x_d_.theta_b = math::deg2rad(3.f) - k * delta_theta_b;
+    } else {
+      x_d_.theta_b = math::deg2rad(3.f) - k * delta_theta_b;
+    }
 #endif
   }
   // 目标距离
@@ -2927,8 +2935,8 @@ void WheelLeggedChassis::TofData::RData::r_calc(float dis, float theta_b,
   }
   float ideal_height;
   if (jump_target_ == JumpTarget::SLOPE) {
-    ideal_height = 1.4 * 0.35f / 2.f;
-    theta_range = 1.6 * 0.35f / dis;
+    ideal_height = 1.2 * 0.35f / 2.f;
+    theta_range = 1.2 * 0.35f / dis;
   } else {
     // STEP300 || STEP200
     ideal_height = 0.2f / 2;
