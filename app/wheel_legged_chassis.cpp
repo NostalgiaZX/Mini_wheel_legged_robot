@@ -900,11 +900,11 @@ void WheelLeggedChassis::Reference() {
                      0.f, 1.f) *
          (target_height_ - kLimit_.leg_length_min);
 
-    // 缓冲能量20J以下放弃平衡
-    if (power_control_.referee_buffer <= power_control_.buffer_energy_min) {
+    // 缓冲能量15J以下放弃平衡
+    if (power_control_.two_wheels_mode) {
       l = kLimit_.leg_length_min - 0.02f;
-      x_d_.theta_ll = math::deg2rad(-10.f);
-      x_d_.theta_lr = math::deg2rad(-10.f);
+      x_d_.theta_ll = math::deg2rad(-20.f);
+      x_d_.theta_lr = math::deg2rad(-20.f);
     }
   }
 
@@ -927,12 +927,12 @@ void WheelLeggedChassis::Reference() {
 }
 
 void WheelLeggedChassis::Controller() {
-  if (power_control_.referee_buffer > power_control_.buffer_energy_min) {
-    LocomotionController();
-    SupportForce(SupportForceMode::NORMAL);
-  } else {
+  if (power_control_.two_wheels_mode) {
     CrawlController();
     SupportForce(SupportForceMode::STARTUP);
+  } else {
+    LocomotionController();
+    SupportForce(SupportForceMode::NORMAL);
   }
 
   VirtualModelControl();
@@ -2721,9 +2721,13 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
   power_control_.KinematicLimit(limit);
 
   if (displacement_mode_ == Displacement::NO_CONTROL) {
-    limit.velocity_max =
-        math::limitMax(limit.velocity_max, kLimit_.velocity_max_normal);
-    limit.acceleration_max = kLimit_.acceleration_max_normal;
+    if (power_control_.cap_voltage_low) {
+      limit.velocity_max = kLimit_.velocity_max_economy;
+      limit.acceleration_max = kLimit_.acceleration_max_economy;
+    } else {
+      limit.velocity_max = kLimit_.velocity_max_normal;
+      limit.acceleration_max = kLimit_.acceleration_max_normal;
+    }
   } else {
     limit.velocity_max = kLimit_.velocity_max_displacement;
     limit.acceleration_max = kLimit_.acceleration_max_displacement;
@@ -2977,6 +2981,12 @@ void WheelLeggedChassis::PowerControl::Observe(
     cap_voltage = 20000;  // 将超电能量闭环功率置零
   }
 
+  if (cap_voltage < 16000) {
+    cap_voltage_low = true;
+  } else if (cap_voltage > 19000) {
+    cap_voltage_low = false;
+  }
+
   // 裁判系统
   if (referee->connect_.check()) {
     if (referee->robot_status_.chassis_power_limit >= 2000) {
@@ -2990,12 +3000,17 @@ void WheelLeggedChassis::PowerControl::Observe(
 
     if (referee_buffer < buffer_energy_min) {
       two_wheels_mode = true;
-    } else if (referee_buffer > 33 && fabs(chassis.x_.s_dot) < 1.f) {
+    } else if (referee_buffer > 30 || cap_voltage > 17000) {
       two_wheels_mode = false;
     }
   } else {
     referee_power_limit = 60;
     referee_buffer = 10;
+  }
+
+  if (chassis.chassis_mode_ != ChassisMode::NORMAL ||
+      chassis.slope_mode_ == SlopeMode::ON) {
+    two_wheels_mode = false;
   }
 }
 
@@ -3046,13 +3061,20 @@ void WheelLeggedChassis::PowerControl::KinematicLimit(KinematicLimits& limit) {
                                        referee_power_limit, referee_buffer);
   total_power_limit = math::limitMin(total_power_limit, 0);
 
+  if (two_wheels_mode) {
+    total_power_limit = math::limitMax(total_power_limit, 40);
+  }
+
   if (custom_power_limit != 0) {
     total_power_limit = math::limitMin(custom_power_limit, 0);
   }
 
-  // 计算最大速度
+  // 计算最大速度 暂时不用 觉得手感不好
   float velocity_max = power2limit.k_v * sqrtf(total_power_limit);
   velocity_max = velocity_max_filter.update(velocity_max);
+  if (two_wheels_mode) {
+    limit.velocity_max = math::limitMax(limit.velocity_max, 1.5f);
+  }
 
   float yaw_velocity_max =
       power2limit.k_omega *
@@ -3079,7 +3101,7 @@ void WheelLeggedChassis::PowerControl::WheelTorqueLimit(
   }
 
   // 限制输出力矩
-  if (!two_wheels_mode || true) {
+  if (!two_wheels_mode) {
     static Matrix_f32<10, 1> restricted_x_delta;
     static Matrix_f32<4, 1> restricted_u;
     restricted_x_delta = x_delta;
@@ -3120,7 +3142,7 @@ void WheelLeggedChassis::PowerControl::WheelTorqueLimit(
     chassis.u_.T_hr = restricted_u.at(3);
     chassis.WheelTorqueCompensation();
   } else {
-    // 缓冲能量20J以下，放弃平衡 当作两轮车开
+    // 缓冲能量15J以下，放弃平衡 当作两轮车开
     float restricted_powers[2] = {
         power_estimation.wheel_l / power_estimation.chassis * total_power_limit,
         power_estimation.wheel_r / power_estimation.chassis *

@@ -272,6 +272,8 @@ class WheelLeggedChassis {
   StartupState GetStartupState() { return startup_state_; }
   WorkMode GetWorkMode() { return work_mode_; }
 
+  SlopeMode GetSlopeMode() { return slope_mode_; }
+
   bool IsWideRangeStartupState();
   bool IsLeftLegInterfereState();
   bool IsRightLegInterfereState();
@@ -488,8 +490,8 @@ class WheelLeggedChassis {
   PID roll_velocity_controller_ = PID(40, 0, 0, 0, 150);
 
   // TODO: 调参
-  PID crawl_wheel_left_controller_ = PID(0.01f, 0, 0, 0, 4, 0.1f);
-  PID crawl_wheel_right_controller_ = PID(0.01f, 0, 0, 0, 4, 0.1f);
+  PID crawl_wheel_left_controller_ = PID(0.1f, 0, 0, 0, 4, 0.1f);
+  PID crawl_wheel_right_controller_ = PID(0.1f, 0, 0, 0, 4, 0.1f);
   PID crawl_hip_left_controller_ = PID(18.f, 0.f, 1e4f, 0.f, 30.f, 0.1f);
   PID crawl_hip_right_controller_ = PID(18.f, 0.f, 1e4f, 0.f, 30.f, 0.1f);
 
@@ -690,6 +692,8 @@ class WheelLeggedChassis {
 
     bool two_wheels_mode = false;  // 两轮车 施密特触发
 
+    bool cap_voltage_low = false;  // 超电电压判断 施密特触发
+
     // 实际最大功率 = 裁判系统功率限制 + 缓冲能量闭环 + 超电能量闭环
     uint16_t cap_voltage;          // 超电电压 0~26000mV
     uint16_t referee_power_limit;  // 裁判系统功率限制
@@ -736,7 +740,7 @@ class WheelLeggedChassis {
 
     const uint8_t buffer_energy_target =
         40;  // 超电控制缓冲能量目标值 超电工作时不应低于此值
-    const uint8_t buffer_energy_min = 15;  // 最低缓冲能量 低于此值放弃平衡
+    const uint8_t buffer_energy_min = 10;  // 最低缓冲能量 低于此值放弃平衡
     const uint8_t cap_voltage_min = 18;    // 最低电容电压
 
     LowPassFilter velocity_max_filter{0.05, 2.7},

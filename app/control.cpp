@@ -1007,7 +1007,7 @@ void boardBuzzerHandle() {
     buzzer.SetBuzzer(8, H7);
   } else if ((robot_state == STOP || robot_state == STARTUP) &&
              rc.switch_.r != RC::DOWN) {
-    buzzer.SetBuzzer(8, H7);
+    buzzer.SetBuzzer(8, H3);
   } else if (!ultra_cap.connect_.check()) {
     buzzer.SetBuzzer(4, H7);
   } else if (!hip_l.connect_.check()) {
