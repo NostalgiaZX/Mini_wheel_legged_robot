@@ -262,6 +262,7 @@ class WheelLeggedChassis {
   };
 
   StateVector x() { return x_; }
+  LegState l() { return l_; }
 
   void SetChassisState(ChassisMode chassis_state) {
     chassis_mode_ = chassis_state;

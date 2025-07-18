@@ -3000,7 +3000,7 @@ void WheelLeggedChassis::PowerControl::Observe(
 
     if (referee_buffer < buffer_energy_min) {
       two_wheels_mode = true;
-    } else if (referee_buffer > 30 || cap_voltage > 17000) {
+    } else if (referee_buffer > 25 || cap_voltage > 17000) {
       two_wheels_mode = false;
     }
   } else {
