@@ -749,6 +749,8 @@ class WheelLeggedChassis {
         yaw_velocity_max_filter{0.05, 5 * PI};
   } power_control_;
 
+  bool two_wheels_mode_ = false;
+
   // 限制轮子转速
   PID speed_limit_controller_ = PID(0.4, 0, 0.1, 0, 4, 0.1);
 

@@ -927,7 +927,7 @@ void WheelLeggedChassis::Reference() {
 }
 
 void WheelLeggedChassis::Controller() {
-  if (power_control_.two_wheels_mode) {
+  if (power_control_.two_wheels_mode || two_wheels_mode_) {
     CrawlController();
     SupportForce(SupportForceMode::STARTUP);
   } else {
@@ -3007,7 +3007,7 @@ void WheelLeggedChassis::PowerControl::Observe(
 
     if (referee_buffer < buffer_energy_min || cap_voltage < 15500) {
       two_wheels_mode = true;
-    } else if (referee_buffer > 25 || cap_voltage > 17500) {
+    } else if (cap_voltage > 17500) {
       two_wheels_mode = false;
     }
   } else {
