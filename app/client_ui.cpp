@@ -79,22 +79,26 @@ void DrawAmmo();
 void DrawJumping();
 void DrawAutoAim();
 void DrawHeading();
-void DrawDamage();
 void DrawCounterHero();
 void DrawGrid();
 void DrawTof();
+void DrawTestString();
+void DrawId();
+void DrawFortress();
+void DrawPosture();
 
 extern bool boost_mode;
 int loopcount = 0;
 
-const uint8_t ui_func_num = 7;
-UIFunc_t ui_func[]{DrawCap,    DrawAmmo, DrawAutoAim, DrawHeading,
-                   DrawDamage, DrawTof,  DrawJumping};
+const uint8_t ui_func_num = 11;
+UIFunc_t ui_func[]{DrawCap,     DrawAmmo,     DrawError,      DrawAutoAim,
+                   DrawHeading, DrawTof,      DrawJumping,    DrawId,
+                   DrawPosture, DrawFortress, DrawCounterHero};
 
 // layer数字小的在上面 覆盖下面的
 // float的有效位数没用 实际上发出去的就是数字*1000 客户端把收到的数/1000再显示
 // float必须是正数
-// 数字的size可以认为是字高 坐标从左上角开始
+// 数字的size可以认为是字宽 坐标从左上角开始
 // line的width是以自己为中心 两边各一半 加起来是width
 // 矩形width会以自己为中心往外画
 // layer 0-9
@@ -103,11 +107,15 @@ UIFunc_t ui_func[]{DrawCap,    DrawAmmo, DrawAutoAim, DrawHeading,
 void DrawCap() {
   // 5.4F max 26V 1825.2J
   const float ui_cap_voltage_min = 20.f;                            // 18V
+  const float cap_voltage_max = 26.5f;                              // 26V
   const float cap_voltage = ultra_cap.rx_msg_.cap_voltage * 1e-3f;  // V
   const float cap_energy = 0.5f * 5.4f * powf(cap_voltage, 2);      // J
   const float energy_percent = cap_energy / 1825.2f;
 
-  const Color color = cap_voltage > ui_cap_voltage_min ? GREEN : PURPLE;
+  const Color color =
+      cap_voltage > ui_cap_voltage_min && cap_voltage < cap_voltage_max
+          ? GREEN
+          : PURPLE;
 
   // 电容条
   ui.add((new Rect("rc0", 2, TEAM_COLOR, 8, 700, 800 - 15, 700 + 500, 800 + 15))
@@ -119,8 +127,13 @@ void DrawCap() {
                ->setPriority(1)
                ->setPriorityCalcFunc(defaultPriRule));
   // 电压显示
-  ui.add((new FloatNum("rc2", 2, YELLOW, 3, 20, 4, 600 + 10, 800 + 10,
+  ui.add((new FloatNum("rc2", 2, color, 4, 35, 4, 540, 830,
                        (ultra_cap.rx_msg_.cap_voltage / 100) / 10.f))
+             ->setPriority(2)
+             ->setPriorityCalcFunc(defaultPriRule));
+  // 速度上限
+  ui.add((new FloatNum("spm", 2, CYAN, 3, 20, 2, 1250, 815,
+                       chassis.KinematicLimit().velocity_max))
              ->setPriority(2)
              ->setPriorityCalcFunc(defaultPriRule));
 }
@@ -129,7 +142,7 @@ void DrawWarning(bool flag, const char name[3], const char* message,
                  uint8_t& error_count, uint8_t length) {
   uint16_t line_space = 40;
   if (flag) {
-    ui.add((new Str(name, 1, CYAN, 20, length, 3, 1500,
+    ui.add((new Str(name, 1, YELLOW, 20, length, 3, 1500,
                     800 - line_space * error_count, message))
                ->setPriority(2)
                ->setPriorityCalcFunc(relativeStaticPriRule)
@@ -142,7 +155,6 @@ void DrawWarning(bool flag, const char name[3], const char* message,
 
 void DrawError() {
   // Check errors
-  return;
   static bool last_is_alive = false;
   static uint32_t revive_tick = 0;
   bool is_alive = referee.robot_status_.current_HP > 0;
@@ -213,8 +225,14 @@ void DrawError() {
 }
 
 void DrawAmmo() {
-  const int32_t bullet_remaining = 950 + 1 - shoot.bullet_count_;
-  ui.add((new IntNum("blt", 7, YELLOW, 3, 20, 1450, 500 + 20, bullet_remaining))
+  const int16_t bullet_remaining = 951 - shoot.bullet_count_;
+  ui.add((new IntNum("blt", 7, YELLOW, 4, 30, 1250, 520, bullet_remaining))
+             ->setPriority(5)
+             ->setPriorityCalcFunc(defaultPriRule));
+
+  const int16_t projectile_allowance = static_cast<int16_t>(
+      referee.projectile_allowance_.projectile_allowance_17mm);
+  ui.add((new IntNum("pal", 7, CYAN, 5, 40, 1240, 700, projectile_allowance))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
 }
@@ -226,15 +244,15 @@ void DrawJumping() {
   uint16_t x[3] = {900, 880, 860};
   uint16_t y[3] = {180, 120, 60};
   if (HAL_GetTick() % 5000) {
-    ui.add((new Str("jt1", 4, ORANGE, 15, 5, 4, 900, 180, "SLOPE"))
+    ui.add((new Str("jt1", 4, ORANGE, 20, 5, 4, 900, 180, "SLOPE"))
                ->setPriority(2)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
-    ui.add((new Str("jt2", 4, ORANGE, 15, 7, 4, 880, 120, "STEP300"))
+    ui.add((new Str("jt2", 4, ORANGE, 20, 7, 4, 880, 120, "STEP300"))
                ->setPriority(2)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
-    ui.add((new Str("jt3", 4, ORANGE, 15, 7, 4, 860, 60, "STEP200"))
+    ui.add((new Str("jt3", 4, ORANGE, 20, 7, 4, 860, 60, "STEP200"))
                ->setPriority(2)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
@@ -254,23 +272,23 @@ void DrawJumping() {
 
   if (jump_target == WheelLeggedChassis::JumpTarget::SLOPE) {
     x_ = x[0] - 40;
-    y_ = y[0];
+    y_ = y[0] - 10;
   } else if (jump_target == WheelLeggedChassis::JumpTarget::STEP300) {
     x_ = x[1] - 40;
-    y_ = y[1];
+    y_ = y[1] - 10;
   } else if (jump_target == WheelLeggedChassis::JumpTarget::STEP200) {
     x_ = x[2] - 40;
-    y_ = y[2];
+    y_ = y[2] - 10;
   } else if (jump_target == WheelLeggedChassis::JumpTarget::BY_HAND) {
     color = WHITE;
     x_ = x[0] - 40;
-    y_ = y[0] + 40;
+    y_ = y[0] + 40 - 10;
   }
   if (ultra_cap.rx_msg_.input_voltage < 10) {
     color = GREEN;
   }
   ui.del("jRT");
-  ui.add((new Circle("jRT", 4, color, 3, x_, y_, 5))
+  ui.add((new Circle("jRT", 4, color, 5, x_, y_, 8))
              ->setPriority(1)
              ->setPriorityCalcFunc(relativeStaticPriRule)
              ->setStaticContent());
@@ -278,50 +296,29 @@ void DrawJumping() {
 
 void DrawHeading() {
   int16_t heading_angle = GMY.motor_data_.angle;
-  int16_t angle_size = 20;
+  const int16_t angle_span = 20;
   heading_angle =
-      math::loopLimit(heading_angle, 0 + angle_size, 360 + angle_size);
+      math::loopLimit(heading_angle, 0 + angle_span, 360 + angle_span);
   bool flying = chassis.GetSlopeMode() == WheelLeggedChassis::SlopeMode::ON;
   ui.add((new Arc("hed", 8, flying ? PURPLE : GREEN, flying ? 6 : 8, 1920 / 2,
-                  1080 / 2, 100, 100, heading_angle - angle_size,
-                  heading_angle + angle_size))
+                  1080 / 2, 100, 100, heading_angle - angle_span,
+                  heading_angle + angle_span))
              ->setPriority(4)
              ->setPriorityCalcFunc(defaultPriRule));
 }
 
-void DrawDamage() {
-  static uint16_t last_HP = 0;
-  static uint16_t current_HP = 0;
-  static uint32_t last_hurt_tick = 0;
-  current_HP = referee.robot_status_.current_HP;
-  bool get_hurt = current_HP - last_HP < 0;
-
-  if (referee.hurt_data_.HP_deduction_reason != 0 ||
-      (!get_hurt && HAL_GetTick() - last_hurt_tick > 3000)) {
-    ui.del("hag");  // hurt angle
-  } else {
-    if (get_hurt) {
-      last_hurt_tick = HAL_GetTick();
-    }
-    int16_t heading_angle = GMY.motor_data_.angle;
-    int16_t armor_angle = referee.hurt_data_.armor_id *
-                          90;  // 受击装甲板相对于车头的角度，逆时针为正 TODO???
-    int16_t damage_angle = heading_angle - armor_angle;
-    int16_t angle_size = 20;
-    damage_angle =
-        math::loopLimit(damage_angle, 0 + angle_size, 360 + angle_size);
-    ui.add((new Arc("hag", 8, PURPLE, 5, 1920 / 2, 1080 / 2, 150, 150,
-                    damage_angle - angle_size, damage_angle + angle_size))
-               ->setPriority(4)
-               ->setPriorityCalcFunc(defaultPriRule));
-  }
-  last_HP = current_HP;
-}
-
 void DrawAutoAim() {
-  // 自瞄模式
+  // aim mode
   CVMode cv_mode = cv_comm.mode_;
-
+  uint16_t mode_select_x = 605 + static_cast<uint8_t>(cv_mode) * 100;
+  ui.add((new Str("amd", 3, WHITE, 20, 5, 2, 710, 770, "AIM  ENGY ANTI"))
+             ->setPriority(5)
+             ->setPriorityCalcFunc(relativeStaticPriRule)
+             ->setStaticContent());
+  ui.add((new Rect("asl", 3, WHITE, 2, mode_select_x, 745, mode_select_x + 80,
+                   770))
+             ->setPriority(5)
+             ->setPriorityCalcFunc(defaultPriRule));
   // 相机视野
   const uint16_t fov_x_start = 1920 / 2 - 250, fov_y_start = 1080 / 2 - 200,
                  fov_x_end = 1920 / 2 + 250, fov_y_end = 1080 / 2 + 200;
@@ -333,8 +330,7 @@ void DrawAutoAim() {
   // 敌人血量
   const uint8_t enemy_id = autoaim.status_.enemy_id;
   // true for RED, false for BLUE
-  const bool enemy_on_red_side =
-      referee.robot_status_.robot_id < 100 ? true : false;
+  const bool enemy_on_red_side = referee.robot_status_.robot_id < 100;
   uint16_t enemy_hp = 0;
   if (enemy_on_red_side) {
     if (enemy_id == 1) {
@@ -345,11 +341,11 @@ void DrawAutoAim() {
       enemy_hp = referee.game_robot_HP_.red_3_robot_HP;
     } else if (enemy_id == 4) {
       enemy_hp = referee.game_robot_HP_.red_4_robot_HP;
-    } else if (false) {
+    } else if (enemy_id == 0) {
       enemy_hp = referee.game_robot_HP_.red_7_robot_HP;
-    } else if (false) {
+    } else if (enemy_id == 6) {
       enemy_hp = referee.game_robot_HP_.red_outpost_HP;
-    } else if (false) {
+    } else if (enemy_id == 7 || enemy_id == 8) {
       enemy_hp = referee.game_robot_HP_.red_base_HP;
     }
   } else {
@@ -361,11 +357,11 @@ void DrawAutoAim() {
       enemy_hp = referee.game_robot_HP_.blue_3_robot_HP;
     } else if (enemy_id == 4) {
       enemy_hp = referee.game_robot_HP_.blue_4_robot_HP;
-    } else if (false) {
+    } else if (enemy_id == 0) {
       enemy_hp = referee.game_robot_HP_.blue_7_robot_HP;
-    } else if (false) {
+    } else if (enemy_id == 6) {
       enemy_hp = referee.game_robot_HP_.blue_outpost_HP;
-    } else if (false) {
+    } else if (enemy_id == 7 || enemy_id == 8) {
       enemy_hp = referee.game_robot_HP_.blue_base_HP;
     }
   }
@@ -386,30 +382,34 @@ void DrawAutoAim() {
     return;
   }
   // distance
-  ui.add(
-      (new FloatNum("aa1", 3, YELLOW, 3, 20, 4, 1100, 1080 / 2, enemy_distance))
-          ->setPriority(2)
-          ->setPriorityCalcFunc(defaultPriRule));
-  // hp
-  ui.add((new IntNum("aa2", 3, enemy_hp < 100 ? PURPLE : YELLOW, 3, 20, 0, 0,
-                     enemy_hp))
-             ->setRelativePos("aa1", 0, -30)
+  ui.add((new FloatNum("aa1", 3, YELLOW, 3, 25, 4, 1050, 1080 / 2 + 40,
+                       enemy_distance))
              ->setPriority(2)
              ->setPriorityCalcFunc(defaultPriRule));
+  // hp
+  bool can_kill =
+      enemy_hp < referee.projectile_allowance_.projectile_allowance_17mm * 5 &&
+      enemy_hp < 100;  // 50% 命中率
+  ui.add(
+      (new IntNum("aa2", 3, can_kill ? PURPLE : GREEN, 4, 25, 0, 0, enemy_hp))
+          ->setRelativePos("aa1", 0, -50)
+          ->setPriority(2)
+          ->setPriorityCalcFunc(defaultPriRule));
   // enemy id
-  ui.add((new IntNum("aa3", 3, YELLOW, 3, 20, 800, 1080 / 2, enemy_id))
+  ui.add((new IntNum("aa3", 3, CYAN, 3, 30, 1130, 700, enemy_id))
              ->setPriority(2)
              ->setPriorityCalcFunc(defaultPriRule));
 }
 
-// TODO
 void DrawCounterHero() {
+  // 自己是红方还是蓝方
+  const bool is_self_on_red = referee.robot_status_.robot_id < 100;
+  const bool is_enemy_on_red = !is_self_on_red;
+
+  // 敌方英雄是否买活 判断条件为血量增加>=200
   static uint16_t enemy_hero_hp = 0;
   static uint16_t enemy_hero_last_hp = 0;
-  // 自己是红方还是蓝方
-  bool is_self_on_red = referee.robot_status_.robot_id < 100 ? true : false;
-  bool is_enemy_on_red = !is_self_on_red;
-  // 敌方英雄是否买活 判断条件为血量增加>=200
+  static uint32_t instant_revive_tick = 0;
   enemy_hero_last_hp = enemy_hero_hp;
   if (is_enemy_on_red) {
     enemy_hero_hp = referee.game_robot_HP_.red_1_robot_HP;
@@ -418,10 +418,66 @@ void DrawCounterHero() {
   }
   bool instant_revive =
       enemy_hero_hp - enemy_hero_last_hp >= 200;  // 血量增加>=200
+  if (instant_revive) {
+    instant_revive_tick = HAL_GetTick();
+  }
+  if (HAL_GetTick() - instant_revive_tick < 10000) {
+    ui.add((new Str("rev", 3, CYAN, 30, 5, 4, 1050, 320, "HERO REVIVE!"))
+               ->setPriority(2)
+               ->setPriorityCalcFunc(relativeStaticPriRule)
+               ->setStaticContent());
+  } else {
+    ui.del("rev");
+  }
+
   // 敌方英雄是否在己方基地里
-  // if (referee.map_robot_data_.hero_position_x != 0) {
-  //   if (enemy_color == TeamColor::RED) {
-  //
+  bool enemy_hero_in_base = false;
+  if (referee.map_robot_data_.hero_position_x == 0 &&
+      referee.map_robot_data_.hero_position_y == 0) {
+    enemy_hero_in_base = false;
+  } else if ((is_self_on_red &&
+              referee.map_robot_data_.hero_position_x < 1400) ||
+             (!is_self_on_red &&
+              referee.map_robot_data_.hero_position_x > 1400)) {
+    enemy_hero_in_base = true;
+  }
+  if (enemy_hero_in_base) {
+    ui.add((new Str("hib", 3, CYAN, 30, 5, 4, 1050, 240, "HERO IN BASE"))
+               ->setPriority(2)
+               ->setPriorityCalcFunc(relativeStaticPriRule)
+               ->setStaticContent());
+  } else {
+    ui.del("hib");
+  }
+
+  // 己方基地是否被攻击
+  static uint16_t base_hp = 5000;
+  static uint16_t base_last_hp = 5000;
+  static uint32_t base_attacked_tick = 0;
+  base_last_hp = base_hp;
+  if (is_self_on_red) {
+    base_hp = referee.game_robot_HP_.red_base_HP;
+  } else {
+    base_hp = referee.game_robot_HP_.blue_base_HP;
+  }
+  bool base_attacked = base_last_hp > base_hp;  // 血量减少
+  if (base_attacked) {
+    base_attacked_tick = HAL_GetTick();
+  }
+  ui.add((new IntNum(
+              "bHP", 3,
+              HAL_GetTick() - base_attacked_tick < 5000 ? PURPLE : TEAM_COLOR,
+              4, 30, 710, 320, base_hp))
+             ->setPriority(2)
+             ->setPriorityCalcFunc(defaultPriRule));
+  if (HAL_GetTick() - base_attacked_tick < 5000) {
+    ui.add((new Str("bat", 3, CYAN, 30, 5, 4, 1050, 280, "BASE ATK"))
+               ->setPriority(2)
+               ->setPriorityCalcFunc(relativeStaticPriRule)
+               ->setStaticContent());
+  } else {
+    ui.del("bat");
+  }
 }
 
 void DrawGrid() {
@@ -486,12 +542,16 @@ void DrawTof() {
 void DrawId() {
 #if ROBOT_NATIONAL_BLACK
   char robot_name[5] = "BLK0";
+  Color color = BLACK;
 #elif ROBOT_NATIONAL_SILVER
   char robot_name[5] = "SLV0";
+  Color color = WHITE;
 #elif ROBOT_REGIONAL_GOLD
   char robot_name[5] = "GLD0";
+  Color color = YELLOW;
 #else
   char robot_name[5] = "###0";
+  Color color = TEAM_COLOR;
 #endif
   uint16_t car_id = referee.robot_status_.robot_id % 100;
   if (car_id == 3) {
@@ -499,8 +559,99 @@ void DrawId() {
   } else if (car_id == 4) {
     robot_name[3] = '4';
   }
-  ui.add((new Str("cid", 3, YELLOW, 20, 4, 3, 300, 1080 / 2, robot_name))
+  ui.add((new Str("cID", 3, color, 20, 4, 3, 1300, 60, robot_name))
+             ->setPriority(10)
+             ->setPriorityCalcFunc(relativeStaticPriRule)
+             ->setStaticContent());
+}
+
+void DrawFortress() {
+  // 己方堡垒是否被占领中
+  bool fortress_occupied = (referee.event_data_.event_data >> 23 & 0x03) == 2;
+
+  if (fortress_occupied) {
+    ui.add((new Str("frt", 3, CYAN, 30, 5, 4, 1050, 200, "FORTRESS!"))
+               ->setPriority(2)
+               ->setPriorityCalcFunc(relativeStaticPriRule)
+               ->setStaticContent());
+  } else {
+    ui.del("frt");
+  }
+}
+
+void DrawTestString() {
+  if (HAL_GetTick() % 1000 < 500) {
+    ui.add((new Str("tst", 3, CYAN, 20, 5, 4, 960 - 200, 540, "hello"))
+               ->setPriority(1)
+               ->setPriorityCalcFunc(relativeStaticPriRule)
+               ->setStaticContent());
+  } else {
+    ui.del("tst");
+  }
+}
+
+void DrawPosture() {
+  float length_l = chassis.l().l_l;
+  float phi_2_l = chassis.l().phi_2_l;
+  float theta_l = chassis.x().theta_ll;
+  float length_r = chassis.l().l_r;
+  float phi_2_r = chassis.l().phi_2_r;
+  float theta_r = chassis.x().theta_lr;
+  uint16_t meter2pixel = 300;  // 1m = 300 pixel
+
+  float thigh_length = 0.21;
+  // left leg
+  UIPoint hip_left{1600, 400};
+  UIPolarVec thigh_left{static_cast<int16_t>(thigh_length * meter2pixel),
+                        theta_l - 0.5f * PI - phi_2_l};
+  UIPoint knee_left = hip_left + polar2Point(thigh_left);
+  UIPolarVec leg_left{static_cast<int16_t>(length_l * meter2pixel),
+                      theta_l - 0.5f * PI};
+  UIPoint wheel_left = hip_left + polar2Point(leg_left);
+
+  // right leg
+  UIPoint hip_right{1750, 400};
+  UIPolarVec thigh_right{static_cast<int16_t>(thigh_length * meter2pixel),
+                         theta_r - 0.5f * PI - phi_2_r};
+  UIPoint knee_right = hip_right + polar2Point(thigh_right);
+  UIPolarVec leg_right{static_cast<int16_t>(length_r * meter2pixel),
+                       theta_r - 0.5f * PI};
+  UIPoint wheel_right = hip_right + polar2Point(leg_right);
+
+  // left thigh
+  ui.add((new Line("tgl", 7, GREEN, 3, 0, 0, 0, 0))
              ->setPriority(2)
+             ->setPriorityCalcFunc(defaultPriRule)
+             ->setPos(hip_left, true)
+             ->setPos(knee_left, false));
+  // left calf
+  ui.add((new Line("cfl", 7, GREEN, 3, 0, 0, 0, 0))
+             ->setPriority(2)
+             ->setPriorityCalcFunc(defaultPriRule)
+             ->setPos(knee_left, true)
+             ->setPos(wheel_left, false));
+  // right thigh
+  ui.add((new Line("tgr", 7, GREEN, 3, 0, 0, 0, 0))
+             ->setPriority(2)
+             ->setPriorityCalcFunc(defaultPriRule)
+             ->setPos(hip_right, true)
+             ->setPos(knee_right, false));
+  // right calf
+  ui.add((new Line("cfr", 7, GREEN, 3, 0, 0, 0, 0))
+             ->setPriority(2)
+             ->setPriorityCalcFunc(defaultPriRule)
+             ->setPos(knee_right, true)
+             ->setPos(wheel_right, false));
+}
+
+void DrawLane() {
+  // 车道线
+  ui.add((new Line("la1", 6, PINK, 2, 0, 0, 0, 0))
+             ->setPriority(10)
+             ->setPriorityCalcFunc(relativeStaticPriRule)
+             ->setStaticContent());
+  ui.add((new Line("la2", 6, PINK, 2, 0, 0, 0, 0))
+             ->setPriority(10)
              ->setPriorityCalcFunc(relativeStaticPriRule)
              ->setStaticContent());
 }
