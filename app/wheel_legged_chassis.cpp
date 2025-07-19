@@ -2782,8 +2782,8 @@ void WheelLeggedChassis::StopController() {
     // 把腿转到身后
     constexpr float rotate_speed = -4.f;  // rad/s
     SupportForce(SupportForceMode::STARTUP);
-    u_.T_hl = RotateLeftLeg(rotate_speed);
-    u_.T_hr = RotateRightLeg(rotate_speed);
+    u_.T_hl = x_.theta_ll < -0.25 * PI ? 0 : RotateLeftLeg(rotate_speed);
+    u_.T_hr = x_.theta_lr < -0.25 * PI ? 0 : RotateRightLeg(rotate_speed);
   } else if (stop_state_ == StopState::EXTEND) {
     // 慢慢伸腿
     SupportForce(SupportForceMode::STARTUP);
@@ -2816,7 +2816,7 @@ void WheelLeggedChassis::StopFSM() {
     }
   } else if (stop_state_ == StopState::ROTATE) {
     stop_time_count_++;
-    if (x_.theta_ll < -PI / 3.5 && x_.theta_lr < -PI / 3.5) {
+    if (x_.theta_ll < -0.2 * PI && x_.theta_lr < -0.2 * PI) {
       stop_state_ = StopState::EXTEND;
       extend_start_tick_ = stop_time_count_;
       extend_start_leg_length_ = (l_.l_l + l_.l_r) / 2.f;
