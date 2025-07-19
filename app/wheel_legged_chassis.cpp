@@ -1360,22 +1360,24 @@ void WheelLeggedChassis::Predictor() {
 }
 
 void WheelLeggedChassis::WheelTorqueCompensation() {
-  // 防止轮速过大超功率
-  const float omega_max = kinematic_limit_.velocity_max / p_.R_w * 1.2f;
-  // 两个omega同方向同符号的 减速比一正一负
-  const float omega_l = math::dps2radps(wheel_l_->control_data_.fdb_speed);
-  const float omega_r = math::dps2radps(wheel_r_->control_data_.fdb_speed);
-  // 防止小陀螺误触发
-  if (reference_.yaw_velocity < kinematic_limit_.yaw_velocity_max * 0.4f) {
-    if (fabs(omega_l) > omega_max) {
-      u_.T_wl += speed_limit_controller_.calc(omega_max * math::sign(omega_l),
-                                              omega_l);
-    }
-    if (fabs(omega_r) > omega_max) {
-      u_.T_wr += speed_limit_controller_.calc(omega_max * math::sign(omega_r),
-                                              omega_r);
-    }
-  }
+  // // 防止轮速过大超功率
+  // const float omega_max = kinematic_limit_.velocity_max / p_.R_w * 1.2f;
+  // // 两个omega同方向同符号的 减速比一正一负
+  // const float omega_l = math::dps2radps(wheel_l_->control_data_.fdb_speed);
+  // const float omega_r = math::dps2radps(wheel_r_->control_data_.fdb_speed);
+  // // 防止小陀螺误触发
+  // if (reference_.yaw_velocity < kinematic_limit_.yaw_velocity_max * 0.4f) {
+  //   if (fabs(omega_l) > omega_max) {
+  //     u_.T_wl += speed_limit_controller_.calc(omega_max *
+  //     math::sign(omega_l),
+  //                                             omega_l);
+  //   }
+  //   if (fabs(omega_r) > omega_max) {
+  //     u_.T_wr += speed_limit_controller_.calc(omega_max *
+  //     math::sign(omega_r),
+  //                                             omega_r);
+  //   }
+  // }
   // 打滑控制
   const float offset = wheel_slip_controller_.calc(a_x_imu_, a_x_wheel_);
   u_.T_wl += offset;
