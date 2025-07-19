@@ -903,8 +903,8 @@ void WheelLeggedChassis::Reference() {
     // 缓冲能量15J以下放弃平衡
     if (power_control_.two_wheels_mode) {
       l = kLimit_.leg_length_min - 0.02f;
-      x_d_.theta_ll = math::deg2rad(-20.f);
-      x_d_.theta_lr = math::deg2rad(-20.f);
+      x_d_.theta_ll = math::deg2rad(-10.f);
+      x_d_.theta_lr = math::deg2rad(-10.f);
     }
   }
 
@@ -1073,7 +1073,7 @@ void WheelLeggedChassis::LocomotionController() {
   WheelTorqueCompensation();
 
   x_delta = x_delta.cwiseProduct(x_factor);
-  power_control_.WheelTorqueLimit(*this, K, x_delta);
+  power_control_.WheelTorqueLimitLqr(*this, K, x_delta);
 
   // 最终发送给轮电机的力矩
   motor_torque_.wheel_left = u_.T_wl;
@@ -2843,13 +2843,16 @@ void WheelLeggedChassis::StopFSM() {
 
 void WheelLeggedChassis::CrawlController() {
   // 轮速度 spid 控制
-  float follow_speed = (x_d_.phi - x_.phi) * 0.2f;
+  float follow_speed = (x_d_.phi - x_.phi) * 0.3f;
   u_.T_wl = crawl_wheel_left_controller_.calc(
       (-x_d_.s_dot + follow_speed + x_d_.phi_dot * p_.R_l) / p_.R_w,
       math::dps2radps(wheel_l_->realSpeed()));
   u_.T_wr = crawl_wheel_right_controller_.calc(
       (-x_d_.s_dot - follow_speed - x_d_.phi_dot * p_.R_l) / p_.R_w,
       math::dps2radps(wheel_r_->realSpeed()));
+
+  power_control_.WheelTorqueLimitPid(*this);
+
   motor_torque_.wheel_left = u_.T_wl;
   motor_torque_.wheel_right = u_.T_wr;
   // 腿摆角 kp 控制
@@ -3089,7 +3092,7 @@ void WheelLeggedChassis::PowerControl::KinematicLimit(KinematicLimits& limit) {
   limit.yaw_velocity_max = yaw_velocity_max;
 }
 
-void WheelLeggedChassis::PowerControl::WheelTorqueLimit(
+void WheelLeggedChassis::PowerControl::WheelTorqueLimitLqr(
     WheelLeggedChassis& chassis, Matrix_f32<4, 10>& K,
     Matrix_f32<10, 1>& x_delta) {
   // 估算底盘功率 (3508电机屁股)
@@ -3105,80 +3108,92 @@ void WheelLeggedChassis::PowerControl::WheelTorqueLimit(
   }
 
   // 限制输出力矩
-  if (!two_wheels_mode) {
-    static Matrix_f32<10, 1> restricted_x_delta;
-    static Matrix_f32<4, 1> restricted_u;
-    restricted_x_delta = x_delta;
-    // 二分约束x_delta
-    float left = 0.f, right = 1.f, k = 0.5f;  // 最后x_delta = k * x_delta
-    for (uint8_t i = 0; i < 5; i++) {
-      // 计算削弱的x_delta前四项
-      k = (left + right) * 0.5f;
-      // restricted_x_delta.at(0, 0) = k * x_delta.at(0, 0);
-      // restricted_x_delta.at(1, 0) = k * x_delta.at(1, 0);
-      // restricted_x_delta.at(2, 0) = k * x_delta.at(2, 0);
-      restricted_x_delta.at(3, 0) = k * x_delta.at(3, 0);
-      // 计算当前输出(过减速箱)的力矩
-      restricted_u = K * restricted_x_delta;
-      restricted_torque_l = restricted_u.at(0, 0);
-      restricted_torque_r = restricted_u.at(1, 0);
-      // 计算当前功率
-      restricted_power =
-          MotorPowerEstimate(Motor::Type_e::M3508,
-                             restricted_torque_l / chassis.wheel_l_->ratio_,
-                             omega_l) +
-          MotorPowerEstimate(Motor::Type_e::M3508,
-                             restricted_torque_r / chassis.wheel_r_->ratio_,
-                             omega_r) +
-          static_power;
-      // 判断是否超过功率限制 更新left or right
-      if (restricted_power > total_power_limit) {
-        right = k;  // 如果超过功率限制，缩小k
-      } else {
-        left = k;  // 如果没有超过功率限制，扩大k
-      }
+  static Matrix_f32<10, 1> restricted_x_delta;
+  static Matrix_f32<4, 1> restricted_u;
+  restricted_x_delta = x_delta;
+  // 二分约束x_delta
+  float left = 0.f, right = 1.f, k = 0.5f;  // 最后x_delta = k * x_delta
+  for (uint8_t i = 0; i < 5; i++) {
+    // 计算削弱的x_delta前四项
+    k = (left + right) * 0.5f;
+    // restricted_x_delta.at(0, 0) = k * x_delta.at(0, 0);
+    // restricted_x_delta.at(1, 0) = k * x_delta.at(1, 0);
+    // restricted_x_delta.at(2, 0) = k * x_delta.at(2, 0);
+    restricted_x_delta.at(3, 0) = k * x_delta.at(3, 0);
+    // 计算当前输出(过减速箱)的力矩
+    restricted_u = K * restricted_x_delta;
+    restricted_torque_l = restricted_u.at(0, 0);
+    restricted_torque_r = restricted_u.at(1, 0);
+    // 计算当前功率
+    restricted_power =
+        MotorPowerEstimate(Motor::Type_e::M3508,
+                           restricted_torque_l / chassis.wheel_l_->ratio_,
+                           omega_l) +
+        MotorPowerEstimate(Motor::Type_e::M3508,
+                           restricted_torque_r / chassis.wheel_r_->ratio_,
+                           omega_r) +
+        static_power;
+    // 判断是否超过功率限制 更新left or right
+    if (restricted_power > total_power_limit) {
+      right = k;  // 如果超过功率限制，缩小k
+    } else {
+      left = k;  // 如果没有超过功率限制，扩大k
     }
-    restricted_rate = k;
-    // Save the result
-    chassis.u_.T_wl = restricted_u.at(0);
-    chassis.u_.T_wr = restricted_u.at(1);
-    chassis.u_.T_hl = restricted_u.at(2);
-    chassis.u_.T_hr = restricted_u.at(3);
-    chassis.WheelTorqueCompensation();
-  } else {
-    // 缓冲能量15J以下，放弃平衡 当作两轮车开
-    float restricted_powers[2] = {
-        power_estimation.wheel_l / power_estimation.chassis * total_power_limit,
-        power_estimation.wheel_r / power_estimation.chassis *
-            total_power_limit};  // (3508电机屁股)的限制后功率 比例分配
-    float omegas[2] = {omega_l, omega_r};     // (3508电机屁股)的角速度
-    float torques[2] = {torque_l, torque_r};  // (3508电机屁股)的目标力矩
-    float restricted_torques[2] = {0, 0};     // (3508电机屁股)限制后的力矩
-
-    for (uint8_t i = 0; i < 2; i++) {
-      // 计算(3508电机屁股)限制后的力矩
-      float A = power_model.m3508.k_T2;
-      float B = omegas[i];
-      float C = power_model.m3508.k_abs_omega * omegas[i] +
-                static_power * 0.5f - restricted_powers[i];
-      float delta = powf(B, 2) - 4 * A * C;
-
-      if (fabs(delta) < 1e-4f || delta < 0) {
-        // 重根/虚根
-        restricted_torques[i] = -B / (2 * A);
-      } else {
-        // 实根 选择方向一致的
-        restricted_torques[i] = (torques[i] > 0)
-                                    ? (-B + sqrtf(delta)) / (2 * A)
-                                    : (-B - sqrtf(delta)) / (2 * A);
-      }
-    }
-    restricted_torque_l = restricted_torques[0] * chassis.wheel_l_->ratio_;
-    restricted_torque_r = restricted_torques[1] * chassis.wheel_r_->ratio_;
-
-    chassis.u_.T_wl = restricted_torque_l;
-    chassis.u_.T_wr = restricted_torque_r;
   }
+  restricted_rate = k;
+  // Save the result
+  chassis.u_.T_wl = restricted_u.at(0);
+  chassis.u_.T_wr = restricted_u.at(1);
+  chassis.u_.T_hl = restricted_u.at(2);
+  chassis.u_.T_hr = restricted_u.at(3);
+  chassis.WheelTorqueCompensation();
+}
+
+void WheelLeggedChassis::PowerControl::WheelTorqueLimitPid(
+    WheelLeggedChassis& chassis) {
+  // 估算底盘功率 (3508电机屁股)
+  torque_l = chassis.u_.T_wl / chassis.wheel_l_->ratio_;
+  torque_r = chassis.u_.T_wr / chassis.wheel_r_->ratio_;
+  omega_l = math::dps2radps(chassis.wheel_l_->control_data_.fdb_speed *
+                            chassis.wheel_l_->ratio_);
+  omega_r = math::dps2radps(chassis.wheel_r_->control_data_.fdb_speed *
+                            chassis.wheel_r_->ratio_);
+  ChassisPowerEstimate(torque_l, omega_l, torque_r, omega_r);
+  if (power_estimation.chassis < total_power_limit) {
+    return;
+  }
+
+  // 缓冲能量15J以下，放弃平衡 当作两轮车开
+  float restricted_powers[2] = {
+      power_estimation.wheel_l / power_estimation.chassis * total_power_limit,
+      power_estimation.wheel_r / power_estimation.chassis *
+          total_power_limit};            // (3508电机屁股)的限制后功率 比例分配
+  float omegas[2] = {omega_l, omega_r};  // (3508电机屁股)的角速度
+  float torques[2] = {torque_l, torque_r};  // (3508电机屁股)的目标力矩
+  float restricted_torques[2] = {0, 0};     // (3508电机屁股)限制后的力矩
+
+  for (uint8_t i = 0; i < 2; i++) {
+    // 计算(3508电机屁股)限制后的力矩
+    float A = power_model.m3508.k_T2;
+    float B = omegas[i];
+    float C = power_model.m3508.k_abs_omega * omegas[i] + static_power * 0.5f -
+              restricted_powers[i];
+    float delta = powf(B, 2) - 4 * A * C;
+
+    if (fabs(delta) < 1e-4f || delta < 0) {
+      // 重根/虚根
+      restricted_torques[i] = -B / (2 * A);
+    } else {
+      // 实根 选择方向一致的
+      restricted_torques[i] = (torques[i] > 0) ? (-B + sqrtf(delta)) / (2 * A)
+                                               : (-B - sqrtf(delta)) / (2 * A);
+    }
+  }
+  restricted_torque_l = restricted_torques[0] * chassis.wheel_l_->ratio_;
+  restricted_torque_r = restricted_torques[1] * chassis.wheel_r_->ratio_;
+
+  chassis.u_.T_wl = restricted_torque_l;
+  chassis.u_.T_wr = restricted_torque_r;
 }
 
 // M3508电机屁股力矩输出

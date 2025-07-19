@@ -491,8 +491,8 @@ class WheelLeggedChassis {
   PID roll_velocity_controller_ = PID(40, 0, 0, 0, 150);
 
   // TODO: 调参
-  PID crawl_wheel_left_controller_ = PID(0.1f, 0, 0, 0, 4, 0.1f);
-  PID crawl_wheel_right_controller_ = PID(0.1f, 0, 0, 0, 4, 0.1f);
+  PID crawl_wheel_left_controller_ = PID(0.18f, 0, 0, 0, 4, 0.1f);
+  PID crawl_wheel_right_controller_ = PID(0.18f, 0, 0, 0, 4, 0.1f);
   PID crawl_hip_left_controller_ = PID(18.f, 0.f, 1e4f, 0.f, 30.f, 0.1f);
   PID crawl_hip_right_controller_ = PID(18.f, 0.f, 1e4f, 0.f, 30.f, 0.1f);
 
@@ -685,8 +685,9 @@ class WheelLeggedChassis {
     // 限制目标速度
     void KinematicLimit(KinematicLimits& limit);
     // 限制输出力矩
-    void WheelTorqueLimit(WheelLeggedChassis& chassis, Matrix_f32<4, 10>& K,
-                          Matrix_f32<10, 1>& x_delta);
+    void WheelTorqueLimitLqr(WheelLeggedChassis& chassis, Matrix_f32<4, 10>& K,
+                             Matrix_f32<10, 1>& x_delta);
+    void WheelTorqueLimitPid(WheelLeggedChassis& chassis);
     float C620Intensity2Torque(float intensity);  // M3508电机屁股力矩输出
 
     bool power_overflow = false;  // 是否功率溢出
