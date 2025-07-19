@@ -934,6 +934,8 @@ void WheelLeggedChassis::Controller() {
     LocomotionController();
     SupportForce(SupportForceMode::NORMAL);
   }
+  // LocomotionController();
+  // SupportForce(SupportForceMode::NORMAL);
 
   VirtualModelControl();
 }
@@ -3000,9 +3002,9 @@ void WheelLeggedChassis::PowerControl::Observe(
     referee_buffer = referee->power_heat_data_.buffer_energy;
     power_overflow = referee_buffer == 0;  // 超功率
 
-    if (referee_buffer < buffer_energy_min) {
+    if (referee_buffer < buffer_energy_min || cap_voltage < 15500) {
       two_wheels_mode = true;
-    } else if (referee_buffer > 25 || cap_voltage > 17000) {
+    } else if (referee_buffer > 25 || cap_voltage > 17500) {
       two_wheels_mode = false;
     }
   } else {

@@ -741,7 +741,7 @@ class WheelLeggedChassis {
 
     const uint8_t buffer_energy_target =
         40;  // 超电控制缓冲能量目标值 超电工作时不应低于此值
-    const uint8_t buffer_energy_min = 10;  // 最低缓冲能量 低于此值放弃平衡
+    const uint8_t buffer_energy_min = 15;  // 最低缓冲能量 低于此值放弃平衡
     const uint8_t cap_voltage_min = 18;    // 最低电容电压
 
     LowPassFilter velocity_max_filter{0.05, 2.7},
