@@ -19,11 +19,11 @@ extern RefereeComm referee;
 
 const float stir_step_angle = 360.f / 10.f;
 
-// 拨盘电机零点 = 预置状态下的 stir.motor_data_.ecd_angle
+// 拨盘电机零点 取值0-36
 #if ROBOT_NATIONAL_SILVER
 float stir_zero_ecd = 26.6;  // 207.729614 + 10;
 #elif ROBOT_NATIONAL_BLACK
-float stir_zero_ecd = 0.f;
+float stir_zero_ecd = 18.f;
 #elif ROBOT_LEAGUE_HERO
 float stir_zero_ecd = 7.5f;
 #elif ROBOT_REGIONAL_GOLD
@@ -65,8 +65,9 @@ bool Shoot::shootOneBullet(void) {
 
 // 重置拨盘角度
 void Shoot::initStir(void) {
-  stir_->motor_data_.angle = math::degNormalize180(
-      (stir_->motor_data_.ecd_angle - stir_zero_ecd) / stir_->ratio_);
+  stir_->motor_data_.angle =
+      math::degNormalize180(stir_->motor_data_.ecd_angle) / stir_->ratio_ -
+      stir_zero_ecd;
   stir_->resetFeedbackAngle(stir_->motor_data_.angle);
   stir_->targetAngle() =
       math::loopLimit(0.f, stir_->realAngle() - stir_step_angle * 0.9f,
