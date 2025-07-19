@@ -903,8 +903,8 @@ void WheelLeggedChassis::Reference() {
     // 缓冲能量15J以下放弃平衡
     if (power_control_.two_wheels_mode) {
       l = kLimit_.leg_length_min - 0.02f;
-      x_d_.theta_ll = math::deg2rad(-10.f);
-      x_d_.theta_lr = math::deg2rad(-10.f);
+      x_d_.theta_ll = math::deg2rad(-5.f);
+      x_d_.theta_lr = math::deg2rad(-5.f);
     }
   }
 
@@ -3019,6 +3019,7 @@ void WheelLeggedChassis::PowerControl::Observe(
       chassis.slope_mode_ == SlopeMode::ON) {
     two_wheels_mode = false;
   }
+  // two_wheels_mode = true;
 }
 
 // 超电电压闭环 + 缓冲能量闭环
@@ -3069,7 +3070,7 @@ void WheelLeggedChassis::PowerControl::KinematicLimit(KinematicLimits& limit) {
   total_power_limit = math::limitMin(total_power_limit, 0);
 
   if (two_wheels_mode) {
-    total_power_limit = math::limitMax(total_power_limit, 40);
+    total_power_limit = math::limitMax(total_power_limit, 30);
   }
 
   if (custom_power_limit != 0) {
