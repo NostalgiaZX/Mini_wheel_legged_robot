@@ -3181,7 +3181,7 @@ void WheelLeggedChassis::PowerControl::WheelTorqueLimitPid(
               restricted_powers[i];
     float delta = powf(B, 2) - 4 * A * C;
 
-    if (fabs(delta) < 1e-4f || delta < 0) {
+    if (delta < 1e-4f) {
       // 重根/虚根
       restricted_torques[i] = -B / (2 * A);
     } else {
