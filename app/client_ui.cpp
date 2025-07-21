@@ -421,9 +421,9 @@ void DrawCounterHero() {
   if (instant_revive) {
     instant_revive_tick = HAL_GetTick();
   }
-  if (HAL_GetTick() - instant_revive_tick < 10000) {
-    ui.add((new Str("rev", 3, CYAN, 30, 5, 4, 1050, 320, "HERO REVIVE!"))
-               ->setPriority(2)
+  if (HAL_GetTick() - instant_revive_tick < 5000) {
+    ui.add((new Str("rev", 3, CYAN, 30, 5, 4, 960 - 300, 350, "HERO REVIVE!"))
+               ->setPriority(20)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
   } else {
@@ -443,11 +443,28 @@ void DrawCounterHero() {
   }
   if (enemy_hero_in_base) {
     ui.add((new Str("hib", 3, CYAN, 30, 5, 4, 1050, 240, "HERO IN BASE"))
-               ->setPriority(2)
+               ->setPriority(20)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
   } else {
     ui.del("hib");
+  }
+
+  // 敌方英雄是否要飞坡
+  bool enemy_hero_fly = false;
+  if (referee.map_robot_data_.hero_position_x == 0 &&
+      referee.map_robot_data_.hero_position_y == 0) {
+    enemy_hero_fly = false;
+  } else if (false) {  // TODO
+    enemy_hero_fly = true;
+  }
+  if (enemy_hero_fly) {
+    ui.add((new Str("hfy", 3, CYAN, 30, 5, 4, 1050, 320, "HERO FLY"))
+               ->setPriority(20)
+               ->setPriorityCalcFunc(relativeStaticPriRule)
+               ->setStaticContent());
+  } else {
+    ui.del("hfy");
   }
 
   // 己方基地是否被攻击
@@ -468,11 +485,11 @@ void DrawCounterHero() {
               "bHP", 3,
               HAL_GetTick() - base_attacked_tick < 5000 ? PURPLE : TEAM_COLOR,
               4, 30, 710, 320, base_hp))
-             ->setPriority(2)
+             ->setPriority(20)
              ->setPriorityCalcFunc(defaultPriRule));
   if (HAL_GetTick() - base_attacked_tick < 5000) {
     ui.add((new Str("bat", 3, CYAN, 30, 5, 4, 1050, 280, "BASE ATK"))
-               ->setPriority(2)
+               ->setPriority(20)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
   } else {
