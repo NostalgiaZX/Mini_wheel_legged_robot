@@ -352,7 +352,7 @@ void WheelLeggedChassis::MotorOffset() {
 }
 
 void WheelLeggedChassis::ZeroCalibrate() {
-#if ROBOT_NATIONAL_SILVER
+#if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_GOLD
   joint_motor_zero_calibration_.hip_l = joint_motor_offset_.hip_l;
   joint_motor_zero_calibration_.hip_r = joint_motor_offset_.hip_r;
   joint_motor_zero_calibration_.knee_l = joint_motor_offset_.knee_l;
