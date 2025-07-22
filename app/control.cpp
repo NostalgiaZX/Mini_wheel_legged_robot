@@ -448,6 +448,7 @@ void robotControl(void) {
   // 遥控器挡位左上右上
   if (rc.switch_.l == RC::UP && rc.switch_.r == RC::UP) {
     gimbalChassisStartup();
+    chassis.two_wheels_mode_ = false;
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
 #ifndef NO_GIMBAL
     ChassisTargetCalculation(r_col * remote::chassis_speed_rate,
@@ -485,6 +486,7 @@ void robotControl(void) {
   // 遥控器挡位左中右上
   else if (rc.switch_.l == RC::MID && rc.switch_.r == RC::UP) {
     gimbalChassisStartup();
+    chassis.two_wheels_mode_ = false;
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::CONTROL);
 #ifndef NO_GIMBAL
     ChassisTargetCalculation(r_col * remote::chassis_speed_rate,
@@ -513,6 +515,7 @@ void robotControl(void) {
   // 遥控器挡位左下右上
   else if (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::UP) {
     gimbalChassisStartup();
+    chassis.two_wheels_mode_ = false;
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
     ChassisTargetCalculation(
         r_col * remote::chassis_speed_rate, -r_row * remote::chassis_speed_rate,
@@ -614,6 +617,7 @@ void robotControl(void) {
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
       chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP300);
       chassis.ForceNormal();
+      chassis.two_wheels_mode_ = false;
       cv_comm.mode_ = CVMode::AUTOAIM;
     }
 
