@@ -343,7 +343,7 @@ Motor* can2_dm_motor[8] = {
 // LK协议电机ID配置
 LKMotorDriver lk_motor_driver[] = {LKMotorDriver(&STIR, &hcan1, 0x146)};
 
-#elif ROBOT_REGIONAL_GOLD
+#elif ROBOT_NATIONAL_GOLD
 // Chassis wheel motor 底盘轮电机
 Motor wheel_l(Motor::M3508, 16.3f, Motor::TORQUE, PID(), PID(), false,
               wheel_kf_param, TorqueToC620Intensity);

@@ -87,7 +87,7 @@ class Shoot {
 #elif ROBOT_NATIONAL_BLACK
   uint8_t delay_ = 34;            // 发弹延迟(控制+机械延迟，ms)
   float max_fric_speed_ = 34720;  // 最大摩擦轮转速
-#elif ROBOT_REGIONAL_GOLD
+#elif ROBOT_NATIONAL_GOLD
   uint8_t delay_ = 32;            // 发弹延迟(控制+机械延迟，ms)
   float max_fric_speed_ = 33600;  // 最大摩擦轮转速
 #else

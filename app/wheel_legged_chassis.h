@@ -431,7 +431,7 @@ class WheelLeggedChassis {
 
   // Physical limit of the robot
   const struct Limit {
-#if ROBOT_NATIONAL_SILVER || ROBOT_REGIONAL_GOLD || ROBOT_LEAGUE_HERO
+#if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_GOLD || ROBOT_LEAGUE_HERO
     float leg_length_min = 0.11f;
     float leg_length_max = 0.39f;
 #elif ROBOT_NATIONAL_BLACK
@@ -538,7 +538,7 @@ class WheelLeggedChassis {
   const float kPitchAngleOffset = 0.f;
 #elif ROBOT_LEAGUE_HERO
   const float kRollAngleOffset = 0.f;
-#elif ROBOT_REGIONAL_GOLD
+#elif ROBOT_NATIONAL_GOLD
   const float kRollAngleOffset = 0.03;
   const float kPitchAngleOffset = 0.f;
 #endif
@@ -626,7 +626,7 @@ class WheelLeggedChassis {
     const float tof_offset = 0.225f;    // tof离车中心的距离(靠前)
     const float left_offset = 0.019f;   // 左tof偏小
     const float right_offset = 0.016f;  // 右tof偏小
-#elif ROBOT_REGIONAL_GOLD
+#elif ROBOT_NATIONAL_GOLD
     const float tof_spacing = 0.175f;  // tof间距，单位m
     const float wheel_base = 0.475f;   // 轮距，单位m
     // tof测量的距离加offset等于底盘中心的距离
@@ -653,7 +653,7 @@ class WheelLeggedChassis {
       float theta_tof = math::deg2rad(0.5f);
 #elif ROBOT_NATIONAL_BLACK
       float theta_tof = math::deg2rad(0.5f);
-#elif ROBOT_REGIONAL_GOLD
+#elif ROBOT_NATIONAL_GOLD
       float theta_tof = math::deg2rad(0.5f);
 #endif
 

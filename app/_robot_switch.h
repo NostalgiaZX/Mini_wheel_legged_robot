@@ -6,8 +6,8 @@
 //      ROBOT_NATIONAL_SILVER   银翼杀手
 //      ROBOT_NATIONAL_BLACK    暗黑骑士
 //      ROBOT_LEAGUE_HERO       省赛平衡英雄
-//      ROBOT_REGIONAL_GOLD     25区域赛步兵
-#define ROBOT_REGIONAL_GOLD true
+//      ROBOT_NATIONAL_GOLD     25区域赛步兵
+#define ROBOT_NATIONAL_GOLD true
 // ----- [END] switch your robot manually [END] -----
 
 // Only chassis controller for testing
@@ -28,10 +28,10 @@
 #else
 #define CHASSIS_PARAMETER_PATH "./chassis_parameter/league_hero.h"
 #endif
-#ifndef ROBOT_REGIONAL_GOLD  // 25区域赛步兵
-#define ROBOT_REGIONAL_GOLD false
+#ifndef ROBOT_NATIONAL_GOLD  // 25区域赛步兵
+#define ROBOT_NATIONAL_GOLD false
 #else
-#define CHASSIS_PARAMETER_PATH "./chassis_parameter/regional_gold.h"
+#define CHASSIS_PARAMETER_PATH "./chassis_parameter/national_gold.h"
 #endif
 
 #endif  // ROBOT_SWITCH_H

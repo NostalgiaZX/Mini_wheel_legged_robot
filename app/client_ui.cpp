@@ -563,7 +563,7 @@ void DrawId() {
 #elif ROBOT_NATIONAL_SILVER
   char robot_name[5] = "SLV0";
   Color color = WHITE;
-#elif ROBOT_REGIONAL_GOLD
+#elif ROBOT_NATIONAL_GOLD
   char robot_name[5] = "GLD0";
   Color color = YELLOW;
 #else

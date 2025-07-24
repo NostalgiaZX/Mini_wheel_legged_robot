@@ -595,7 +595,7 @@ void WheelLeggedChassis::JumpFSM() {
     body_pitch_down = true || x_.theta_b < math::deg2rad(0);
 #elif ROBOT_NATIONAL_BLACK
     body_pitch_down = x_.theta_b < math::deg2rad(-2.f);
-#elif ROBOT_REGIONAL_GOLD
+#elif ROBOT_NATIONAL_GOLD
     body_pitch_down = x_.theta_b < math::deg2rad(-2.f);
 #endif
     //    if (fabs(math::degNormalize180(GMY.motor_data_.angle)) < 2.0f &&
@@ -775,7 +775,7 @@ void WheelLeggedChassis::Reference() {
     } else {
       x_d_.theta_b = math::deg2rad(3.f) - k * delta_theta_b;
     }
-#elif ROBOT_REGIONAL_GOLD
+#elif ROBOT_NATIONAL_GOLD
     if (jump_target_ == JumpTarget::SLOPE) {
       x_d_.theta_b = math::deg2rad(3.f) - k * delta_theta_b;
     } else {
@@ -792,7 +792,7 @@ void WheelLeggedChassis::Reference() {
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ =
         math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.20f, 0);
-#elif ROBOT_REGIONAL_GOLD
+#elif ROBOT_NATIONAL_GOLD
     jump_target_distance_ =
         math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.20f, 0);
 #endif
@@ -803,7 +803,7 @@ void WheelLeggedChassis::Reference() {
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.25f, 0);
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.25f, 0);
-#elif ROBOT_REGIONAL_GOLD
+#elif ROBOT_NATIONAL_GOLD
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.25f, 0);
 #endif
   }
@@ -813,7 +813,7 @@ void WheelLeggedChassis::Reference() {
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.20f, 0);
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.20f, 0);
-#elif ROBOT_REGIONAL_GOLD
+#elif ROBOT_NATIONAL_GOLD
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.30f, 0);
 #endif
   }
@@ -827,7 +827,7 @@ void WheelLeggedChassis::Reference() {
 #elif ROBOT_NATIONAL_BLACK
     x_d_.theta_ll /= 1.f;
     x_d_.theta_lr /= 1.f;
-#elif ROBOT_REGIONAL_GOLD
+#elif ROBOT_NATIONAL_GOLD
     x_d_.theta_ll -= math::deg2rad(4.f);
     x_d_.theta_lr -= math::deg2rad(4.f);
 #endif
@@ -842,7 +842,7 @@ void WheelLeggedChassis::Reference() {
 #elif ROBOT_NATIONAL_BLACK
     x_d_.theta_ll = math::deg2rad(5.0f);
     x_d_.theta_lr = math::deg2rad(5.0f);
-#elif ROBOT_REGIONAL_GOLD
+#elif ROBOT_NATIONAL_GOLD
     x_d_.theta_ll = math::deg2rad(5.0f);
     x_d_.theta_lr = math::deg2rad(5.0f);
 #endif
@@ -1459,7 +1459,7 @@ float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
          2.706f * leg_length - 0.3923f;
 #elif ROBOT_LEAGUE_HERO
   return 0.f;  // todo
-#elif ROBOT_REGIONAL_GOLD
+#elif ROBOT_NATIONAL_GOLD
   return 3.5291f * powf(leg_length, 3) - 3.1888f * powf(leg_length, 2) +
          1.0692f * leg_length - 0.2621f;
 #endif

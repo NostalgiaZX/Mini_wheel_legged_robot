@@ -57,13 +57,12 @@ struct Param {
 
   // 传感器偏移
 #if ROBOT_NATIONAL_SILVER
-  const float gyro_bias[3] = {-0.00439999983f, 0.00400000048f,
-                              0.00250000000f};
+  const float gyro_bias[3] = {-0.00439999983f, 0.00400000048f, 0.00250000000f};
 #elif ROBOT_NATIONAL_BLACK
   const float gyro_bias[3] = {-0.000902279f, 0.00235082582f, 0.00121866236f};
 #elif ROBOT_LEAGUE_HERO
   const float gyro_bias[3] = {0.f, 0.f, 0.f};
-#elif ROBOT_REGIONAL_GOLD
+#elif ROBOT_NATIONAL_GOLD
   const float gyro_bias[3] = {-0.00200000009f, -0.000300000014f,
                               0.00079999998f};
 #endif
@@ -118,7 +117,7 @@ struct Param {
   const float gyro_bias[3] = {-1.95e-3f, -3.2e-3f, 1.7e-3f};
 #elif ROBOT_NATIONAL_BLACK
   const float gyro_bias[3] = {-1.95e-3f, -3.2e-3f, 1.7e-3f};
-#elif ROBOT_REGIONAL_GOLD
+#elif ROBOT_NATIONAL_GOLD
   const float gyro_bias[3] = {1.8e-3f, -5.5e-4f, 5.5e-4f};
 #else
   const float gyro_bias[3] = {0, 0, 0};
