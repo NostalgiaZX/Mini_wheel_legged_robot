@@ -113,6 +113,7 @@ void Gimbal::setAngleSpeed(const float& yaw, const float& pitch,
   }
   // 如果没有NaN或Inf，才去设置目标状态
   ref_.yaw = yaw;
+  // 将机体坐标系下的机械限位转换到imu的世界系下
   ref_.pitch = math::limit(pitch,
                            gm_pitch_->control_data_.fdb_angle -
                                gm_pitch_->motor_data_.angle + limit_.pitch_min,
@@ -224,16 +225,21 @@ void Gimbal::handle(void) {
 
 // pitch轴力矩补偿(作为力矩前馈输入)
 float Gimbal::PitchCompensate(const float pitch) {
-#if ROBOT_NATIONAL_BLACK
+#if ROBOT_NATIONAL_BLACK || ROBOT_NATIONAL_SILVER
   if (pitch < -13.f) {
     pitch_compensate_ = 1.328f * powf(pitch, 3) + 93.66f * powf(pitch, 2) +
                         2006.0f * pitch + 15880.0f;
   } else {
     pitch_compensate_ = 1.655f * powf(pitch, 2) - 132.3f * pitch + 643.4f;
   }
+#elif ROBOT_NATIONAL_GOLD
+  pitch_compensate_ = -0.0006f * powf(pitch, 4) - 0.0122f * powf(pitch, 3) +
+                      0.7757f * powf(pitch, 2) - 93.88f * pitch - 434.34f;
 #else
   pitch_compensate_ = -81.71f * pitch - 608.6f;
 #endif
+  // pitch的control_data可能会爆炸，导致重力补偿爆炸，故进行限幅
+  return math::limitAbs(pitch_compensate_, 4400);
   return pitch_compensate_;
 }
 
