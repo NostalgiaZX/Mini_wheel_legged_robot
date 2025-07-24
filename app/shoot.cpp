@@ -69,6 +69,7 @@ void Shoot::initStir(void) {
       math::degNormalize180(stir_->motor_data_.ecd_angle) / stir_->ratio_ -
       stir_zero_ecd;
   stir_->resetFeedbackAngle(stir_->motor_data_.angle);
+  stir_->control_data_.last_fdb_angle = stir_->motor_data_.angle;
   stir_->targetAngle() =
       math::loopLimit(0.f, stir_->realAngle() - stir_step_angle * 0.9f,
                       stir_->realAngle() + stir_step_angle * 0.1f);
