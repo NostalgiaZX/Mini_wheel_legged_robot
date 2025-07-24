@@ -52,6 +52,7 @@ void WheelLeggedChassis::Initialize() {
   startup_state_ = StartupState::ZERO_CALIBRATION;
   stop_state_ = StopState::FINISHED;
   chassis_mode_ = ChassisMode::NORMAL;
+  two_wheels_mode_ = false;
 
   // Initialize modes
   displacement_mode_ = Displacement::NO_CONTROL;
