@@ -44,13 +44,7 @@ class SeggerRtt {
   void TxKiloFloat(float data);     // 1000倍浮点数数据
   void TxHundredFloat(float data);  // 100倍浮点数数据
   void TxTenFloat(float data);      // 10倍浮点数数据
-
-  void TxPower();
-  void TxPmPower();
-  void TxMotorModel();
-  void TxTorqueLimit();
-  void TxMaxSpeed();
-  void TxMaxRotate();
+  void TxFloat(float data);         // 1倍浮点数数据
 
   uint32_t Channel(RxChannel channel) { return static_cast<uint32_t>(channel); }
   uint32_t Channel(TxChannel channel) { return static_cast<uint32_t>(channel); }
