@@ -225,13 +225,16 @@ void Gimbal::handle(void) {
 
 // pitch轴力矩补偿(作为力矩前馈输入)
 float Gimbal::PitchCompensate(const float pitch) {
-#if ROBOT_NATIONAL_BLACK || ROBOT_NATIONAL_SILVER
+#if ROBOT_NATIONAL_BLACK
   if (pitch < -13.f) {
     pitch_compensate_ = 1.328f * powf(pitch, 3) + 93.66f * powf(pitch, 2) +
                         2006.0f * pitch + 15880.0f;
   } else {
     pitch_compensate_ = 1.655f * powf(pitch, 2) - 132.3f * pitch + 643.4f;
   }
+#elif ROBOT_NATIONAL_SILVER
+  pitch_compensate_ = 0.0261f * powf(pitch, 3) - 0.0576f * powf(pitch, 2) -
+                      120.47f * pitch - 459.98f;
 #elif ROBOT_NATIONAL_GOLD
   pitch_compensate_ = -0.0006f * powf(pitch, 4) - 0.0122f * powf(pitch, 3) +
                       0.7757f * powf(pitch, 2) - 93.88f * pitch - 434.34f;
