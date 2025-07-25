@@ -313,6 +313,7 @@ class WheelLeggedChassis {
   }
 
   bool AllMotorsConnected() const;  // Check if all motors are connected
+  bool all_motor_connection_;
   KinematicLimits KinematicLimit() { return kinematic_limit_; }
 
  private:

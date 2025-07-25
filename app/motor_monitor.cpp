@@ -430,6 +430,8 @@ DJIMotorDriver dji_motor_driver(can1_dji_motor, can2_dji_motor);
 MITMotorDriver mit_motor_driver[] = {};
 DMMotorDriver dm_motor_driver(can1_dm_motor, can2_dm_motor);
 
+MotorConnection motor_connection;
+
 // Stop and shut off all motors
 // 所有电机先停转再断电
 void allMotorsStopShutoff(void) {
@@ -575,6 +577,7 @@ void allMotorsHandle(void) {
   for (int i = 0; i < sizeof(lk_motor_driver) / sizeof(LKMotorDriver); i++) {
     lk_motor_driver[i].handle();
   }
+  allMotorsConnection();
 }
 
 // Check CAN channel and id of received CAN message
@@ -597,4 +600,18 @@ void motorsCanRxMsgHandle(CAN_HandleTypeDef* hcan,
       lk_motor_driver[i].canRxMsgCallback(hcan, rx_header, rx_data);
     }
   }
+}
+
+void allMotorsConnection() {
+  motor_connection.bits.wheel_l = wheel_l.connect_.check();
+  motor_connection.bits.wheel_r = wheel_r.connect_.check();
+  motor_connection.bits.hip_l = hip_l.connect_.check();
+  motor_connection.bits.hip_r = hip_r.connect_.check();
+  motor_connection.bits.knee_l = knee_l.connect_.check();
+  motor_connection.bits.knee_r = knee_r.connect_.check();
+  motor_connection.bits.fricl = FRICL.connect_.check();
+  motor_connection.bits.fricr = FRICR.connect_.check();
+  motor_connection.bits.gmy = GMY.connect_.check();
+  motor_connection.bits.gmp = GMP.connect_.check();
+  motor_connection.bits.stir = STIR.connect_.check();
 }

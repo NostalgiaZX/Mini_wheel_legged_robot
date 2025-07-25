@@ -1291,6 +1291,7 @@ void WheelLeggedChassis::SetMotorTorque() {
         !knee_l_->connect_.check() && !knee_r_->connect_.check()) {
       zero_calibrated = false;
     }
+    all_motor_connection_ = false;
     wheel_l_->targetTorque() = 0.f;
     wheel_r_->targetTorque() = 0.f;
     knee_l_->targetTorque() = 0.f;
@@ -1298,6 +1299,7 @@ void WheelLeggedChassis::SetMotorTorque() {
     hip_l_->targetTorque() = 0.f;
     hip_r_->targetTorque() = 0.f;
   } else {
+    all_motor_connection_ = true;
     wheel_l_->targetTorque() = motor_torque_.wheel_left;
     wheel_r_->targetTorque() = motor_torque_.wheel_right;
     knee_l_->targetTorque() = motor_torque_.knee_left;

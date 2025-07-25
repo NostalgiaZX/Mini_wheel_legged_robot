@@ -36,6 +36,28 @@ void allMotorsHandle(void);
 void motorsCanRxMsgHandle(CAN_HandleTypeDef* hcan,
                           CAN_RxHeaderTypeDef rx_header, uint8_t* rx_data);
 
+void allMotorsConnection();
+
+union MotorConnection {
+  uint16_t raw;
+  struct {
+    uint16_t wheel_l : 1;
+    uint16_t wheel_r : 1;
+    uint16_t hip_l : 1;
+    uint16_t hip_r : 1;
+    uint16_t knee_l : 1;
+    uint16_t knee_r : 1;
+    uint16_t fricl : 1;
+    uint16_t fricr : 1;
+    uint16_t gmy : 1;
+    uint16_t gmp : 1;
+    uint16_t stir : 1;
+    uint16_t reserved : 5;
+  } bits;
+};
+
+extern MotorConnection motor_connection;
+
 extern Motor wheel_l, wheel_r, hip_l, hip_r, knee_l, knee_r;
 extern Motor GMY, GMP, FRICL, FRICR, STIR;
 
