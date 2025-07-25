@@ -902,8 +902,9 @@ void WheelLeggedChassis::Reference() {
          (target_height_ - kLimit_.leg_length_min);
 
     // 缓冲能量15J以下放弃平衡
-    if (power_control_.two_wheels_mode) {
-      l = kLimit_.leg_length_min - 0.02f;
+    if (power_control_.two_wheels_mode || two_wheels_mode_) {
+      l = math::limitMin(kLimit_.leg_length_min,
+                         (l_.l_l + l_.l_r) * 0.5f - 5e-5f);
       x_d_.theta_ll = math::deg2rad(-5.f);
       x_d_.theta_lr = math::deg2rad(-5.f);
     }
