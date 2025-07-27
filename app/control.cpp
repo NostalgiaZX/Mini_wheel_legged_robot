@@ -194,6 +194,10 @@ void controlLoop(void) {
   cv_comm.handle();
   boardLedHandle();
   boardBuzzerHandle();
+
+  if (IsPressed(KEY_CONFIGURE) && IsPressed(KEY_REFRESH_UI)) {
+    ui.reload();
+  }
 }
 
 // IWDG处理，true持续刷新，false进入STOP状态并停止刷新

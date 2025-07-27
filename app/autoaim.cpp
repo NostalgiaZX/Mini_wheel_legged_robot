@@ -63,7 +63,7 @@ void Autoaim::handle(void) {
     cv_comm.aim_shoot_board2pc_msg_.self_id = referee.robot_status_.robot_id;
     // 能量机关类别判断
     if (referee.game_status_.game_progress == 4) {
-      if (referee.game_status_.stage_remain_time > 200) {
+      if (referee.game_status_.stage_remain_time > 260) {
         // 小符
         cv_comm.aim_shoot_board2pc_msg_.is_big_energy = 0;
       } else {
