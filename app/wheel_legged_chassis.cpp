@@ -763,7 +763,7 @@ void WheelLeggedChassis::Reference() {
   if (chassis_mode_ == ChassisMode::JUMP_READY) {
     float delta_theta_b =
         x_.theta_b + tof_data_.r_data_.theta_tof - tof_data_.r_data_.theta_0;
-    float k = 1.2f;
+    float k = 0.3f;
 #if ROBOT_NATIONAL_SILVER
     if (jump_target_ == JumpTarget::SLOPE) {
       x_d_.theta_b = math::deg2rad(5.f) - k * delta_theta_b;
@@ -1466,12 +1466,8 @@ float WheelLeggedChassis::LegLengthToPhi2Dot(float l, float l_dot) {
 
 float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
 #if ROBOT_NATIONAL_SILVER
-  // return 58.182f * powf(leg_length, 4) - 67.112f * powf(leg_length, 3) +
-  //        27.291 * powf(leg_length, 2) - 4.4555f * leg_length + 0.2654f;
-  //  return -10.825f * powf(leg_length, 4) + 16.196f * powf(leg_length, 3) -
-  //         9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.2817f;
-  return 5.865f * powf(leg_length, 3) - 6.854f * powf(leg_length, 2) +
-         2.706f * leg_length - 0.3923f;
+  return -10.825f * powf(leg_length, 4) + 16.196f * powf(leg_length, 3) -
+         9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.2817f;
 #elif ROBOT_NATIONAL_BLACK
   return 5.865f * powf(leg_length, 3) - 6.854f * powf(leg_length, 2) +
          2.706f * leg_length - 0.3923f;
