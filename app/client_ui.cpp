@@ -417,8 +417,8 @@ void DrawCounterHero() {
   if (instant_revive) {
     instant_revive_tick = HAL_GetTick();
   }
-  if (HAL_GetTick() - instant_revive_tick < 5000) {
-    ui.add((new Str("rev", 3, CYAN, 30, 5, 4, 960 - 300, 350, "HERO REVIVE!"))
+  if (HAL_GetTick() - instant_revive_tick < 7000) {
+    ui.add((new Str("rev", 3, CYAN, 30, 5, 4, 960, 400, "HERO REVIVE!"))
                ->setPriority(20)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
@@ -432,9 +432,9 @@ void DrawCounterHero() {
       referee.map_robot_data_.hero_position_y == 0) {
     enemy_hero_in_base = false;
   } else if ((is_self_on_red &&
-              referee.map_robot_data_.hero_position_x < 1400) ||
+              referee.map_robot_data_.hero_position_x < 1400 - 600) ||
              (!is_self_on_red &&
-              referee.map_robot_data_.hero_position_x > 1400)) {
+              referee.map_robot_data_.hero_position_x > 1400 + 600)) {
     enemy_hero_in_base = true;
   }
   if (enemy_hero_in_base) {
@@ -479,11 +479,11 @@ void DrawCounterHero() {
   }
   ui.add((new IntNum(
               "bHP", 3,
-              HAL_GetTick() - base_attacked_tick < 5000 ? PURPLE : TEAM_COLOR,
+              HAL_GetTick() - base_attacked_tick < 3000 ? PURPLE : TEAM_COLOR,
               4, 30, 710, 320, base_hp))
              ->setPriority(20)
              ->setPriorityCalcFunc(defaultPriRule));
-  if (HAL_GetTick() - base_attacked_tick < 5000) {
+  if (HAL_GetTick() - base_attacked_tick < 3000) {
     ui.add((new Str("bat", 3, CYAN, 30, 5, 4, 1050, 280, "BASE ATK"))
                ->setPriority(20)
                ->setPriorityCalcFunc(relativeStaticPriRule)
@@ -529,25 +529,25 @@ void DrawTof() {
       10;
   int s_dot = chassis.x().s_dot * 1000;
   float velocoty_max = chassis.KinematicLimit().velocity_max;
-  ui.add((new IntNum("ldt", 7, YELLOW, 3, 20, 400, 800, left_dis))
+  ui.add((new IntNum("ldt", 7, YELLOW, 3, 20, 50, 800, left_dis))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
-  ui.add((new IntNum("rdt", 7, YELLOW, 3, 20, 400, 770, right_dis))
+  ui.add((new IntNum("rdt", 7, YELLOW, 3, 20, 50, 770, right_dis))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
-  ui.add((new IntNum("edt", 7, TEAM_COLOR, 3, 20, 400, 740, center_dis))
+  ui.add((new IntNum("edt", 7, TEAM_COLOR, 3, 20, 50, 740, center_dis))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
-  ui.add((new IntNum("kfr", 7, YELLOW, 3, 20, 400, 710, kf_r))
+  ui.add((new IntNum("kfr", 7, YELLOW, 3, 20, 50, 710, kf_r))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
-  ui.add((new FloatNum("vmx", 7, CYAN, 3, 20, 2, 400, 680, velocoty_max))
+  ui.add((new FloatNum("vmx", 7, CYAN, 3, 20, 2, 50, 680, velocoty_max))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
-  ui.add((new IntNum("sdt", 7, YELLOW, 3, 20, 400, 650, s_dot))
+  ui.add((new IntNum("sdt", 7, YELLOW, 3, 20, 50, 650, s_dot))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
-  ui.add((new IntNum("dth", 7, YELLOW, 3, 20, 400, 620, delta_theta_b))
+  ui.add((new IntNum("dth", 7, YELLOW, 3, 20, 50, 620, delta_theta_b))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
 }
