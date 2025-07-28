@@ -332,9 +332,9 @@ bool boost_mode = false;
 void ChassisTargetCalculation(float x, float y, SpinningTop mode) {
   float max_top_speed_use;
   if ((float)ultra_cap.rx_msg_.cap_voltage * 1e-3f < 18.f) {
-    max_top_speed_use = remote::top_speed * 0.6f;
+    max_top_speed_use = remote::top_speed * 0.7f;
   } else if (referee.robot_status_.chassis_power_limit < 80) {
-    max_top_speed_use = remote::top_speed * 0.8f;
+    max_top_speed_use = remote::top_speed * 0.9f;
   } else {
     max_top_speed_use = remote::top_speed;
   }
@@ -369,7 +369,7 @@ void ChassisTargetCalculation(float x, float y, SpinningTop mode) {
 
   if (fixed_speed_mode || !boost_mode ||
       referee.robot_status_.chassis_power_limit < 60) {
-    top_speed_use = 0.8f * max_top_speed_use;
+    top_speed_use = 0.9f * max_top_speed_use;
   }
 
   static float gimbal_chassis_target = 0.f;
