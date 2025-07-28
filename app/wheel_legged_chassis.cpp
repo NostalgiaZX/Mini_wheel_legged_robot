@@ -1107,7 +1107,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
   if (mode == SupportForceMode::NORMAL) {
     if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
       float jump_accel = 0.f;
-#if ROBOT_NATIONAL_GOLD
+#if ROBOT_NATIONAL_GOLD || ROBOT_NATIONAL_BLACK
       if (jump_target_ == JumpTarget::STEP200) {
         jump_accel = 2.5f;
       } else if (jump_target_ == JumpTarget::BY_HAND) {
