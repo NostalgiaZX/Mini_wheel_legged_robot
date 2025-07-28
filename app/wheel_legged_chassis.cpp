@@ -2747,7 +2747,8 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
       limit.acceleration_max = kLimit_.acceleration_max_normal;
     }
   } else {
-    limit.velocity_max = kLimit_.velocity_max_displacement;
+    limit.velocity_max =
+        math::limitMax(limit.velocity_max, kLimit_.velocity_max_displacement);
     limit.acceleration_max = kLimit_.acceleration_max_displacement;
   }
 
@@ -3041,7 +3042,7 @@ float WheelLeggedChassis::PowerControl::ExtraPower(
     const float max, const uint16_t cap_voltage,
     const uint16_t referee_power_limit, const uint16_t referee_buffer) {
   return math::limit((cap_voltage * 1e-3f - 20) * 25.0f, 0, max) +
-         math::limit((cap_voltage * 1e-3f - cap_voltage_min) * 6.0f, -12, 0) +
+         math::limit((cap_voltage * 1e-3f - 14) * 6.0f, -12, 0) +
          math::limit((referee_buffer - buffer_energy_target) * 5.0f,
                      -referee_power_limit + 20, 5);
 }
@@ -3100,7 +3101,7 @@ void WheelLeggedChassis::PowerControl::KinematicLimit(KinematicLimits& limit) {
 
   float yaw_velocity_max =
       power2limit.k_omega *
-      sqrtf(math::limitMax(total_power_limit, referee_power_limit - 5));
+      sqrtf(math::limitMin(total_power_limit - static_power, 0));
   yaw_velocity_max = yaw_velocity_max_filter.update(yaw_velocity_max);
 
   limit.velocity_max = velocity_max;
@@ -3118,50 +3119,50 @@ void WheelLeggedChassis::PowerControl::WheelTorqueLimitLqr(
   omega_r = math::dps2radps(chassis.wheel_r_->control_data_.fdb_speed *
                             chassis.wheel_r_->ratio_);
   ChassisPowerEstimate(torque_l, omega_l, torque_r, omega_r);
-  if (power_estimation.chassis < total_power_limit) {
-    return;
-  }
+  // if (power_estimation.chassis < total_power_limit) {
+  //   return;
+  // }
 
-  // 限制输出力矩
-  static Matrix_f32<10, 1> restricted_x_delta;
-  static Matrix_f32<4, 1> restricted_u;
-  restricted_x_delta = x_delta;
-  // 二分约束x_delta
-  float left = 0.f, right = 1.f, k = 0.5f;  // 最后x_delta = k * x_delta
-  for (uint8_t i = 0; i < 5; i++) {
-    // 计算削弱的x_delta前四项
-    k = (left + right) * 0.5f;
-    // restricted_x_delta.at(0, 0) = k * x_delta.at(0, 0);
-    // restricted_x_delta.at(1, 0) = k * x_delta.at(1, 0);
-    // restricted_x_delta.at(2, 0) = k * x_delta.at(2, 0);
-    restricted_x_delta.at(3, 0) = k * x_delta.at(3, 0);
-    // 计算当前输出(过减速箱)的力矩
-    restricted_u = K * restricted_x_delta;
-    restricted_torque_l = restricted_u.at(0, 0);
-    restricted_torque_r = restricted_u.at(1, 0);
-    // 计算当前功率
-    restricted_power =
-        MotorPowerEstimate(Motor::Type_e::M3508,
-                           restricted_torque_l / chassis.wheel_l_->ratio_,
-                           omega_l) +
-        MotorPowerEstimate(Motor::Type_e::M3508,
-                           restricted_torque_r / chassis.wheel_r_->ratio_,
-                           omega_r) +
-        static_power;
-    // 判断是否超过功率限制 更新left or right
-    if (restricted_power > total_power_limit) {
-      right = k;  // 如果超过功率限制，缩小k
-    } else {
-      left = k;  // 如果没有超过功率限制，扩大k
-    }
-  }
-  restricted_rate = k;
-  // Save the result
-  chassis.u_.T_wl = restricted_u.at(0);
-  chassis.u_.T_wr = restricted_u.at(1);
-  chassis.u_.T_hl = restricted_u.at(2);
-  chassis.u_.T_hr = restricted_u.at(3);
-  chassis.WheelTorqueCompensation();
+  // // 限制输出力矩
+  // static Matrix_f32<10, 1> restricted_x_delta;
+  // static Matrix_f32<4, 1> restricted_u;
+  // restricted_x_delta = x_delta;
+  // // 二分约束x_delta
+  // float left = 0.f, right = 1.f, k = 0.5f;  // 最后x_delta = k * x_delta
+  // for (uint8_t i = 0; i < 5; i++) {
+  //   // 计算削弱的x_delta前四项
+  //   k = (left + right) * 0.5f;
+  //   // restricted_x_delta.at(0, 0) = k * x_delta.at(0, 0);
+  //   // restricted_x_delta.at(1, 0) = k * x_delta.at(1, 0);
+  //   // restricted_x_delta.at(2, 0) = k * x_delta.at(2, 0);
+  //   restricted_x_delta.at(3, 0) = k * x_delta.at(3, 0);
+  //   // 计算当前输出(过减速箱)的力矩
+  //   restricted_u = K * restricted_x_delta;
+  //   restricted_torque_l = restricted_u.at(0, 0);
+  //   restricted_torque_r = restricted_u.at(1, 0);
+  //   // 计算当前功率
+  //   restricted_power =
+  //       MotorPowerEstimate(Motor::Type_e::M3508,
+  //                          restricted_torque_l / chassis.wheel_l_->ratio_,
+  //                          omega_l) +
+  //       MotorPowerEstimate(Motor::Type_e::M3508,
+  //                          restricted_torque_r / chassis.wheel_r_->ratio_,
+  //                          omega_r) +
+  //       static_power;
+  //   // 判断是否超过功率限制 更新left or right
+  //   if (restricted_power > total_power_limit) {
+  //     right = k;  // 如果超过功率限制，缩小k
+  //   } else {
+  //     left = k;  // 如果没有超过功率限制，扩大k
+  //   }
+  // }
+  // restricted_rate = k;
+  // // Save the result
+  // chassis.u_.T_wl = restricted_u.at(0);
+  // chassis.u_.T_wr = restricted_u.at(1);
+  // chassis.u_.T_hl = restricted_u.at(2);
+  // chassis.u_.T_hr = restricted_u.at(3);
+  // chassis.WheelTorqueCompensation();
 }
 
 void WheelLeggedChassis::PowerControl::WheelTorqueLimitPid(
