@@ -232,7 +232,8 @@ void DrawAmmo() {
 
   const int16_t projectile_allowance = static_cast<int16_t>(
       referee.projectile_allowance_.projectile_allowance_17mm);
-  ui.add((new IntNum("pal", 7, CYAN, 5, 40, 1240, 700, projectile_allowance))
+  ui.add((new IntNum("pal", 7, projectile_allowance < 25 ? PURPLE : CYAN, 5, 40,
+                     1240, 700, projectile_allowance))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
 }
@@ -285,7 +286,7 @@ void DrawJumping() {
   }
   ui.del("jRT");
   ui.add((new Circle("jRT", 4, color, 5, x_, y_, 8))
-             ->setPriority(1)
+             ->setPriority(10)
              ->setPriorityCalcFunc(relativeStaticPriRule)
              ->setStaticContent());
 }
@@ -296,10 +297,10 @@ void DrawHeading() {
   heading_angle =
       math::loopLimit(heading_angle, 0 + angle_span, 360 + angle_span);
   bool flying = chassis.GetSlopeMode() == WheelLeggedChassis::SlopeMode::ON;
-  ui.add((new Arc("hed", 8, flying ? PURPLE : GREEN, flying ? 6 : 8, 1920 / 2,
+  ui.add((new Arc("hed", 8, flying ? PURPLE : GREEN, flying ? 7 : 9, 1920 / 2,
                   1080 / 2, 100, 100, heading_angle - angle_span,
                   heading_angle + angle_span))
-             ->setPriority(4)
+             ->setPriority(10)
              ->setPriorityCalcFunc(defaultPriRule));
 }
 
@@ -326,9 +327,10 @@ void DrawAutoAim() {
   // 敌人血量
   const uint8_t enemy_id = autoaim.status_.enemy_id;
   // true for RED, false for BLUE
-  const bool enemy_on_red_side = referee.robot_status_.robot_id < 100;
+  const bool is_self_on_red = referee.robot_status_.robot_id < 100;
+  const bool is_enemy_on_red = !is_self_on_red;
   uint16_t enemy_hp = 0;
-  if (enemy_on_red_side) {
+  if (is_enemy_on_red) {
     if (enemy_id == 1) {
       enemy_hp = referee.game_robot_HP_.red_1_robot_HP;
     } else if (enemy_id == 2) {
@@ -383,14 +385,10 @@ void DrawAutoAim() {
              ->setPriority(2)
              ->setPriorityCalcFunc(defaultPriRule));
   // hp
-  bool can_kill =
-      enemy_hp < referee.projectile_allowance_.projectile_allowance_17mm * 5 &&
-      enemy_hp < 100;  // 50% 命中率
-  ui.add(
-      (new IntNum("aa2", 3, can_kill ? PURPLE : GREEN, 4, 25, 0, 0, enemy_hp))
-          ->setRelativePos("aa1", 0, -50)
-          ->setPriority(2)
-          ->setPriorityCalcFunc(defaultPriRule));
+  ui.add((new IntNum("aa2", 3, PURPLE, 4, 25, 0, 0, enemy_hp))
+             ->setRelativePos("aa1", 0, -50)
+             ->setPriority(2)
+             ->setPriorityCalcFunc(defaultPriRule));
   // enemy id
   ui.add((new IntNum("aa3", 3, CYAN, 3, 30, 1130, 700, enemy_id))
              ->setPriority(2)
@@ -418,7 +416,7 @@ void DrawCounterHero() {
     instant_revive_tick = HAL_GetTick();
   }
   if (HAL_GetTick() - instant_revive_tick < 7000) {
-    ui.add((new Str("rev", 3, CYAN, 30, 5, 4, 960, 400, "HERO REVIVE!"))
+    ui.add((new Str("rev", 3, PURPLE, 30, 5, 4, 850, 420, "HERO REVIVE!"))
                ->setPriority(20)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
@@ -438,7 +436,7 @@ void DrawCounterHero() {
     enemy_hero_in_base = true;
   }
   if (enemy_hero_in_base) {
-    ui.add((new Str("hib", 3, CYAN, 30, 5, 4, 1050, 240, "HERO IN BASE"))
+    ui.add((new Str("hib", 3, PURPLE, 20, 5, 4, 850, 320, "HERO IN BASE"))
                ->setPriority(20)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
@@ -477,19 +475,28 @@ void DrawCounterHero() {
   if (base_attacked) {
     base_attacked_tick = HAL_GetTick();
   }
-  ui.add((new IntNum(
-              "bHP", 3,
-              HAL_GetTick() - base_attacked_tick < 3000 ? PURPLE : TEAM_COLOR,
-              4, 30, 710, 320, base_hp))
-             ->setPriority(20)
-             ->setPriorityCalcFunc(defaultPriRule));
   if (HAL_GetTick() - base_attacked_tick < 3000) {
-    ui.add((new Str("bat", 3, CYAN, 30, 5, 4, 1050, 280, "BASE ATK"))
+    ui.add((new Str("bat", 3, PURPLE, 20, 5, 4, 850, 320 - 25, "BASE ATK"))
                ->setPriority(20)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
   } else {
     ui.del("bat");
+  }
+}
+
+void DrawFortress() {
+  // 己方堡垒是否被占领中
+  bool fortress_occupied = (referee.event_data_.event_data >> 23 & 0x03) == 2;
+
+  if (fortress_occupied) {
+    ui.add(
+        (new Str("frt", 3, PURPLE, 20, 5, 4, 850, 320 - 25 - 25, "FORTRESS!"))
+            ->setPriority(2)
+            ->setPriorityCalcFunc(relativeStaticPriRule)
+            ->setStaticContent());
+  } else {
+    ui.del("frt");
   }
 }
 
@@ -528,7 +535,6 @@ void DrawTof() {
                     chassis.tof_data_.r_data_.theta_0) *
       10;
   int s_dot = chassis.x().s_dot * 1000;
-  float velocoty_max = chassis.KinematicLimit().velocity_max;
   ui.add((new IntNum("ldt", 7, YELLOW, 3, 20, 50, 800, left_dis))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
@@ -541,13 +547,10 @@ void DrawTof() {
   ui.add((new IntNum("kfr", 7, YELLOW, 3, 20, 50, 710, kf_r))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
-  ui.add((new FloatNum("vmx", 7, CYAN, 3, 20, 2, 50, 680, velocoty_max))
+  ui.add((new IntNum("sdt", 7, YELLOW, 3, 20, 50, 680, s_dot))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
-  ui.add((new IntNum("sdt", 7, YELLOW, 3, 20, 50, 650, s_dot))
-             ->setPriority(5)
-             ->setPriorityCalcFunc(defaultPriRule));
-  ui.add((new IntNum("dth", 7, YELLOW, 3, 20, 50, 620, delta_theta_b))
+  ui.add((new IntNum("dth", 7, YELLOW, 3, 20, 50, 650, delta_theta_b))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
 }
@@ -576,20 +579,6 @@ void DrawId() {
              ->setPriority(10)
              ->setPriorityCalcFunc(relativeStaticPriRule)
              ->setStaticContent());
-}
-
-void DrawFortress() {
-  // 己方堡垒是否被占领中
-  bool fortress_occupied = (referee.event_data_.event_data >> 23 & 0x03) == 2;
-
-  if (fortress_occupied) {
-    ui.add((new Str("frt", 3, CYAN, 30, 5, 4, 1050, 200, "FORTRESS!"))
-               ->setPriority(2)
-               ->setPriorityCalcFunc(relativeStaticPriRule)
-               ->setStaticContent());
-  } else {
-    ui.del("frt");
-  }
 }
 
 void DrawTestString() {
