@@ -1107,27 +1107,6 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
   if (mode == SupportForceMode::NORMAL) {
     if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
       float jump_accel = 0.f;
-#if ROBOT_NATIONAL_GOLD
-      if (jump_target_ == JumpTarget::STEP200) {
-        jump_accel = 2.5f;
-      } else if (jump_target_ == JumpTarget::BY_HAND) {
-        jump_accel = 3.7f;
-      } else if (jump_target_ == JumpTarget::STEP300) {
-        jump_accel = 3.3f;
-      } else if (jump_target_ == JumpTarget::SLOPE) {
-        jump_accel = 3.7f;
-      }
-#elif ROBOT_NATIONAL_BLACK
-      if (jump_target_ == JumpTarget::STEP200) {
-        jump_accel = 2.7f;
-      } else if (jump_target_ == JumpTarget::BY_HAND) {
-        jump_accel = 3.9f;
-      } else if (jump_target_ == JumpTarget::STEP300) {
-        jump_accel = 3.5f;
-      } else if (jump_target_ == JumpTarget::SLOPE) {
-        jump_accel = 3.9f;
-      }
-#elif ROBOT_NATIONAL_SILVER
       if (jump_target_ == JumpTarget::STEP200) {
         jump_accel = 3.f;
       } else if (jump_target_ == JumpTarget::BY_HAND) {
@@ -1137,7 +1116,6 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       } else if (jump_target_ == JumpTarget::SLOPE) {
         jump_accel = 4.2f;
       }
-#endif
       F_v_l_ = -F_psi + F_g * jump_accel;
       F_v_r_ = F_psi + F_g * jump_accel;
     } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {

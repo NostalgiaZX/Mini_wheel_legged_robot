@@ -252,10 +252,10 @@ void DrawJumping() {
                ->setPriority(2)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
-    ui.add((new Str("jt3", 4, ORANGE, 20, 7, 4, 860, 60, "STEP200"))
-               ->setPriority(2)
-               ->setPriorityCalcFunc(relativeStaticPriRule)
-               ->setStaticContent());
+    //    ui.add((new Str("jt3", 4, ORANGE, 20, 7, 4, 860, 60, "STEP200"))
+    //               ->setPriority(2)
+    //               ->setPriorityCalcFunc(relativeStaticPriRule)
+    //               ->setStaticContent());
   }
   // 跳跃开启
   bool can_jump = chassis.GetChassisState() ==
@@ -279,10 +279,6 @@ void DrawJumping() {
   } else if (jump_target == WheelLeggedChassis::JumpTarget::STEP200) {
     x_ = x[2] - 40;
     y_ = y[2] - 10;
-  } else if (jump_target == WheelLeggedChassis::JumpTarget::BY_HAND) {
-    color = WHITE;
-    x_ = x[0] - 40;
-    y_ = y[0] + 40 - 10;
   }
   if (ultra_cap.rx_msg_.input_voltage < 10) {
     color = GREEN;
