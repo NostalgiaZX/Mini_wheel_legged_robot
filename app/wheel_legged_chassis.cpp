@@ -353,7 +353,7 @@ void WheelLeggedChassis::MotorOffset() {
 }
 
 void WheelLeggedChassis::ZeroCalibrate() {
-#if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_GOLD
+#if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_NATIONAL_GOLD
   joint_motor_zero_calibration_.hip_l = joint_motor_offset_.hip_l;
   joint_motor_zero_calibration_.hip_r = joint_motor_offset_.hip_r;
   joint_motor_zero_calibration_.knee_l = joint_motor_offset_.knee_l;
@@ -1457,8 +1457,10 @@ float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
   return -10.825f * powf(leg_length, 4) + 16.196f * powf(leg_length, 3) -
          9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.2817f;
 #elif ROBOT_NATIONAL_BLACK
-  return 5.865f * powf(leg_length, 3) - 6.854f * powf(leg_length, 2) +
-         2.706f * leg_length - 0.3923f;
+  //  return 5.865f * powf(leg_length, 3) - 6.854f * powf(leg_length, 2) +
+  //         2.706f * leg_length - 0.3923f;
+  return -10.825f * powf(leg_length, 4) + 16.196f * powf(leg_length, 3) -
+         9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.2817f;
 #elif ROBOT_LEAGUE_HERO
   return 0.f;  // todo
 #elif ROBOT_NATIONAL_GOLD
