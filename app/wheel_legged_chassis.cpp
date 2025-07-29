@@ -904,9 +904,7 @@ void WheelLeggedChassis::Reference() {
     // 缓冲能量15J以下放弃平衡
     if (power_control_.two_wheels_mode || two_wheels_mode_) {
       l = math::limitMin(kLimit_.leg_length_min,
-                         (l_.l_l + l_.l_r) * 0.5f - 5e-5f);
-      x_d_.theta_ll = math::deg2rad(-5.f);
-      x_d_.theta_lr = math::deg2rad(-5.f);
+                         (l_.l_l + l_.l_r) * 0.5f - 3e-5f);
     }
   }
 
@@ -2862,9 +2860,12 @@ void WheelLeggedChassis::CrawlController() {
 
   motor_torque_.wheel_left = u_.T_wl;
   motor_torque_.wheel_right = u_.T_wr;
-  // 腿摆角 kp 控制
-  u_.T_hl = crawl_hip_left_controller_.calc(x_d_.theta_ll, x_.theta_ll);
-  u_.T_hr = crawl_hip_right_controller_.calc(x_d_.theta_lr, x_.theta_lr);
+  // 腿摆角 kp 控制腿和机体夹角，不是世界坐标系下的夹角
+  float theta_d = math::deg2rad(-20.f);
+  u_.T_hl = crawl_hip_left_controller_.calc(
+      theta_d, math::radNormalizePI(x_.theta_ll - x_.theta_b));
+  u_.T_hr = crawl_hip_right_controller_.calc(
+      theta_d, math::radNormalizePI(x_.theta_lr - x_.theta_b));
 }
 
 void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
