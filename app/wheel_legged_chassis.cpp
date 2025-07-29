@@ -1464,8 +1464,10 @@ float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
 #elif ROBOT_LEAGUE_HERO
   return 0.f;  // todo
 #elif ROBOT_NATIONAL_GOLD
-  return 3.5291f * powf(leg_length, 3) - 3.1888f * powf(leg_length, 2) +
-         1.0692f * leg_length - 0.2621f;
+  //  return 3.5291f * powf(leg_length, 3) - 3.1888f * powf(leg_length, 2) +
+  //         1.0692f * leg_length - 0.2621f;
+  return -10.825f * powf(leg_length, 4) + 16.196f * powf(leg_length, 3) -
+         9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.3417f;
 #endif
 }
 
