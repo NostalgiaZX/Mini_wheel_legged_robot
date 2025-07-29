@@ -144,7 +144,7 @@ bool IfExecuteSelfRecovery() {
   return (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::UP &&
           rc.channel_.dial_wheel < -500) ||
          (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::MID &&
-          IsPressed(KEY_RESET));
+          IsPressed(KEY_SHIFT) && IsPressed(KEY_RESET));
 }
 
 // 控制初始化
