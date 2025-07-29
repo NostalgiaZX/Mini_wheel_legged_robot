@@ -684,10 +684,12 @@ void robotControl(void) {
         // chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::LOWEST);
         // chassis.SetDisplacementMode(
         // WheelLeggedChassis::Displacement::NO_CONTROL);
-      } else if (IsPressed(KEY_RESET)) {
+      } else if (IsPressed(KEY_RESET) || IsPressed(KEY_SHIFT) ||
+                 IsPressed(KEY_CTRL) || IsPressed(KEY_TOP) ||
+                 IsPressed(KEY_TOP_FIXED) || IsPressed(KEY_STEP) ||
+                 IsPressed(KEY_JUMP)) {
         cv_comm.mode_ = CVMode::AUTOAIM;
         chassis.two_wheels_mode_ = false;
-        chassis.ForceNormal();
       }
     }
 
