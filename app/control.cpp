@@ -529,8 +529,7 @@ void robotControl(void) {
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
     ChassisTargetCalculation(
         r_col * remote::chassis_speed_rate, -r_row * remote::chassis_speed_rate,
-        // fabs(rc.channel_.dial_wheel) > 10 ? SpinningTop::ON :
-        SpinningTop::OFF);
+        fabs(rc.channel_.dial_wheel) > 10 ? SpinningTop::ON : SpinningTop::OFF);
     chassis.SetTarget(target_velocity, target_yaw_velocity, chassis_error);
     chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
 #if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_NATIONAL_GOLD
@@ -546,9 +545,9 @@ void robotControl(void) {
     } else {
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
     }
-    if (rc.channel_.l_col > 600) {
-      chassis.JumpStart();
-    }
+    //    if (rc.channel_.l_col > 600) {
+    //      chassis.JumpStart();
+    //    }
 
     gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
 
