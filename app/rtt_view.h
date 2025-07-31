@@ -22,34 +22,20 @@
 
 class SeggerRtt {
  public:
-  // RTT 发送通道
-  enum class TxChannel { Ch1 = 0, Ch2, Ch3 };
-  // RTT 接收通道
-  enum class RxChannel { Ch1 = 0 };
-
   SeggerRtt(bool enable);
 
   void Init();
-
   void Handle();
 
- private:
-  void TxData();
-
-  void RxData();
-
-  void TxTimeStamp();
-  void TxSeparator();
   void TxInt(int data);             // 整数数据
   void TxKiloFloat(float data);     // 1000倍浮点数数据
   void TxHundredFloat(float data);  // 100倍浮点数数据
   void TxTenFloat(float data);      // 10倍浮点数数据
   void TxFloat(float data);         // 1倍浮点数数据
 
-  uint32_t Channel(RxChannel channel) { return static_cast<uint32_t>(channel); }
-  uint32_t Channel(TxChannel channel) { return static_cast<uint32_t>(channel); }
+  void TxTimeStamp();
+  void TxSeparator();
 
- private:
   bool enable_;
 };
 
