@@ -981,6 +981,37 @@ void boardLedHandle(void) {
 }
 
 void boardBuzzerHandle() {
+#if ROBOT_NATIONAL_SILVER
+  if (HAL_GetTick() - board_comm.connect_.connect_tick_ < 1000) {
+    buzzer.SetBuzzer(8, M3);
+    buzzer.Handle();
+    return;
+  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_ < 2000) {
+    buzzer.SetBuzzer(8, H3);
+    buzzer.Handle();
+    return;
+  }
+#elif ROBOT_NATIONAL_BLACK
+  if (HAL_GetTick() - board_comm.connect_.connect_tick_ < 1000) {
+    buzzer.SetBuzzer(8, M3);
+    buzzer.Handle();
+    return;
+  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_ < 2000) {
+    buzzer.SetBuzzer(8, M3);
+    buzzer.Handle();
+    return;
+  }
+#elif ROBOT_NATIONAL_GOLD
+  if (HAL_GetTick() - board_comm.connect_.connect_tick_ < 1000) {
+    buzzer.SetBuzzer(8, H3);
+    buzzer.Handle();
+    return;
+  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_ < 2000) {
+    buzzer.SetBuzzer(8, M3);
+    buzzer.Handle();
+    return;
+  }
+#endif
   if (!board_comm.connect_.check()) {
     buzzer.SetBuzzer(8, H7);
   } else if ((robot_state == STOP || robot_state == STARTUP) &&
