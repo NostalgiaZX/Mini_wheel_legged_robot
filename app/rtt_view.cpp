@@ -77,18 +77,18 @@ uint8_t rx_buffer1[kRttRxBufferSize];
 SeggerRtt::SeggerRtt(const bool enable) : enable_(enable) {}
 
 void SeggerRtt::Init() {
-  SEGGER_RTT_ConfigUpBuffer(
-      static_cast<unsigned>(TxChannel::Ch1), rtt::txChName1, rtt::tx_buffer1,
-      rtt::kRttTxBufferSize, SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL);
-  // SEGGER_RTT_ConfigUpBuffer(
-  //     static_cast<unsigned>(TxChannel::Ch2), rtt::txChName2, rtt::tx_buffer2,
-  //     rtt::kRttTxBufferSize, SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL);
-  // SEGGER_RTT_ConfigUpBuffer(
-  //     static_cast<unsigned>(TxChannel::Ch3), rtt::txChName3, rtt::tx_buffer3,
-  //     rtt::kRttTxBufferSize, SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL);
-  SEGGER_RTT_ConfigDownBuffer(
-      static_cast<unsigned>(RxChannel::Ch1), rtt::rxChName1, rtt::rx_buffer1,
-      rtt::kRttRxBufferSize, SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL);
+  SEGGER_RTT_ConfigUpBuffer(0, rtt::txChName1, rtt::tx_buffer1,
+                            rtt::kRttTxBufferSize,
+                            SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL);
+  // SEGGER_RTT_ConfigUpBuffer(0, rtt::txChName2, rtt::tx_buffer2,
+  //                           rtt::kRttTxBufferSize,
+  //                           SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL);
+  // SEGGER_RTT_ConfigUpBuffer(0, rtt::txChName3, rtt::tx_buffer3,
+  //                           rtt::kRttTxBufferSize,
+  //                           SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL);
+  SEGGER_RTT_ConfigDownBuffer(0, rtt::rxChName1, rtt::rx_buffer1,
+                              rtt::kRttRxBufferSize,
+                              SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL);
 }
 
 // SEGGER_RTT_printf 不支持浮点数
@@ -96,71 +96,74 @@ void SeggerRtt::Handle() {
   if (!enable_) {
     return;
   }
-  // TxTimeStamp();
+  TxTimeStamp();
 
+  do {
+    // break;
+    TxInt(tof_comm.rx_msg_.tof_distance_left);   // mm
+    TxInt(tof_comm.rx_msg_.tof_distance_right);  // mm
+    TxKiloFloat(chassis.l_.height);              // mm
+    TxKiloFloat(body_imu.pitch());               // deg
+  } while (false);
 
-  // TxInt(motor_connection.raw);
-  // TxInt(chassis.zero_calibrated);
-  //
-  // TxInt(hip_l.connect_.connect_tick_ % 10000);
-  // TxInt(knee_l.connect_.connect_tick_ % 10000);
-  // TxInt(hip_r.connect_.connect_tick_ % 10000);
-  // TxInt(knee_r.connect_.connect_tick_ % 10000);
-  // TxInt(wheel_l.connect_.connect_tick_ % 10000);
-  // TxInt(wheel_r.connect_.connect_tick_ % 10000);
-  // TxInt(GMY.connect_.connect_tick_ % 10000);
-  // TxInt(GMP.connect_.connect_tick_ % 10000);
-  // TxInt(FRICL.connect_.connect_tick_ % 10000);
-  // TxInt(FRICR.connect_.connect_tick_ % 10000);
+  do {
+    break;
+    TxInt(motor_connection.raw);
+    TxInt(chassis.zero_calibrated);
 
-  // TxSeparator();
+    TxInt(hip_l.connect_.connect_tick_ % 10000);
+    TxInt(knee_l.connect_.connect_tick_ % 10000);
+    TxInt(hip_r.connect_.connect_tick_ % 10000);
+    TxInt(knee_r.connect_.connect_tick_ % 10000);
+    TxInt(wheel_l.connect_.connect_tick_ % 10000);
+    TxInt(wheel_r.connect_.connect_tick_ % 10000);
+    TxInt(GMY.connect_.connect_tick_ % 10000);
+    TxInt(GMP.connect_.connect_tick_ % 10000);
+    TxInt(FRICL.connect_.connect_tick_ % 10000);
+    TxInt(FRICR.connect_.connect_tick_ % 10000);
+  } while (false);
+
+  TxSeparator();
 }
-
-void SeggerRtt::TxData() {}
-
-void SeggerRtt::RxData() {}
 
 void SeggerRtt::TxTimeStamp() {
   const uint32_t timestamp = HAL_GetTick();
-  SEGGER_RTT_printf(Channel(TxChannel::Ch1), "%d ", timestamp);
+  SEGGER_RTT_printf(0, "%d ", timestamp);
 }
 
 void SeggerRtt::TxSeparator() {
-  SEGGER_RTT_WriteString(Channel(RxChannel::Ch1), ",\n");
+  SEGGER_RTT_WriteString(0, ",\n");
 }
 
 void SeggerRtt::TxInt(int data) {
-  SEGGER_RTT_printf(Channel(TxChannel::Ch1), "%d ", data);
+  SEGGER_RTT_printf(0, "%d ", data);
 }
 
 void SeggerRtt::TxKiloFloat(float data) {
   int32_t val = static_cast<int32_t>(data * 1000);
-  SEGGER_RTT_printf(Channel(TxChannel::Ch1), "%d ", val);
+  SEGGER_RTT_printf(0, "%d ", val);
 }
 
 void SeggerRtt::TxHundredFloat(float data) {
   int32_t val = static_cast<int32_t>(data * 100);
-  SEGGER_RTT_printf(Channel(TxChannel::Ch1), "%d ", val);
+  SEGGER_RTT_printf(0, "%d ", val);
 }
 
 void SeggerRtt::TxTenFloat(float data) {
   int32_t val = static_cast<int32_t>(data * 10);
-  SEGGER_RTT_printf(Channel(TxChannel::Ch1), "%d ", val);
+  SEGGER_RTT_printf(0, "%d ", val);
 }
 
 void SeggerRtt::TxFloat(float data) {
   int32_t val = static_cast<int32_t>(data * 1);
-  SEGGER_RTT_printf(Channel(TxChannel::Ch1), "%d ", val);
+  SEGGER_RTT_printf(0, "%d ", val);
 }
 
 #else
-SeggerRtt::SeggerRtt() {}
+SeggerRtt::SeggerRtt(const bool enable) : enable_(false) {}
 
 void SeggerRtt::Init() {}
 
 void SeggerRtt::Handle() {}
 
-void SeggerRtt::TxData() {}
-
-void SeggerRtt::RxData() {}
 #endif

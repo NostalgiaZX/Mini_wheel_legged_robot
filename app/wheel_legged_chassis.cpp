@@ -2861,7 +2861,7 @@ void WheelLeggedChassis::CrawlController() {
   motor_torque_.wheel_left = u_.T_wl;
   motor_torque_.wheel_right = u_.T_wr;
   // 腿摆角 kp 控制腿和机体夹角，不是世界坐标系下的夹角
-  float theta_d = math::deg2rad(-20.f);
+  float theta_d = math::deg2rad(10.f);
   u_.T_hl = crawl_hip_left_controller_.calc(
       theta_d, math::radNormalizePI(x_.theta_ll - x_.theta_b));
   u_.T_hr = crawl_hip_right_controller_.calc(
