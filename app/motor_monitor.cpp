@@ -202,7 +202,7 @@ Motor FRICL(Motor::M3508, -1, Motor::SPEED, PID(), fricl_spid, false);
 Motor FRICR(Motor::M3508, -1, Motor::SPEED, PID(), fricr_spid, false);
 // Stir motor 拨盘电机
 Motor STIR(Motor::LK_MG4005, -10, Motor::POSITION_SPEED,
-           PID(55, 1, 1000, 700, 20000, 0.1), PID(0.7, 0, 0, 0, 1000), false);
+           PID(55, 1, 1000, 500, 20000, 0.1), PID(0.7, 0, 0, 0, 1000), false);
 // Gimbal motor 云台电机
 Motor GMY(Motor::GM6020_VOLTAGE, -1, Motor::POSITION_SPEED,
           PID(35, 0.3, 90, 20, 480, 0.1), PID(230, 0, 0, 500, 30000), false);
@@ -259,7 +259,7 @@ Motor* can2_dm_motor[8] = {
 };
 
 // LK协议电机ID配置
-LKMotorDriver lk_motor_driver[] = {LKMotorDriver(&STIR, &hcan1, 0x141)};
+LKMotorDriver lk_motor_driver[] = {LKMotorDriver(&STIR, &hcan1, 0x146)};
 
 #elif ROBOT_NATIONAL_BLACK
 // Chassis wheel motor 底盘轮电机
@@ -283,7 +283,7 @@ Motor FRICL(Motor::M3508, -1, Motor::SPEED, PID(), fricl_spid, false);
 Motor FRICR(Motor::M3508, -1, Motor::SPEED, PID(), fricr_spid, false);
 // Stir motor 拨盘电机
 Motor STIR(Motor::LK_MG4005, -10, Motor::POSITION_SPEED,
-           PID(55, 1, 1000, 600, 20000, 0.1), PID(0.5, 0, 0, 0, 1000), false);
+           PID(55, 1, 1000, 1000, 20000, 0.1), PID(0.7, 0, 0, 0, 1000), false);
 // Gimbal motor 云台电机
 Motor GMY(Motor::GM6020_VOLTAGE, -1, Motor::POSITION_SPEED,
           PID(32, 0.31, 65, 15, 480, 0.1), PID(300, 0, 0, 500, 30000), false);
