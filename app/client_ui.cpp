@@ -281,9 +281,9 @@ void DrawJumping() {
     x_ = x[2] - 40;
     y_ = y[2] - 10;
   }
-  if (ultra_cap.rx_msg_.input_voltage < 10) {
-    color = GREEN;
-  }
+  //  if (ultra_cap.rx_msg_.input_voltage < 10) {
+  //    color = GREEN;
+  //  }
   ui.del("jRT");
   ui.add((new Circle("jRT", 4, color, 5, x_, y_, 8))
              ->setPriority(10)
