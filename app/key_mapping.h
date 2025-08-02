@@ -10,7 +10,8 @@
 #define KEY_LEFT KEY_A      // 左
 #define KEY_RIGHT KEY_D     // 右
 
-#define KEY_RESET KEY_F  // 复位
+#define KEY_RESET KEY_F    // 复位
+#define KEY_RECOVER KEY_B  // 翻倒起身
 
 #define KEY_TOP KEY_Q        // 变速陀螺
 #define KEY_TOP_FIXED KEY_E  // 定速陀螺
@@ -23,8 +24,7 @@
 #define KEY_FLY KEY_CTRL     // 飞坡
 #define KEY_SLOPE KEY_SHIFT  // 爬坡
 
-#define KEY_ENERGY KEY_V   // 打符
-#define KEY_DISTURB KEY_B  // 反符
+#define KEY_ENERGY KEY_V  // 打符
 
 #define KEY_TALL KEY_R  // 站高
 
@@ -38,9 +38,6 @@
 #define KEY_YAW_LEFT KEY_A
 #define KEY_YAW_RIGHT KEY_D
 #define KEY_CLEAR_AIM_OFFSET KEY_E
-
-// 拨盘预置配置
-#define KEY_STIR_CALIBRATION KEY_B
 
 // 跳跃目标配置
 #define KEY_CHANGE_TARGET KEY_SHIFT

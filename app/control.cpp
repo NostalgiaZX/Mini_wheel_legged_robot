@@ -144,7 +144,7 @@ bool IfExecuteSelfRecovery() {
   return (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::UP &&
           rc.channel_.dial_wheel < -500) ||
          (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::MID &&
-          IsPressed(KEY_SHIFT) && IsPressed(KEY_RESET));
+          IsPressed(KEY_RECOVER));
 }
 
 // 控制初始化
@@ -675,7 +675,7 @@ void robotControl(void) {
         // chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::LOWEST);
         // chassis.SetDisplacementMode(
         // WheelLeggedChassis::Displacement::NO_CONTROL);
-      } else if (IsPressed(KEY_DISTURB)) {
+      } else if (/*IsPressed(KEY_DISTURB)*/ false) {
         cv_comm.mode_ = CVMode::ENERGY_DISTURB;
         chassis.two_wheels_mode_ = false;
         // chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
@@ -857,12 +857,6 @@ void robotControl(void) {
     // 发射
     // ------------------------------------------------------------------------
     shoot.fricOn();
-
-    if (IsPressed(KEY_CONFIGURE)) {
-      if (IsNewPressed(KEY_B)) {
-        shoot.ManualCalibration();
-      }
-    }
 
     // 自瞄
     // ------------------------------------------------------------------------
