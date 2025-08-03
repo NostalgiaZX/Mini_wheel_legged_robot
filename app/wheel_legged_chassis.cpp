@@ -103,7 +103,7 @@ void WheelLeggedChassis::Initialize() {
 void WheelLeggedChassis::StartupController() {
   float rotate_speed = 4.f;
   if (race_mode_ == RaceMode::ON) {
-    rotate_speed = 8.f;
+    rotate_speed = 4.f;
   }
 
   if (startup_state_ == StartupState::ZERO_CALIBRATION) {
