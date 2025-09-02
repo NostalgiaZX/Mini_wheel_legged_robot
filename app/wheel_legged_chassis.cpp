@@ -1108,7 +1108,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       if (jump_target_ == JumpTarget::STEP200) {
         jump_accel = 3.f;
       } else if (jump_target_ == JumpTarget::BY_HAND) {
-        jump_accel = 4.2f;
+        jump_accel = 3.f;
       } else if (jump_target_ == JumpTarget::STEP300) {
         jump_accel = 4.2f;
       } else if (jump_target_ == JumpTarget::SLOPE) {

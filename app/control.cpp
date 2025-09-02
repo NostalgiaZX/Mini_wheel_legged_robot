@@ -65,7 +65,7 @@ const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
     51.06f - (-143.745117f), 51.06f - (129.682617f), 117.06f - (-58.7109375f),
     117.06f - (69.8291016f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
-    WheelLeggedChassis::SpringType::NO_SPRING, chassis_joint_offset};
+    WheelLeggedChassis::SpringType::MPA15, chassis_joint_offset};
 #elif ROBOT_LEAGUE_HERO
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
     45.573f - (-26.7513371f), 45.573f - (118.688751f),
@@ -430,8 +430,8 @@ void ChassisTargetCalculation(float x, float y, SpinningTop mode) {
       // 陀螺
       chassis_error = 0.f;
       target_yaw_velocity =
-          math::limit(top_speed_use, math::deg2rad(body_imu.wzWorld()) - 5.f,
-                      math::deg2rad(body_imu.wzWorld()) + 5.f);
+          math::limit(top_speed_use, math::deg2rad(body_imu.wzWorld()) - 2.5f,
+                      math::deg2rad(body_imu.wzWorld()) + 2.5f);
     } else {
       // 陀螺平移
       chassis_error = 0.f;
@@ -545,9 +545,10 @@ void robotControl(void) {
     } else {
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
     }
-    //    if (rc.channel_.l_col > 600) {
-    //      chassis.JumpStart();
-    //    }
+    if (rc.channel_.l_col > 600) {
+      chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::BY_HAND);
+      chassis.JumpStart();
+    }
 
     gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
 
