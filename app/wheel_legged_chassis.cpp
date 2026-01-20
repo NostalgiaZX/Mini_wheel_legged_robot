@@ -318,6 +318,7 @@ void WheelLeggedChassis::Handle() {
     if (startup_state_ == StartupState::STARTUP_FINISHED) {
       JumpFSM();
       Controller();
+      Predictor();
     } else {
       StartupController();
     }
@@ -1380,9 +1381,20 @@ void WheelLeggedChassis::WheelTorqueCompensation() {
   //   }
   // }
   // 打滑控制
-  const float offset = wheel_slip_controller_.calc(a_x_imu_, a_x_wheel_);
-  u_.T_wl += offset;
-  u_.T_wr += offset;
+  // const float offset = wheel_slip_controller_.calc(a_x_imu_, a_x_wheel_);
+  // u_.T_wl += offset;
+  // u_.T_wr += offset;
+
+  // 打滑控制version2
+  float k_adapt_wheel;
+  float wheel_speed_actual_l = (x_.phi_dot * p_.R_l - x_.s_dot) / p_.R_w;
+  float wheel_speed_actual_r = (-x_.phi_dot * p_.R_l - x_.s_dot) / p_.R_w;
+  float T_wl_compensate =
+      k_adapt_wheel * (wheel_speed_actual_l - predictor_.wheel_speed_l);
+  float T_wr_compensate =
+      k_adapt_wheel * (wheel_speed_actual_r - predictor_.wheel_speed_r);
+  u_.T_wl += T_wl_compensate;
+  u_.T_wr += T_wr_compensate;
 }
 
 void WheelLeggedChassis::GroundSupportForce() {
