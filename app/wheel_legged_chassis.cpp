@@ -1434,10 +1434,11 @@ void WheelLeggedChassis::WheelTorqueCompensation() {
   // 打滑控制version2 模型自适应力矩补偿
   model_adapt_.wheel_speed_actual_l = math::dps2radps(wheel_l_->realSpeed());
   model_adapt_.wheel_speed_actual_r = math::dps2radps(wheel_r_->realSpeed());
+  // 实际上是只有Kp的
   model_adapt_.T_wl_compensate =
-      model_adapt_.k * (predictor_.wheel_speed_l - model_adapt_.wheel_speed_actual_l);
+    model_adapt_.pid.calc(predictor_.wheel_speed_l, model_adapt_.wheel_speed_actual_l);
   model_adapt_.T_wr_compensate =
-      model_adapt_.k * (predictor_.wheel_speed_r - model_adapt_.wheel_speed_actual_r);
+    model_adapt_.pid.calc(predictor_.wheel_speed_r, model_adapt_.wheel_speed_actual_r);
   u_.T_wl += model_adapt_.T_wl_compensate;
   u_.T_wr += model_adapt_.T_wr_compensate;
 }
