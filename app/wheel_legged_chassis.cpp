@@ -1305,57 +1305,103 @@ void WheelLeggedChassis::SetMotorTorque() {
   }
 }
 
+// rewritten without using matrix multiply
 void WheelLeggedChassis::Predictor() {
   static Matrix_f32<10, 1> x;
-  {
-    float32_t x_data[10][1] = {x_.s,          x_.s_dot,        x_.phi,
+  // {
+    float32_t x_data[10] = {x_.s,          x_.s_dot,        x_.phi,
                                x_.phi_dot,    x_.theta_ll,     x_.theta_ll_dot,
                                x_.theta_lr,   x_.theta_lr_dot, x_.theta_b,
                                x_.theta_b_dot};
-    x = Matrix_f32<10, 1>(x_data);
-  }
+  //   x = Matrix_f32<10, 1>(x_data);
+  // }
 
   static Matrix_f32<4, 1> u;
-  {
-    float32_t u_data[4][1] = {u_.T_wl, u_.T_wr, u_.T_hl, u_.T_hr};
-    u = Matrix_f32<4, 1>(u_data);
+  // {
+    float32_t u_data[4] = {u_.T_wl, u_.T_wr, u_.T_hl, u_.T_hr};
+  //   u = Matrix_f32<4, 1>(u_data);
+  // }
+  //
+  // static Matrix_f32<10, 10> A;
+  // A = chassis_fit::A00 + chassis_fit::A10 * l_.l_l + chassis_fit::A01 * l_.l_r +
+  //     chassis_fit::A20 * powf(l_.l_l, 2) +
+  //     chassis_fit::A11 * (l_.l_l * l_.l_r) + chassis_fit::A02 * powf(l_.l_r, 2);
+  float A2[10];
+  for (int i = 0;i < 10;i++) {
+    A2[i] = chassis_fit::A00_data[1][i] + chassis_fit::A10_data[1][i] * l_.l_l +
+      chassis_fit::A01_data[1][i] * l_.l_r + chassis_fit::A20_data[1][i] * powf(l_.l_l, 2) +
+      chassis_fit::A11_data[1][i] * (l_.l_l * l_.l_r) + chassis_fit::A02_data[1][i] * powf(l_.l_r, 2);
+  }
+  float A4[10];
+  for (int i = 0;i < 10;i++) {
+    A4[i] = chassis_fit::A00_data[3][i] + chassis_fit::A10_data[3][i] * l_.l_l +
+      chassis_fit::A01_data[3][i] * l_.l_r + chassis_fit::A20_data[3][i] * powf(l_.l_l, 2) +
+      chassis_fit::A11_data[3][i] * (l_.l_l * l_.l_r) + chassis_fit::A02_data[3][i] * powf(l_.l_r, 2);
   }
 
-  static Matrix_f32<10, 10> A;
-  A = chassis_fit::A00 + chassis_fit::A10 * l_.l_l + chassis_fit::A01 * l_.l_r +
-      chassis_fit::A20 * powf(l_.l_l, 2) +
-      chassis_fit::A11 * (l_.l_l * l_.l_r) + chassis_fit::A02 * powf(l_.l_r, 2);
-  static Matrix_f32<10, 4> B;
-  B = chassis_fit::B00 + chassis_fit::B10 * l_.l_l + chassis_fit::B01 * l_.l_r +
-      chassis_fit::B20 * powf(l_.l_l, 2) +
-      chassis_fit::B11 * (l_.l_l * l_.l_r) + chassis_fit::B02 * powf(l_.l_r, 2);
+  // static Matrix_f32<10, 4> B;
+  // B = chassis_fit::B00 + chassis_fit::B10 * l_.l_l + chassis_fit::B01 * l_.l_r +
+  //     chassis_fit::B20 * powf(l_.l_l, 2) +
+  //     chassis_fit::B11 * (l_.l_l * l_.l_r) + chassis_fit::B02 * powf(l_.l_r, 2);
+  float B2[4];
+  for (int i = 0;i < 4;i++) {
+    B2[i] = chassis_fit::B00_data[1][i] + chassis_fit::B10_data[1][i] * l_.l_l +
+      chassis_fit::B01_data[1][i] * l_.l_r + chassis_fit::B20_data[1][i] * powf(l_.l_l, 2) +
+      chassis_fit::B11_data[1][i] * (l_.l_l * l_.l_r) + chassis_fit::B02_data[1][i] * powf(l_.l_r, 2);
+  }
+  float B4[4];
+  for (int i = 0;i < 4;i++) {
+    B4[i] = chassis_fit::B00_data[3][i] + chassis_fit::B10_data[3][i] * l_.l_l +
+      chassis_fit::B01_data[3][i] * l_.l_r + chassis_fit::B20_data[3][i] * powf(l_.l_l, 2) +
+      chassis_fit::B11_data[3][i] * (l_.l_l * l_.l_r) + chassis_fit::B02_data[3][i] * powf(l_.l_r, 2);
+  }
 
-  static Matrix_f32<10, 1> x_dot;
-  x_dot = A * x + B * u;
+  // static Matrix_f32<10, 1> x_dot;
+  // x_dot = A * x + B * u;
 
-  x_dot_.s_dot = x_dot.at(0);
-  x_dot_.s_ddot = x_dot.at(1);
-  x_dot_.phi_dot = x_dot.at(2);
-  x_dot_.phi_ddot = x_dot.at(3);
-  x_dot_.theta_ll_dot = x_dot.at(4);
-  x_dot_.theta_ll_ddot = x_dot.at(5);
-  x_dot_.theta_lr_dot = x_dot.at(6);
-  x_dot_.theta_lr_ddot = x_dot.at(7);
-  x_dot_.theta_b_dot = x_dot.at(8);
-  x_dot_.theta_b_ddot = x_dot.at(9);
+  // only calculate s_ddot and phi_ddot 减少算力消耗保证实时性
+  // A_row2 * x + B_row2 * u
+  float s_ddot = 0;
+  for (int i = 0; i < 10; i++) {
+    s_ddot += A2[i] * x_data[i];
+  }
+  for (int i = 0; i < 4; i++) {
+    s_ddot += B2[i] * u_data[i];
+  }
+  x_dot_.s_ddot = s_ddot;
+  // A_row4 * x + B_row4 * u
+  float phi_ddot = 0;
+  for (int i = 0; i < 10; i++) {
+    phi_ddot += A4[i] * x_data[i];
+  }
+  for (int i = 0; i < 4; i++) {
+    phi_ddot += B4[i] * u_data[i];
+  }
+  x_dot_.phi_ddot = phi_ddot;
 
-  // x_hat = x + 0.001 * x_dot
-  // Predict the state in the next millisecond
-  x_hat_.s = x_.s + x_dot_.s_dot * 1e-3f;
+  // x_dot_.s_dot = x_dot.at(0);
+  // x_dot_.s_ddot = x_dot.at(1);
+  // x_dot_.phi_dot = x_dot.at(2);
+  // x_dot_.phi_ddot = x_dot.at(3);
+  // x_dot_.theta_ll_dot = x_dot.at(4);
+  // x_dot_.theta_ll_ddot = x_dot.at(5);
+  // x_dot_.theta_lr_dot = x_dot.at(6);
+  // x_dot_.theta_lr_ddot = x_dot.at(7);
+  // x_dot_.theta_b_dot = x_dot.at(8);
+  // x_dot_.theta_b_ddot = x_dot.at(9);
+  //
+  // // x_hat = x + 0.001 * x_dot
+  // // Predict the state in the next millisecond
+  // x_hat_.s = x_.s + x_dot_.s_dot * 1e-3f;
   x_hat_.s_dot = x_.s_dot + x_dot_.s_ddot * 1e-3f;
-  x_hat_.phi = x_.phi + x_dot_.phi_dot * 1e-3f;
+  // x_hat_.phi = x_.phi + x_dot_.phi_dot * 1e-3f;
   x_hat_.phi_dot = x_.phi_dot + x_dot_.phi_ddot * 1e-3f;
-  x_hat_.theta_ll = x_.theta_ll + x_dot_.theta_ll_dot * 1e-3f;
-  x_hat_.theta_ll_dot = x_.theta_ll_dot + x_dot_.theta_ll_ddot * 1e-3f;
-  x_hat_.theta_lr = x_.theta_lr + x_dot_.theta_lr_dot * 1e-3f;
-  x_hat_.theta_lr_dot = x_.theta_lr_dot + x_dot_.theta_lr_ddot * 1e-3f;
-  x_hat_.theta_b = x_.theta_b + x_dot_.theta_b_dot * 1e-3f;
-  x_hat_.theta_b_dot = x_.theta_b_dot + x_dot_.theta_b_ddot * 1e-3f;
+  // x_hat_.theta_ll = x_.theta_ll + x_dot_.theta_ll_dot * 1e-3f;
+  // x_hat_.theta_ll_dot = x_.theta_ll_dot + x_dot_.theta_ll_ddot * 1e-3f;
+  // x_hat_.theta_lr = x_.theta_lr + x_dot_.theta_lr_dot * 1e-3f;
+  // x_hat_.theta_lr_dot = x_.theta_lr_dot + x_dot_.theta_lr_ddot * 1e-3f;
+  // x_hat_.theta_b = x_.theta_b + x_dot_.theta_b_dot * 1e-3f;
+  // x_hat_.theta_b_dot = x_.theta_b_dot + x_dot_.theta_b_ddot * 1e-3f;
 
   predictor_.wheel_speed_l = (x_hat_.phi_dot * p_.R_l - x_hat_.s_dot) / p_.R_w;
   predictor_.wheel_speed_r = -(x_hat_.s_dot + x_hat_.phi_dot * p_.R_l) / p_.R_w;
@@ -1385,16 +1431,15 @@ void WheelLeggedChassis::WheelTorqueCompensation() {
   // u_.T_wl += offset;
   // u_.T_wr += offset;
 
-  // 打滑控制version2
-  float k_adapt_wheel;
-  float wheel_speed_actual_l = (x_.phi_dot * p_.R_l - x_.s_dot) / p_.R_w;
-  float wheel_speed_actual_r = (-x_.phi_dot * p_.R_l - x_.s_dot) / p_.R_w;
-  float T_wl_compensate =
-      k_adapt_wheel * (wheel_speed_actual_l - predictor_.wheel_speed_l);
-  float T_wr_compensate =
-      k_adapt_wheel * (wheel_speed_actual_r - predictor_.wheel_speed_r);
-  u_.T_wl += T_wl_compensate;
-  u_.T_wr += T_wr_compensate;
+  // 打滑控制version2 模型自适应力矩补偿
+  model_adapt_.wheel_speed_actual_l = math::dps2radps(wheel_l_->realSpeed());
+  model_adapt_.wheel_speed_actual_r = math::dps2radps(wheel_r_->realSpeed());
+  model_adapt_.T_wl_compensate =
+      model_adapt_.k * (predictor_.wheel_speed_l - model_adapt_.wheel_speed_actual_l);
+  model_adapt_.T_wr_compensate =
+      model_adapt_.k * (predictor_.wheel_speed_r - model_adapt_.wheel_speed_actual_r);
+  u_.T_wl += model_adapt_.T_wl_compensate;
+  u_.T_wr += model_adapt_.T_wr_compensate;
 }
 
 void WheelLeggedChassis::GroundSupportForce() {

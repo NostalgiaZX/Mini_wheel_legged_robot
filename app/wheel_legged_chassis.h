@@ -235,6 +235,12 @@ class WheelLeggedChassis {
     float wheel_speed_r;
   };
 
+  struct ModelAdapt {
+    float k = -0.2;
+    float wheel_speed_actual_l, wheel_speed_actual_r;
+    float T_wl_compensate, T_wr_compensate;
+  };
+
   enum class ChassisMode {
     NORMAL,  // Normal mode, whole robot model control
 
@@ -404,6 +410,8 @@ class WheelLeggedChassis {
   ChassisKinematics feedback_, reference_;
 
   PredictState predictor_;
+
+  ModelAdapt model_adapt_;
 
   KinematicLimits kinematic_limit_;
 
