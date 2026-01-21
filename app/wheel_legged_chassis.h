@@ -121,7 +121,7 @@ class WheelLeggedChassis {
   void ForceNormal() { chassis_mode_ = ChassisMode::NORMAL; }
   void StepStart() {
     if (chassis_mode_ == ChassisMode::NORMAL) {
-      chassis_mode_ = ChassisMode::STEP_READY_200;
+      chassis_mode_ = ChassisMode::STEP_READY_50;
     }
   }
   void JumpStart() {
@@ -240,6 +240,8 @@ class WheelLeggedChassis {
 
     STEP_READY_200,  // Extend legs
     STEP_READY_100,
+    STEP_READY_50,
+    STEP_ANGLE_LENGTH_50,
     STEP_ANGLE,    // leg lift back
     STEP_LENGTH,   // shorten the leg length
     STEP_RECOVER,  // adjust leg angle
