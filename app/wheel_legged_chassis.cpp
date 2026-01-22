@@ -125,8 +125,8 @@ void WheelLeggedChassis::StartupController() {
     }
   } else if (startup_state_ == StartupState::ADJUST_LEG_ANGLE) {
     SupportForce(SupportForceMode::STARTUP);
-    u_.T_hl = math::limit(-30.f * x_.theta_ll, -50.f, 50.f);
-    u_.T_hr = math::limit(-30.f * x_.theta_lr, -50.f, 50.f);
+    u_.T_hl = math::limit(-30.f * x_.theta_ll, -10.f, 10.f);
+    u_.T_hr = math::limit(-30.f * x_.theta_lr, -10.f, 10.f);
 
     // Thigh pole vault
     if (hip_l_->realAngle() > 0 && hip_l_->realAngle() < 35.f) {
@@ -852,7 +852,7 @@ void WheelLeggedChassis::Reference() {
   // Leg length
   float l = target_height_;
   if (startup_state_ != StartupState::STARTUP_FINISHED) {
-    l = 0.f;
+    l = 0.13f;
   } else if (chassis_mode_ == ChassisMode::STEP_READY_200 &&
              fabs(reference_.delta_yaw) < 1.6f) {
     l = 0.36f;
@@ -1100,7 +1100,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
   float F_g = (p_.m_b / 2 + eta * p_.m_l) * p_.g;
   float F_I = (p_.m_b * (p_.l_c + l_.height) + eta * p_.m_l * l_.height * 2.f) *
               x_.s_dot * x_.phi_dot / (2 * p_.R_l);
-  float startup_force_max = 300.f;
+  float startup_force_max = 70.f;
 
   if (mode == SupportForceMode::NORMAL) {
     if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
