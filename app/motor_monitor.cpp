@@ -330,10 +330,11 @@ Motor* can1_dm_motor[8] = {
     nullptr,  // id:8
 };
 Motor* can2_dm_motor[8] = {
-    &hip_l,   // id:1
-    &knee_l,  // id:2
-    &hip_r,   // id:3
-    &knee_r,  // id:4
+    // 重新装车- 左膝 -> 右髋 | 左髋 -> 右膝 | 右髋 -> 左髋 | 右膝 -> 左膝
+    &knee_r,   // id:1 knee_r
+    &hip_r,  // id:2 hip_r
+    &hip_l,   // id:3 hip_l
+    &knee_l,  // id:4 knee_l
     nullptr,  // id:5
     nullptr,  // id:6
     nullptr,  // id:7
