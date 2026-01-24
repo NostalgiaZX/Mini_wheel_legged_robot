@@ -81,6 +81,9 @@ void WheelLeggedChassis::Initialize() {
   power_control_.Init();
 
   // Initialize PIDs
+  model_adapt_.slip_rate_controller_l.reset();
+  model_adapt_.slip_rate_controller_r.reset();
+
   leg_length_controller_.reset();
   leg_length_controller_l_.reset();
   leg_length_controller_r_.reset();
@@ -1436,9 +1439,9 @@ void WheelLeggedChassis::WheelTorqueCompensation() {
   model_adapt_.wheel_speed_actual_r = math::dps2radps(wheel_r_->realSpeed());
   // 实际上是只有Kp的
   model_adapt_.T_wl_compensate =
-    model_adapt_.pid.calc(predictor_.wheel_speed_l, model_adapt_.wheel_speed_actual_l);
+    model_adapt_.slip_rate_controller_l.calc(predictor_.wheel_speed_l, model_adapt_.wheel_speed_actual_l);
   model_adapt_.T_wr_compensate =
-    model_adapt_.pid.calc(predictor_.wheel_speed_r, model_adapt_.wheel_speed_actual_r);
+    model_adapt_.slip_rate_controller_r.calc(predictor_.wheel_speed_r, model_adapt_.wheel_speed_actual_r);
   u_.T_wl += model_adapt_.T_wl_compensate;
   u_.T_wr += model_adapt_.T_wr_compensate;
 }
