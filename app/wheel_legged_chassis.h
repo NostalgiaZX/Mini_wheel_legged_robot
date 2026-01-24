@@ -236,7 +236,7 @@ class WheelLeggedChassis {
   };
 
   struct ModelAdapt {
-    float k = -0.2;
+    float k = 0.2;
     float wheel_speed_actual_l, wheel_speed_actual_r;
     float T_wl_compensate, T_wr_compensate;
     PID pid = PID(k,0.0f,0.0f,0.0f,4.f, 0.1f);
