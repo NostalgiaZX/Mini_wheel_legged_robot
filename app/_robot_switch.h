@@ -7,7 +7,7 @@
 //      ROBOT_NATIONAL_BLACK    暗黑骑士
 //      ROBOT_LEAGUE_HERO       省赛平衡英雄
 //      ROBOT_NATIONAL_GOLD     25区域赛步兵
-#define ROBOT_NATIONAL_BLACK true
+#define ROBOT_NATIONAL_GOLD true
 // ----- [END] switch your robot manually [END] -----
 
 // Only chassis controller for testing
