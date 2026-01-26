@@ -32,7 +32,7 @@ const float pitch_zero_ecd = 213.00f - 24.f;
 const float gimbal_init_speed_max = 180;
 const float gimbal_speed_max = 1800;
 // Gimbal init finish threshold. 云台初始化完成角度阈值
-const float gimbal_init_angle_thres = 5;
+const float gimbal_init_angle_thres = 10;
 // Gimbal block condition. 云台堵转判据
 const float gimbal_block_intensity = 29000;  // GM6020
 const float gimbal_block_speed_thres = 9;    // dps
