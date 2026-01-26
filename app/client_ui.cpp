@@ -87,7 +87,6 @@ void DrawId();
 void DrawFortress();
 void DrawPosture();
 
-extern bool boost_mode;
 int loopcount = 0;
 
 const uint8_t ui_func_num = 11;

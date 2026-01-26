@@ -2619,21 +2619,28 @@ void WheelLeggedChassis::StartupFSM() {
   }
 }
 
-bool WheelLeggedChassis::IsLegPossiblyInterfereWithGimbal() {
+bool WheelLeggedChassis::IsLegPossiblyInterfereWithGimbal() const {
   return x_.theta_ll > math::deg2rad(120) ||
          x_.theta_ll < math::deg2rad(-100) ||
          x_.theta_lr > math::deg2rad(120) ||
          x_.theta_lr < math::deg2rad(-100);  // TODO: measure accurate para
 }
 
-bool WheelLeggedChassis::IsWideRangeStartupState() {
+bool WheelLeggedChassis::IsWideRangeStartupState() const {
   return startup_state_ != StartupState::PITCH_RECOVERED &&
          startup_state_ != StartupState::ROTATE &&
          startup_state_ != StartupState::ADJUST_LEG_ANGLE &&
          startup_state_ != StartupState::STARTUP_FINISHED;
 }
+
+bool WheelLeggedChassis::IsChassisForceFrontState() const {
+  return chassis_mode_ == ChassisMode::STEP_READY_200 ||
+         chassis_mode_ == ChassisMode::JUMP_READY ||
+         slope_mode_ == SlopeMode::ON;
+}
+
 // Unused
-bool WheelLeggedChassis::IsLeftLegInterfereState() {
+bool WheelLeggedChassis::IsLeftLegInterfereState() const {
   return startup_state_ ==
              StartupState::PITCH_BACK_AND_LEFT_ON_GROUND_ROTATE_LEG ||
          startup_state_ ==
@@ -2644,7 +2651,7 @@ bool WheelLeggedChassis::IsLeftLegInterfereState() {
              StartupState::PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY;
 }
 // Unused
-bool WheelLeggedChassis::IsRightLegInterfereState() {
+bool WheelLeggedChassis::IsRightLegInterfereState() const {
   return startup_state_ ==
              StartupState::PITCH_BACK_AND_RIGHT_ON_GROUND_ROTATE_LEG ||
          startup_state_ ==
@@ -2655,41 +2662,41 @@ bool WheelLeggedChassis::IsRightLegInterfereState() {
              StartupState::PITCH_FRONT_AND_RIGHT_ON_GROUND_TURN_BODY;
 }
 
-bool WheelLeggedChassis::IfRotateNeededWhenPitchBack() {
+bool WheelLeggedChassis::IfRotateNeededWhenPitchBack() const {
   return (theta_ll_abs_ > math::deg2rad(-1.f) ||
           theta_ll_abs_ < math::deg2rad(rotate_leg_criticality_.pitch_back)) &&
          (theta_lr_abs_ > math::deg2rad(-1.f) ||
           theta_lr_abs_ < math::deg2rad(rotate_leg_criticality_.pitch_back));
 }
 
-bool WheelLeggedChassis::IfRotateNeededWhenPitchBackLeftOnGround() {
+bool WheelLeggedChassis::IfRotateNeededWhenPitchBackLeftOnGround() const {
   return (theta_ll_abs_ > math::deg2rad(-1.f) ||
           theta_ll_abs_ <
               math::deg2rad(rotate_leg_criticality_.pitch_back_left_on_ground));
 }
 
-bool WheelLeggedChassis::IfRotateNeededWhenPitchBackRightOnGround() {
+bool WheelLeggedChassis::IfRotateNeededWhenPitchBackRightOnGround() const {
   return (
       theta_lr_abs_ > math::deg2rad(-1.f) ||
       theta_lr_abs_ <
           math::deg2rad(rotate_leg_criticality_.pitch_back_right_on_ground));
 }
 
-bool WheelLeggedChassis::IfRotateNeededWhenPitchFront() {
+bool WheelLeggedChassis::IfRotateNeededWhenPitchFront() const {
   return (theta_ll_abs_ < math::deg2rad(1.f) ||
           theta_ll_abs_ > math::deg2rad(rotate_leg_criticality_.pitch_front)) &&
          (theta_lr_abs_ < math::deg2rad(1.f) ||
           theta_lr_abs_ > math::deg2rad(rotate_leg_criticality_.pitch_front));
 }
 
-bool WheelLeggedChassis::IfRotateNeededWhenPitchFrontLeftOnGround() {
+bool WheelLeggedChassis::IfRotateNeededWhenPitchFrontLeftOnGround() const {
   return (
       theta_ll_abs_ >
           math::deg2rad(rotate_leg_criticality_.pitch_front_left_on_ground) ||
       theta_ll_abs_ < math::deg2rad(1.f));
 }
 
-bool WheelLeggedChassis::IfRotateNeededWhenPitchFrontRightOnGround() {
+bool WheelLeggedChassis::IfRotateNeededWhenPitchFrontRightOnGround() const {
   return (
       theta_lr_abs_ >
           math::deg2rad(rotate_leg_criticality_.pitch_front_right_on_ground) ||
