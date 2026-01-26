@@ -62,8 +62,8 @@ const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA15, chassis_joint_offset};
 #elif ROBOT_NATIONAL_BLACK
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
-    51.06f - (-108.457031f), 51.06f - (103.535156f), 117.06f - (-19.5556641f),
-    117.06f - (-64.0283203f)};
+    51.06f - (-124.980469), 51.06f - (103.623047), 111.29f - (-168.354492),
+    111.29f - (-67.9833984)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA15, chassis_joint_offset};
 #elif ROBOT_LEAGUE_HERO
