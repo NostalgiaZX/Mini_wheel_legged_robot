@@ -69,6 +69,10 @@ class WheelLeggedChassis {
     PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG,
     PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY
   };
+  enum class IsUsingNewSlipControl {
+    OLD,
+    NEW
+  } slip_control_mode_;
   bool zero_calibrated = false;
   uint16_t zero_calibrated_count = 0;
 
@@ -236,11 +240,11 @@ class WheelLeggedChassis {
   };
 
   struct ModelAdapt {
-    float k = 0.2;
+    float k = 0.002;
     float wheel_speed_actual_l, wheel_speed_actual_r;
     float T_wl_compensate, T_wr_compensate;
-    PID slip_rate_controller_l = PID(k,0.0f,0.0f,0.0f,4.f, 0.1f);
-    PID slip_rate_controller_r = PID(k,0.0f,0.0f,0.0f,4.f, 0.1f);
+    PID slip_rate_controller_l = PID(k,0.0f,0.0f,0.0f,1.f, 0.1f);
+    PID slip_rate_controller_r = PID(k,0.0f,0.0f,0.0f,1.f, 0.1f);
   };
 
   enum class ChassisMode {

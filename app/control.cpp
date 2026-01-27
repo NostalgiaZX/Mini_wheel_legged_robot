@@ -457,6 +457,7 @@ void robotControl(void) {
 
   // 遥控器挡位左上右上
   if (rc.switch_.l == RC::UP && rc.switch_.r == RC::UP) {
+    chassis.slip_control_mode_ = WheelLeggedChassis::IsUsingNewSlipControl::NEW;
     gimbalChassisStartup();
     chassis.two_wheels_mode_ = false;
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
@@ -495,14 +496,18 @@ void robotControl(void) {
   }
   // 遥控器挡位左中右上
   else if (rc.switch_.l == RC::MID && rc.switch_.r == RC::UP) {
+    chassis.slip_control_mode_ = WheelLeggedChassis::IsUsingNewSlipControl::OLD;
     gimbalChassisStartup();
     chassis.two_wheels_mode_ = false;
-    chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::CONTROL);
+    chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
 #ifndef NO_GIMBAL
     ChassisTargetCalculation(r_col * remote::chassis_speed_rate,
                              -r_row * remote::chassis_speed_rate,
                              SpinningTop::OFF);
-    chassis.SetTarget(target_velocity, target_yaw_velocity, chassis_error);
+    chassis.SetTarget(target_velocity,
+    target_yaw_velocity +
+          math::deg2rad(gimbal.gm_yaw_->realSpeed()),
+      chassis_error);
 #else
     chassis.SetTarget(
         (float)math::deadBand(rc.channel_.r_col, -10, 10) * remote::x_K, 0.f,

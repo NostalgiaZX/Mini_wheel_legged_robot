@@ -1429,21 +1429,24 @@ void WheelLeggedChassis::WheelTorqueCompensation() {
   //                                             omega_r);
   //   }
   // }
-  // 打滑控制
-  // const float offset = wheel_slip_controller_.calc(a_x_imu_, a_x_wheel_);
-  // u_.T_wl += offset;
-  // u_.T_wr += offset;
-
+  if (slip_control_mode_ == IsUsingNewSlipControl::OLD) {
+    // 打滑控制
+    const float offset = wheel_slip_controller_.calc(a_x_imu_, a_x_wheel_);
+    u_.T_wl += offset;
+    u_.T_wr += offset;
+  }
   // 打滑控制version2 模型自适应力矩补偿
-  model_adapt_.wheel_speed_actual_l = math::dps2radps(wheel_l_->realSpeed());
-  model_adapt_.wheel_speed_actual_r = math::dps2radps(wheel_r_->realSpeed());
-  // 实际上是只有Kp的
-  model_adapt_.T_wl_compensate =
-    model_adapt_.slip_rate_controller_l.calc(predictor_.wheel_speed_l, model_adapt_.wheel_speed_actual_l);
-  model_adapt_.T_wr_compensate =
-    model_adapt_.slip_rate_controller_r.calc(predictor_.wheel_speed_r, model_adapt_.wheel_speed_actual_r);
-  u_.T_wl += model_adapt_.T_wl_compensate;
-  u_.T_wr += model_adapt_.T_wr_compensate;
+  if (slip_control_mode_ == IsUsingNewSlipControl::NEW) {
+    model_adapt_.wheel_speed_actual_l = math::dps2radps(wheel_l_->realSpeed());
+    model_adapt_.wheel_speed_actual_r = math::dps2radps(wheel_r_->realSpeed());
+    // 实际上是只有Kp的
+    model_adapt_.T_wl_compensate =
+      model_adapt_.slip_rate_controller_l.calc(predictor_.wheel_speed_l / model_adapt_.wheel_speed_actual_l, 1);
+    model_adapt_.T_wr_compensate =
+      model_adapt_.slip_rate_controller_r.calc(predictor_.wheel_speed_r / model_adapt_.wheel_speed_actual_r, 1);
+    u_.T_wl += model_adapt_.T_wl_compensate;
+    u_.T_wr += model_adapt_.T_wr_compensate;
+  }
 }
 
 void WheelLeggedChassis::GroundSupportForce() {
