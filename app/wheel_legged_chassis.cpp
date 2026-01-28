@@ -703,17 +703,17 @@ void WheelLeggedChassis::Reference() {
   // Limit the support force of the ground against the inner leg during turning
   // to be positive. So that the robot will not flip over because of centrifugal
   // force.
-  float eta = 0.4f;
-  float max_product =
-      (0.5f * p_.m_b * p_.g) * (2 * p_.R_l) /
-      (p_.m_b * (p_.l_c + l_.height) + eta * p_.m_l * l_.height * 2.f);
-  float k = 1.f;
-  float factor;
-  if (l_.height > 0.2f) {
-    factor = 25.f;
-  } else {
-    factor = 12.f;
-  }
+  // float eta = 0.4f;
+  // float max_product =
+  //     (0.5f * p_.m_b * p_.g) * (2 * p_.R_l) /
+  //     (p_.m_b * (p_.l_c + l_.height) + eta * p_.m_l * l_.height * 2.f);
+  // float k = 1.f;
+  // float factor;
+  // if (l_.height > 0.2f) {
+  //   factor = 25.f;
+  // } else {
+  //   factor = 12.f;
+  // }
   // if (fabs(x_.s_dot * reference_.delta_yaw * factor) > max_product) {
   //   k = max_product / fabs(x_.s_dot * reference_.delta_yaw * factor);
   // }
@@ -724,7 +724,7 @@ void WheelLeggedChassis::Reference() {
                : x_.s;
   x_d_.s_dot = target_velocity;
   x_d_.phi =
-      x_.phi + math::limit(reference_.delta_yaw * 1.f * k, -w_max, w_max);
+      x_.phi + math::limit(reference_.delta_yaw/* * 6.f * k*/, -w_max, w_max);
   x_d_.phi_dot =
       math::limit(reference_.yaw_velocity, -kinematic_limit_.yaw_velocity_max,
                   kinematic_limit_.yaw_velocity_max);
@@ -947,7 +947,7 @@ void WheelLeggedChassis::LocomotionController() {
 
   // The robot will focus on keeping the legs straight when slipping to recover
   // more quickly.
-  float f = 1; //slip_factor_ * 0.5f + 0.5f;
+  float f = 1.f; //slip_factor_ * 0.5f + 0.5f;
 
   static Matrix_f32<4, 10> factor;
   if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
