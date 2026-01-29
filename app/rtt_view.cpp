@@ -32,7 +32,7 @@
 #include "base/remote/wfly.h"
 #include "base/servo/servo.h"
 #include "base/tof_comm/tof_comm.h"
-#include "lib/RTT/SEGGER_RTT.h"
+
 
 extern CapComm ultra_cap;
 extern WheelLeggedChassis chassis;
@@ -96,34 +96,36 @@ void SeggerRtt::Handle() {
   if (!enable_) {
     return;
   }
-  TxTimeStamp();
+  //TxTimeStamp();
 
   do {
     // break;
-    TxInt(tof_comm.rx_msg_.tof_distance_left);   // mm
-    TxInt(tof_comm.rx_msg_.tof_distance_right);  // mm
-    TxKiloFloat(chassis.l_.height);              // mm
-    TxKiloFloat(body_imu.pitch());               // deg
+    // TxInt(tof_comm.rx_msg_.tof_distance_left);   // mm
+    // TxInt(tof_comm.rx_msg_.tof_distance_right);  // mm
+    // Txprint(chassis.l_.height,3);              // mm
+    // Txprint(chassis.x_.theta_ll,3);
+    // Txprint(chassis.x_.theta_lr,3);
+    // Txprint(body_imu.pitch(),3);               // deg
   } while (false);
 
   do {
     break;
-    TxInt(motor_connection.raw);
-    TxInt(chassis.zero_calibrated);
-
-    TxInt(hip_l.connect_.connect_tick_ % 10000);
-    TxInt(knee_l.connect_.connect_tick_ % 10000);
-    TxInt(hip_r.connect_.connect_tick_ % 10000);
-    TxInt(knee_r.connect_.connect_tick_ % 10000);
-    TxInt(wheel_l.connect_.connect_tick_ % 10000);
-    TxInt(wheel_r.connect_.connect_tick_ % 10000);
-    TxInt(GMY.connect_.connect_tick_ % 10000);
-    TxInt(GMP.connect_.connect_tick_ % 10000);
-    TxInt(FRICL.connect_.connect_tick_ % 10000);
-    TxInt(FRICR.connect_.connect_tick_ % 10000);
+    // TxInt(motor_connection.raw);
+    // TxInt(chassis.zero_calibrated);
+    //
+    // TxInt(hip_l.connect_.connect_tick_ % 10000);
+    // TxInt(knee_l.connect_.connect_tick_ % 10000);
+    // TxInt(hip_r.connect_.connect_tick_ % 10000);
+    // TxInt(knee_r.connect_.connect_tick_ % 10000);
+    // TxInt(wheel_l.connect_.connect_tick_ % 10000);
+    // TxInt(wheel_r.connect_.connect_tick_ % 10000);
+    // TxInt(GMY.connect_.connect_tick_ % 10000);
+    // TxInt(GMP.connect_.connect_tick_ % 10000);
+    // TxInt(FRICL.connect_.connect_tick_ % 10000);
+    // TxInt(FRICR.connect_.connect_tick_ % 10000);
   } while (false);
 
-  TxSeparator();
+  //TxSeparator();
 }
 
 void SeggerRtt::TxTimeStamp() {
@@ -139,23 +141,9 @@ void SeggerRtt::TxInt(int data) {
   SEGGER_RTT_printf(0, "%d ", data);
 }
 
-void SeggerRtt::TxKiloFloat(float data) {
-  int32_t val = static_cast<int32_t>(data * 1000);
-  SEGGER_RTT_printf(0, "%d ", val);
-}
 
-void SeggerRtt::TxHundredFloat(float data) {
-  int32_t val = static_cast<int32_t>(data * 100);
-  SEGGER_RTT_printf(0, "%d ", val);
-}
-
-void SeggerRtt::TxTenFloat(float data) {
-  int32_t val = static_cast<int32_t>(data * 10);
-  SEGGER_RTT_printf(0, "%d ", val);
-}
-
-void SeggerRtt::TxFloat(float data) {
-  int32_t val = static_cast<int32_t>(data * 1);
+void SeggerRtt::Txprint(float data,uint8_t exp) {
+  int32_t val= static_cast<int32_t>(data * pow(10,exp));
   SEGGER_RTT_printf(0, "%d ", val);
 }
 
