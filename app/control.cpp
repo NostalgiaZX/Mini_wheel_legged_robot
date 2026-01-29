@@ -56,8 +56,8 @@ extern TOFComm tof_comm;
 
 #if ROBOT_NATIONAL_SILVER
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
-    51.06f - (78.35f), 51.06f - (164.53f), 113.06f - (147.08f),
-    113.06f - (-116.19f)};
+  51.06f - (82.31f), 51.06f - (149.63f), 113.06f - (149.55f),
+ 113.06f - (-85.39f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA15, chassis_joint_offset};
 #elif ROBOT_NATIONAL_BLACK
@@ -74,8 +74,8 @@ const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA12, chassis_joint_offset};
 #elif ROBOT_NATIONAL_GOLD
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
-    51.06f - (157.192383f), 51.06f - (-10.1953125f), 111.29f - (-155.830078f),
-    111.29f - (37.3535156f)};
+    47.45f - (-72.8613281f), 47.45f - (-13.1835938f), 109.45f - (-143.920898f),
+    109.45f - (-96.5039062f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA15_GOLD, chassis_joint_offset};
 #endif
@@ -524,7 +524,7 @@ void robotControl(void) {
   // 遥控器挡位左下右上
   else if (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::UP) {
     gimbalChassisStartup();
-    chassis.two_wheels_mode_ = false;
+    chassis.two_wheels_mode_ = true;
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
     ChassisTargetCalculation(
         r_col * remote::chassis_speed_rate, -r_row * remote::chassis_speed_rate,
@@ -539,7 +539,7 @@ void robotControl(void) {
     //   chassis.ForceNormal();
     // }
 #endif
-    if (rc.channel_.l_col < -600) {
+    /*if (rc.channel_.l_col < -600) {
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
     } else {
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
@@ -547,7 +547,7 @@ void robotControl(void) {
     if (rc.channel_.l_col > 600) {
       chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::BY_HAND);
       chassis.JumpStart();
-    }
+    }*/ //调试两轮车中
 
     gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
 
