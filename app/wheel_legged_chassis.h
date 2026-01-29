@@ -1,6 +1,7 @@
 #ifndef WHEEL_LEGGED_CHASSIS_H
 #define WHEEL_LEGGED_CHASSIS_H
 
+#include <cmath>
 #include <queue>
 #include "app/_robot_switch.h"
 #include "app/imu_monitor.h"
@@ -121,7 +122,7 @@ class WheelLeggedChassis {
   void ForceNormal() { chassis_mode_ = ChassisMode::NORMAL; }
   void StepStart() {
     if (chassis_mode_ == ChassisMode::NORMAL) {
-      chassis_mode_ = ChassisMode::STEP_READY_50;
+      chassis_mode_ = ChassisMode::STEP_READY_200;
     }
   }
   void JumpStart() {
@@ -240,8 +241,9 @@ class WheelLeggedChassis {
 
     STEP_READY_200,  // Extend legs
     STEP_READY_100,
-    STEP_READY_50,
-    STEP_ANGLE_LENGTH_50,
+    STEP_50_READY, // 50mm step: lift chassis
+    STEP_50_CROSS, // 50mm step: shorten the leg length
+    STEP_50_HOLD,  // 50mm step: after cross,hold long led for drop
     STEP_ANGLE,    // leg lift back
     STEP_LENGTH,   // shorten the leg length
     STEP_RECOVER,  // adjust leg angle
@@ -265,7 +267,9 @@ class WheelLeggedChassis {
 
   StateVector x() { return x_; }
   LegState l() { return l_; }
+  // ChassisMode StepClassificaiton() {
 
+  // }
   void SetChassisState(ChassisMode chassis_state) {
     chassis_mode_ = chassis_state;
   }
@@ -562,6 +566,12 @@ class WheelLeggedChassis {
   bool step_flag_ = false;
   uint16_t step_ready_count_ = 0;
   const uint16_t kStepReadyTime = 500;
+  uint16_t step_sample_count_ = 0;
+  const uint16_t kStepSampleTime = 100;
+  uint16_t step_50_cross_count_ = 0;
+  const uint16_t kStep50CrossTime = 100;
+  uint16_t step_50_hold_count_ = 0;
+  const uint16_t kStep50holdTime = 500;
   uint16_t step_angle_count_ = 0;
   const uint16_t kStepAngleTime = 50;
   uint16_t step_length_count_ = 0;
