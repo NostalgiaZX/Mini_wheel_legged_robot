@@ -33,14 +33,14 @@ float AverageDerivative::update(float input) {
   return (input - data_.front()) / (float)(data_.size() - 1) * 1e3f;
 }
 
-void LLR_Filter::reset(float val) {
+void IIR_Filter::reset(float val) {
   for (uint8_t i = 0; i < order_; ++i) {
     pre_x_[i] = val;
     pre_y_[i] = val;
   }
 }
 
-float LLR_Filter::update(float input) {
+float IIR_Filter::update(float input) {
   pre_x_[0] = input;
   float output = pre_x_[0] * b_[0];
   for (uint8_t j = 1; j < order_; ++j) {
@@ -51,5 +51,6 @@ float LLR_Filter::update(float input) {
     pre_y_[k] = pre_y_[k - 1];
   }
   output_ = output;
+  pre_y_[0] = output_;
   return output;
 }

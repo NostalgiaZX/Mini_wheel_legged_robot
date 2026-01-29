@@ -24,15 +24,15 @@ const float pitch_zero_ecd = 266.48f - 25.f;
 #elif ROBOT_LEAGUE_HERO
 const float yaw_zero_ecd = -96.1962891f;
 #elif ROBOT_NATIONAL_GOLD
-const float yaw_zero_ecd = 7.47f;
-const float pitch_zero_ecd = 330.82f - 24.f;
+const float yaw_zero_ecd = 65.3027344f;
+const float pitch_zero_ecd = 212.783203f - 24.f;
 #endif
 
 // Speed limit for initialization(dps). 云台初始化限速(dps)
 const float gimbal_init_speed_max = 180;
 const float gimbal_speed_max = 1800;
 // Gimbal init finish threshold. 云台初始化完成角度阈值
-const float gimbal_init_angle_thres = 5;
+const float gimbal_init_angle_thres = 10;
 // Gimbal block condition. 云台堵转判据
 const float gimbal_block_intensity = 29000;  // GM6020
 const float gimbal_block_speed_thres = 9;    // dps

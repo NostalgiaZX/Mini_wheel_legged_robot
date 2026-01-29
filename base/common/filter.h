@@ -47,10 +47,10 @@ class AverageDerivative {
 
 // use with MATLAB "Filter Designer" module in "Signal Processing Toolbox"
 // Ref blog: https://www.cnblogs.com/zyy-summary/p/13329713.html
-class LLR_Filter {
+class IIR_Filter {
  public:
   // make sure the length of a_, b_ is equal to order_
-  LLR_Filter(const uint8_t& order, const float* a, const float* b,
+  IIR_Filter(const uint8_t& order, const float* a, const float* b,
              float init = 0)
       : order_(order) {
     a_ = new float[order];
@@ -64,7 +64,7 @@ class LLR_Filter {
       pre_y_[i] = init;
     }
   };
-  LLR_Filter() {
+  IIR_Filter() {
     order_ = 1;
     a_ = nullptr;
     b_ = new float[1];
@@ -76,7 +76,7 @@ class LLR_Filter {
   void reset(float val = 0);
   float update(float input);
   float output() const { return output_; }
-  ~LLR_Filter() {
+  ~IIR_Filter() {
     delete[] a_;
     delete[] b_;
     delete[] pre_x_;

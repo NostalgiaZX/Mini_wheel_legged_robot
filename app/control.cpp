@@ -62,8 +62,8 @@ const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA15, chassis_joint_offset};
 #elif ROBOT_NATIONAL_BLACK
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
-    51.06f - (-143.745117f), 51.06f - (129.682617f), 117.06f - (-58.7109375f),
-    117.06f - (69.8291016f)};
+    51.06f - (-124.628906), 51.06f - (104.0625), 111.29f - (-170.595703),
+    111.29f - (-71.9384766)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA15, chassis_joint_offset};
 #elif ROBOT_LEAGUE_HERO
@@ -74,9 +74,8 @@ const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA12, chassis_joint_offset};
 #elif ROBOT_NATIONAL_GOLD
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
-    47.45f - (-18.72f), 47.45f - (13.89), 109.45f - (-139.175),
-    109.45f - (169.849f)};
-// ecd angle: hip_l:72.55 hip_r:78.62 knee_l:42.93 knee_r:318.56
+    51.06f - (157.192383f), 51.06f - (-10.1953125f), 111.29f - (-155.830078f),
+    111.29f - (37.3535156f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA15_GOLD, chassis_joint_offset};
 #endif
