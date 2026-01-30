@@ -378,6 +378,17 @@ void ChassisTargetCalculation(float vx, float vy, SpinningTop If_spin) {
   float target_chassis_diff = GMY.motor_data_.angle + target_gimbal_diff; // deg
   float desired_velocity = sqrtf(vx * vx + vy * vy);
   
+  // 特殊状态，底盘与云台对齐
+  if (chassis.IsChassisForceFrontState()) {
+    chassis_error = math::deg2rad(math::degNormalize180(GMY.motor_data_.angle));
+    target_velocity = (fabsf(chassis_error) < 0.6f) ?
+                      desired_velocity * cosf(math::deg2rad(target_chassis_diff))
+                      : 0.f;
+    target_yaw_velocity = 0.f;
+    target_gimbal_diff = 0.f;          // 目标速度对齐云台方向, 以避免状态退出时底盘方向突变
+    return;
+  }
+  
   if (If_spin == SpinningTop::OFF) {
     // 停止陀螺降速
     if (fabsf(body_imu.wzWorld()) > 500.f) {
@@ -389,22 +400,13 @@ void ChassisTargetCalculation(float vx, float vy, SpinningTop If_spin) {
     }
     // 陀螺已停止
     else {
-      // 特殊状态，底盘与云台对齐
-      if (chassis.IsChassisForceFrontState()) {
-        chassis_error = math::deg2rad(math::degNormalize180(GMY.motor_data_.angle));
-        target_velocity = (fabsf(chassis_error) < 0.6f) ? desired_velocity : 0.f;
-        target_yaw_velocity = 0.f;
-      }
-      // 云底跟随模式
-      else {
-        chassis_error = math::deg2rad(math::degNormalize180(target_chassis_diff));
-        chassis_error = fabsf(chassis_error) > math::deg2rad(100.f)
-                            ? math::radNormalizePI(chassis_error + PI)
-                            : chassis_error;
-        target_velocity = desired_velocity * cosf(math::deg2rad(target_chassis_diff)) *
-                        fabsf(cosf(math::deg2rad(target_chassis_diff)));  // 速度衰减
-        target_yaw_velocity = 0.f;
-      }
+      chassis_error = math::deg2rad(math::degNormalize180(target_chassis_diff));
+      chassis_error = fabsf(chassis_error) > math::deg2rad(100.f)
+                          ? math::radNormalizePI(chassis_error + PI)
+                          : chassis_error;
+      target_velocity = desired_velocity * cosf(math::deg2rad(target_chassis_diff)) *
+                      fabsf(cosf(math::deg2rad(target_chassis_diff)));  // 速度衰减
+      target_yaw_velocity = 0.f;
     }
   }
   // 小陀螺开启
@@ -420,10 +422,17 @@ void ChassisTargetCalculation(float vx, float vy, SpinningTop If_spin) {
     }
     // 陀螺平移
     else {
+      float compensation = 0.f;
+      if (body_imu.wzWorld() > 300.f) {
+        compensation = -90.f;
+      }
+      else if (body_imu.wzWorld() < -300.f) {
+        compensation = 90.f;
+      }
       chassis_error = 0.f;
       // 90: empirical compensation
       target_velocity = math::limit(
-          desired_velocity * cosf(math::deg2rad(target_chassis_diff - 90)),
+          desired_velocity * cosf(math::deg2rad(target_chassis_diff + compensation)),
           -0.5f, 0.5f);
       target_yaw_velocity = math::limit(
           0.6f * top_velocity, math::deg2rad(body_imu.wzWorld()) - 1.5f,
@@ -515,7 +524,7 @@ void robotControl(void) {
   // 遥控器挡位左下右上
   else if (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::UP) {
     gimbalChassisStartup();
-    chassis.two_wheels_mode_ = true;
+    chassis.two_wheels_mode_ = false;
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
     ChassisTargetCalculation(
         r_col * remote::chassis_speed_rate, -r_row * remote::chassis_speed_rate,
