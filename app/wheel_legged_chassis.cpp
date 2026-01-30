@@ -714,9 +714,9 @@ void WheelLeggedChassis::Reference() {
   } else {
     factor = 12.f;
   }
-  if (fabs(x_.s_dot * reference_.delta_yaw * factor) > max_product) {
-    k = max_product / fabs(x_.s_dot * reference_.delta_yaw * factor);
-  }
+  // if (fabs(x_.s_dot * reference_.delta_yaw * factor) > max_product) {
+  //   k = max_product / fabs(x_.s_dot * reference_.delta_yaw * factor);
+  // }
 
   // locomotion
   x_d_.s = (displacement_mode_ == Displacement::CONTROL && slip_factor_ > 0.8f)
@@ -724,7 +724,7 @@ void WheelLeggedChassis::Reference() {
                : x_.s;
   x_d_.s_dot = target_velocity;
   x_d_.phi =
-      x_.phi + math::limit(reference_.delta_yaw * 6.f * k, -w_max, w_max);
+      x_.phi + math::limit(reference_.delta_yaw * 1.f * k, -w_max, w_max);
   x_d_.phi_dot =
       math::limit(reference_.yaw_velocity, -kinematic_limit_.yaw_velocity_max,
                   kinematic_limit_.yaw_velocity_max);
@@ -947,7 +947,7 @@ void WheelLeggedChassis::LocomotionController() {
 
   // The robot will focus on keeping the legs straight when slipping to recover
   // more quickly.
-  float f = slip_factor_ * 0.5f + 0.5f;
+  float f = 1; //slip_factor_ * 0.5f + 0.5f;
 
   static Matrix_f32<4, 10> factor;
   if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
@@ -1440,9 +1440,17 @@ void WheelLeggedChassis::WheelTorqueCompensation() {
     model_adapt_.wheel_speed_actual_l = math::dps2radps(wheel_l_->realSpeed());
     model_adapt_.wheel_speed_actual_r = math::dps2radps(wheel_r_->realSpeed());
     model_adapt_.slip_rate_l =
-      (model_adapt_.wheel_speed_actual_l - predictor_.wheel_speed_l) / model_adapt_.wheel_speed_actual_l;
+      (model_adapt_.wheel_speed_actual_l - predictor_.wheel_speed_l) / fabsf(model_adapt_.wheel_speed_actual_l);
     model_adapt_.slip_rate_r =
-      (model_adapt_.wheel_speed_actual_r - predictor_.wheel_speed_r) / model_adapt_.wheel_speed_actual_r;
+      (model_adapt_.wheel_speed_actual_r - predictor_.wheel_speed_r) / fabsf(model_adapt_.wheel_speed_actual_r);
+    model_adapt_.slip_rate_l = math::limit(model_adapt_.slip_rate_l, -model_adapt_.slip_rate_max,model_adapt_.slip_rate_max);
+    model_adapt_.slip_rate_r = math::limit(model_adapt_.slip_rate_r, -model_adapt_.slip_rate_max,model_adapt_.slip_rate_max);
+    if (fabsf(model_adapt_.wheel_speed_actual_l) < model_adapt_.min_speed_thres) {
+      model_adapt_.slip_rate_l = 0.f;
+    }
+    if (fabsf(model_adapt_.wheel_speed_actual_r) < model_adapt_.min_speed_thres) {
+      model_adapt_.slip_rate_r = 0.f;
+    }
     // 实际上是只有Kp的
     model_adapt_.T_wl_compensate =
       model_adapt_.slip_rate_controller_l.calc(0, model_adapt_.slip_rate_l);
