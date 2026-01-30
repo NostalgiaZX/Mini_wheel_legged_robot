@@ -326,116 +326,107 @@ float chassis_error;        // rad
 SpinningTop spinning_mode;
 bool fixed_speed_mode = false;
 
-bool boost_mode = false;
-
-void ChassisTargetCalculation(float x, float y, SpinningTop mode) {
+float SpinningSpeed(void) {
+  // 根据 能量限制 决定最大转速
   float max_top_speed_use;
-  if ((float)ultra_cap.rx_msg_.cap_voltage * 1e-3f < 18.f) {
+  float cap_voltage = static_cast<float>(ultra_cap.rx_msg_.cap_voltage) * 1e-3f;
+  if (cap_voltage < 18.f) {
     max_top_speed_use = remote::top_speed * 0.7f;
   } else if (referee.robot_status_.chassis_power_limit < 80) {
     max_top_speed_use = remote::top_speed * 0.9f;
   } else {
     max_top_speed_use = remote::top_speed;
   }
-
-  if ((float)ultra_cap.rx_msg_.cap_voltage / 1000.f < 20.f) {
+  
+  bool boost_mode = false;
+  if (cap_voltage < 20.f) {
     boost_mode = false;
-  } else if ((float)ultra_cap.rx_msg_.cap_voltage / 1000.f > 23.f) {
+  } else if (cap_voltage > 23.f) {
     boost_mode = true;
   }
-
+  // 更新旋转速度
   float top_speed_use = 0;
-  static bool if_target_high = false;
+  static bool accel_flag = false;
+  // 遥控器 左下右上： 拨轮控制转速
   if (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::UP) {
-    top_speed_use = max_top_speed_use * (float)rc.channel_.dial_wheel / 660.f;
-  } else {
-    float feedback = math::deg2rad(body_imu.wzWorld());
-    if (!if_target_high) {
-      if (fabs(feedback) < max_top_speed_use * 0.3f) {
-        if_target_high = true;
-      }
-    } else {
-      if (fabs(feedback) > max_top_speed_use * 0.8f) {
-        if_target_high = false;
-      }
-    }
-    if (if_target_high) {
-      top_speed_use = max_top_speed_use;
-    } else {
-      top_speed_use = 0.f;
-    }
+    top_speed_use = max_top_speed_use * static_cast<float>(rc.channel_.dial_wheel) / 660.f;
   }
-
-  if (fixed_speed_mode || !boost_mode ||
+  // 遥控器 左下右中 + FIXSpeed键 ： 定速陀螺
+  else if (fixed_speed_mode || !boost_mode ||
       referee.robot_status_.chassis_power_limit < 60) {
     top_speed_use = 0.9f * max_top_speed_use;
   }
-
-  static float gimbal_chassis_target = 0.f;
-  if (fabs(x) > 0.01f || fabs(y) > 0.01f) {
-    gimbal_chassis_target = math::rad2deg(atan2f(y, x));
+  // 变速陀螺： < 0.3 加速, > 0.8 减速
+  else {
+    float feedback = math::deg2rad(body_imu.wzWorld());
+    if (fabsf(feedback) < max_top_speed_use * 0.3f) {
+      accel_flag = true;
+    } else if (fabsf(feedback) > max_top_speed_use * 0.8f) {
+      accel_flag = false;
+    }
+    top_speed_use = (accel_flag) ? max_top_speed_use : 0.f;
   }
+  return top_speed_use;
+}
 
-  // Calculate linear velocity
-  float gimbal_chassis_diff = gimbal_chassis_target + GMY.motor_data_.angle;
-  if (mode == SpinningTop::ON) {
-    // 90: empirical compensation
-    target_velocity =
-        sqrtf(x * x + y * y) * cosf(math::deg2rad(gimbal_chassis_diff - 90));
-    target_velocity = math::limit(target_velocity, -0.5f, 0.5f);
-  } else {
-    target_velocity = sqrtf(x * x + y * y) *
-                      cosf(math::deg2rad(gimbal_chassis_diff)) *
-                      fabs(cosf(math::deg2rad(gimbal_chassis_diff)));
+void ChassisTargetCalculation(float vx, float vy, SpinningTop If_spin) {
+  // Static: 维持最后一次摇杆输入方向
+  static float target_gimbal_diff = 0.f;                            // deg
+  if (fabsf(vx) > 0.01f || fabsf(vy) > 0.01f) {
+    target_gimbal_diff = math::rad2deg(atan2f(vy, vx));
   }
-
-  // Calculate rotation
-  if (mode == SpinningTop::OFF) {
-    if (fabs(body_imu.wzWorld()) < 300.f) {
-      if (chassis.GetChassisState() ==
-              WheelLeggedChassis::ChassisMode::STEP_READY_200 ||
-          chassis.GetChassisState() ==
-              WheelLeggedChassis::ChassisMode::JUMP_READY ||
-          chassis.GetFlyMode() == WheelLeggedChassis::FlyMode::ON) {
-        gimbal_chassis_target = 0.f;
-        chassis_error = math::deg2rad(math::degNormalize180(
-            GMY.motor_data_.angle + gimbal_chassis_target));
-        if (fabs(chassis_error) > 0.6f) {
-          target_velocity = 0.f;
-        }
-      } /*else if (cv_comm.mode_ == CVMode::ENERGY) {
-        gimbal_chassis_target = 45.f;
-        chassis_error = math::deg2rad(math::degNormalize180(
-            GMY.motor_data_.angle + gimbal_chassis_target));
-      }*/
-      else {
-        chassis_error = math::deg2rad(math::degNormalize180(
-            GMY.motor_data_.angle + gimbal_chassis_target));
-        chassis_error = fabs(chassis_error) > math::deg2rad(100.f)
-                            ? math::radNormalizePI(chassis_error + PI)
-                            : chassis_error;
-      }
-      target_yaw_velocity = 0.f;
-    } else {
-      // 停止陀螺降速
-      target_velocity = 0.f;
+  float target_chassis_diff = GMY.motor_data_.angle + target_gimbal_diff; // deg
+  float desired_velocity = sqrtf(vx * vx + vy * vy);
+  
+  if (If_spin == SpinningTop::OFF) {
+    // 停止陀螺降速
+    if (fabsf(body_imu.wzWorld()) > 500.f) {
       chassis_error = 0.f;
+      target_velocity = 0.f;
       target_yaw_velocity =
           math::limit(0.f, math::deg2rad(body_imu.wzWorld()) - 8.f,
                       math::deg2rad(body_imu.wzWorld()) + 8.f);
     }
-  } else {
-    if (fabs(x) < 0.01f && fabs(y) < 0.01f) {
-      // 陀螺
+    // 陀螺已停止
+    else {
+      // 特殊状态，底盘与云台对齐
+      if (chassis.IsChassisForceFrontState()) {
+        chassis_error = math::deg2rad(math::degNormalize180(GMY.motor_data_.angle));
+        target_velocity = (fabsf(chassis_error) < 0.6f) ? desired_velocity : 0.f;
+        target_yaw_velocity = 0.f;
+      }
+      // 云底跟随模式
+      else {
+        chassis_error = math::deg2rad(math::degNormalize180(target_chassis_diff));
+        chassis_error = fabsf(chassis_error) > math::deg2rad(100.f)
+                            ? math::radNormalizePI(chassis_error + PI)
+                            : chassis_error;
+        target_velocity = desired_velocity * cosf(math::deg2rad(target_chassis_diff)) *
+                        fabsf(cosf(math::deg2rad(target_chassis_diff)));  // 速度衰减
+        target_yaw_velocity = 0.f;
+      }
+    }
+  }
+  // 小陀螺开启
+  else if (If_spin == SpinningTop::ON) {
+    float top_velocity = SpinningSpeed();
+    // 原地陀螺
+    if (fabsf(vx) < 0.01f && fabsf(vy) < 0.01f) {
       chassis_error = 0.f;
+      target_velocity = 0.f;
       target_yaw_velocity =
-          math::limit(top_speed_use, math::deg2rad(body_imu.wzWorld()) - 2.5f,
+          math::limit(top_velocity, math::deg2rad(body_imu.wzWorld()) - 2.5f,
                       math::deg2rad(body_imu.wzWorld()) + 2.5f);
-    } else {
-      // 陀螺平移
+    }
+    // 陀螺平移
+    else {
       chassis_error = 0.f;
+      // 90: empirical compensation
+      target_velocity = math::limit(
+          desired_velocity * cosf(math::deg2rad(target_chassis_diff - 90)),
+          -0.5f, 0.5f);
       target_yaw_velocity = math::limit(
-          0.6f * top_speed_use, math::deg2rad(body_imu.wzWorld()) - 1.5f,
+          0.6f * top_velocity, math::deg2rad(body_imu.wzWorld()) - 1.5f,
           math::deg2rad(body_imu.wzWorld()) + 1.5f);
     }
   }

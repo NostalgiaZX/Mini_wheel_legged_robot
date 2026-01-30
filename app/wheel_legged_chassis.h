@@ -269,16 +269,18 @@ class WheelLeggedChassis {
   }
   void Stop() { work_mode_ = WorkMode::STOP; }
   void Working() { work_mode_ = WorkMode::WORKING; }
-  ChassisMode GetChassisState() { return chassis_mode_; }
-  StartupState GetStartupState() { return startup_state_; }
-  WorkMode GetWorkMode() { return work_mode_; }
+  ChassisMode GetChassisState() const { return chassis_mode_; }
+  StartupState GetStartupState() const { return startup_state_; }
+  WorkMode GetWorkMode() const { return work_mode_; }
+  SlopeMode GetSlopeMode() const { return slope_mode_; }
+  TallMode GetTallMode() const { return tall_mode_; }
+  
 
-  SlopeMode GetSlopeMode() { return slope_mode_; }
-
-  bool IsWideRangeStartupState();
-  bool IsLeftLegInterfereState();
-  bool IsRightLegInterfereState();
-  bool IsLegPossiblyInterfereWithGimbal();
+  bool IsWideRangeStartupState() const;
+  bool IsChassisForceFrontState() const;
+  bool IsLeftLegInterfereState() const;
+  bool IsRightLegInterfereState() const;
+  bool IsLegPossiblyInterfereWithGimbal() const;
 
   // 键鼠挡位切换判断
   bool IfSlopeReady() {
@@ -374,12 +376,12 @@ class WheelLeggedChassis {
       float, float);  // Calculate the equivalent force of the wheel torque
 
   // multi-pose recover
-  bool IfRotateNeededWhenPitchBack();
-  bool IfRotateNeededWhenPitchFront();
-  bool IfRotateNeededWhenPitchBackLeftOnGround();
-  bool IfRotateNeededWhenPitchBackRightOnGround();
-  bool IfRotateNeededWhenPitchFrontLeftOnGround();
-  bool IfRotateNeededWhenPitchFrontRightOnGround();
+  bool IfRotateNeededWhenPitchBack() const;
+  bool IfRotateNeededWhenPitchFront() const;
+  bool IfRotateNeededWhenPitchBackLeftOnGround() const;
+  bool IfRotateNeededWhenPitchBackRightOnGround() const;
+  bool IfRotateNeededWhenPitchFrontLeftOnGround() const;
+  bool IfRotateNeededWhenPitchFrontRightOnGround() const;
   void TurnOverReset();
   void RotateLegReset();
   float TurnRoll();
