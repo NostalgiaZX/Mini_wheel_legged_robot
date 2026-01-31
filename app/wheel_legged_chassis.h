@@ -146,7 +146,9 @@ class WheelLeggedChassis {
   void SetJumpTarget(JumpTarget target) { jump_target_ = target; }
   JumpTarget GetJumpTarget() { return jump_target_; }
 
-  void SetSlopeMode(SlopeMode mode) { slope_mode_ = mode; }
+  void SetSlopeMode(SlopeMode mode) {
+    slope_mode_ = mode;
+  }
 
   void SetDisplacementMode(Displacement mode) { displacement_mode_ = mode; }
 
