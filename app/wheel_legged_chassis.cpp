@@ -547,13 +547,28 @@ void WheelLeggedChassis::Observer() {
   tof_data_.handle(x_.s_dot, x_.phi_dot, tof_comm_, l_.height, x_.theta_b,
                    jump_target_);
 }
-
+float current_speed_l=0;
+float current_speed_r=0;
+float current_time=0;
+float last_speed_l=0;
+float last_speed_r=0;
+float last_time=0;
+float diff_l=0;
+float diff_r=0;
 void WheelLeggedChassis::JumpFSM() {
   //50mm step demo
   if (slope_mode_ == SlopeMode::ON&&chassis_mode_==ChassisMode::NORMAL) {
     //step_ready_count_++;
     //if (fabs(x_.theta_b)>0.1f &&(step_ready_count_ - kStepReadyTime) >= kStepSampleTime) {
-      if (fabs(x_.theta_b)>math::deg2rad(5)) {
+      last_speed_l=current_speed_l;
+      last_speed_r=current_speed_r;
+      last_time=current_time;
+      current_speed_l=wheel_l_->control_data_.fdb_speed;
+      current_speed_r=wheel_l_->control_data_.fdb_speed;
+      current_time=HAL_GetTick();
+      diff_l=(current_speed_r-current_speed_l)/((current_time-last_time)/1000.f);
+      diff_r=(current_speed_r-current_speed_l)/((current_time-last_time)/1000.f);
+      if (fabs(x_.theta_b)>math::deg2rad(4.5)) {
       chassis_mode_ = ChassisMode::STEP_CROSS_50;
       //step_flag_ = true;
       step_ready_count_ = 0;
@@ -611,7 +626,7 @@ void WheelLeggedChassis::JumpFSM() {
     }
   } else if (chassis_mode_ == ChassisMode::STEP_HOLD_50) {
     step_50_hold_count_++;
-    if (step_50_hold_count_ > kStep50holdTime) {  // 500ms for holding
+    if (step_50_hold_count_ > kStep50holdTime) {
       chassis_mode_ = ChassisMode::NORMAL;
       step_50_hold_count_ = 0;
     }
@@ -784,14 +799,14 @@ void WheelLeggedChassis::Reference() {
     x_d_.theta_lr = math::deg2rad(-5.f);
     x_d_.theta_ll = math::deg2rad(-5.f);
   } else if (chassis_mode_ == ChassisMode::STEP_HOLD_50) {
-    x_d_.theta_lr = math::deg2rad(0.f);
-    x_d_.theta_ll = math::deg2rad(0.f);
+    x_d_.theta_lr = math::deg2rad(3.f);
+    x_d_.theta_ll = math::deg2rad(3.f);
   } else if (chassis_mode_ == ChassisMode::STEP_READY_100) {
     x_d_.theta_lr = math::deg2rad(-5.f);
     x_d_.theta_ll = math::deg2rad(-5.f);
   } else if (chassis_mode_ == ChassisMode::STEP_CROSS_50) {
-    x_d_.theta_lr = math::deg2rad(5.f);
-    x_d_.theta_ll = math::deg2rad(5.f);
+    x_d_.theta_lr = math::deg2rad(-5.f);
+    x_d_.theta_ll = math::deg2rad(-5.f);
   }
 
   // reference for jumping
@@ -1167,7 +1182,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       F_v_l_ = F_l_l;
       F_v_r_ = F_l_r;
     } else if (chassis_mode_ == ChassisMode::STEP_CROSS_50) {
-      float step50accel = 0.1f;
+      float step50accel = 0.5f;
       F_v_l_ = F_l_l - step50accel*F_g;
       F_v_r_ = F_l_r - step50accel*F_g;
     } else if (chassis_mode_ == ChassisMode::STEP_HOLD_50) {
