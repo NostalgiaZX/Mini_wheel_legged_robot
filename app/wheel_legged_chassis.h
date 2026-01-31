@@ -241,9 +241,8 @@ class WheelLeggedChassis {
 
     STEP_READY_200,  // Extend legs
     STEP_READY_100,
-    STEP_50_READY, // 50mm step: lift chassis
-    STEP_50_CROSS, // 50mm step: shorten the leg length
-    STEP_50_HOLD,  // 50mm step: after cross,hold long led for drop
+    STEP_CROSS_50, // 50mm step: shorten the leg length
+    STEP_HOLD_50,  // 50mm step: after cross,hold long led for drop
     STEP_ANGLE,    // leg lift back
     STEP_LENGTH,   // shorten the leg length
     STEP_RECOVER,  // adjust leg angle

@@ -559,23 +559,26 @@ void WheelLeggedChassis::JumpFSM() {
   }
   if (chassis_mode_ == ChassisMode::STEP_READY_200) {
     step_ready_count_++;
-    if (fabs(x_.theta_b) > 0.1f && step_ready_count_ >= kStepReadyTime) {
-      if (fabs(x_.theta_b) < 1.f &&
-          (step_ready_count_ - kStepReadyTime) >= kStepSampleTime) {
-        chassis_mode_ = ChassisMode::STEP_50_CROSS;
+    if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f &&
+    (step_ready_count_ - kStepReadyTime) >= kStepSampleTime) {
+       chassis_mode_ = ChassisMode::STEP_ANGLE;
+       step_flag_ = true;
+       step_angle_count_ = 0;
+       step_ready_count_ = 0;
+        }
+  }
+  //50mm step demo
+  else if (slope_mode_==SlopeMode::ON&&chassis_mode_==ChassisMode::NORMAL) {
+      step_ready_count_++;
+      if (fabs(x_.theta_b)>0.3f &&
+            (step_ready_count_ - kStepReadyTime) >= kStepSampleTime) {
+        chassis_mode_ = ChassisMode::STEP_CROSS_50;
         step_flag_ = true;
         step_ready_count_ = 0;
         step_50_cross_count_ = 0;
-      } else
-      if (fabs(x_.theta_b) > 9.5f &&
-                 (step_ready_count_ - kStepReadyTime) >= kStepSampleTime) {
-        chassis_mode_ = ChassisMode::STEP_ANGLE;
-        step_flag_ = true;
-        step_angle_count_ = 0;
-        step_ready_count_ = 0;
-      }
+            }
     }
-  } else if (chassis_mode_ == ChassisMode::STEP_ANGLE) {
+  else if (chassis_mode_ == ChassisMode::STEP_ANGLE) {
     step_angle_count_++;
     if (step_angle_count_ > kStepAngleTime || l_.l_l < 0.2f && l_.l_r < 0.2f) {
       chassis_mode_ = ChassisMode::STEP_LENGTH;
@@ -598,14 +601,14 @@ void WheelLeggedChassis::JumpFSM() {
       //      }
       chassis_mode_ = ChassisMode::NORMAL;
     }
-  } else if (chassis_mode_ == ChassisMode::STEP_50_CROSS) {
+  } else if (chassis_mode_ == ChassisMode::STEP_CROSS_50) {
     step_50_cross_count_++;
     if (step_50_cross_count_ > kStep50CrossTime) {  // 100ms for crossing
-      chassis_mode_ = ChassisMode::STEP_50_HOLD;
+      chassis_mode_ = ChassisMode::STEP_HOLD_50;
       step_50_cross_count_ = 0;
       step_50_hold_count_ = 0;
     }
-  } else if (chassis_mode_ == ChassisMode::STEP_50_HOLD) {
+  } else if (chassis_mode_ == ChassisMode::STEP_HOLD_50) {
     step_50_hold_count_++;
     if (step_50_hold_count_ > kStep50holdTime) {  // 500ms for holding
       chassis_mode_ = ChassisMode::STEP_RECOVER;
@@ -779,13 +782,13 @@ void WheelLeggedChassis::Reference() {
   } else if (chassis_mode_ == ChassisMode::STEP_RECOVER) {
     x_d_.theta_lr = math::deg2rad(-5.f);
     x_d_.theta_ll = math::deg2rad(-5.f);
-  } else if (chassis_mode_ == ChassisMode::STEP_50_HOLD) {
+  } else if (chassis_mode_ == ChassisMode::STEP_HOLD_50) {
     x_d_.theta_lr = math::deg2rad(5.f);
     x_d_.theta_ll = math::deg2rad(5.f);
   } else if (chassis_mode_ == ChassisMode::STEP_READY_100) {
     x_d_.theta_lr = math::deg2rad(-5.f);
     x_d_.theta_ll = math::deg2rad(-5.f);
-  } else if (chassis_mode_ == ChassisMode::STEP_50_CROSS) {
+  } else if (chassis_mode_ == ChassisMode::STEP_CROSS_50) {
     x_d_.theta_lr = math::deg2rad(5.f);
     x_d_.theta_ll = math::deg2rad(5.f);
   }
@@ -891,9 +894,6 @@ void WheelLeggedChassis::Reference() {
   } else if (chassis_mode_ == ChassisMode::STEP_READY_100 &&
              fabs(reference_.delta_yaw) < 1.6f) {
     l = 0.26f;
-  } else if (chassis_mode_ == ChassisMode::STEP_50_READY &&
-             fabs(reference_.delta_yaw) < 1.6f) {
-    l = 0.36f;
   } else if (chassis_mode_ == ChassisMode::STEP_ANGLE) {
     l = 0.36f;
     if (l_.height < 0.3f) {
@@ -902,8 +902,8 @@ void WheelLeggedChassis::Reference() {
   } else if (chassis_mode_ == ChassisMode::STEP_LENGTH ||
              chassis_mode_ == ChassisMode::STEP_RECOVER) {
     l = 0.1f;
-  } else if (chassis_mode_ == ChassisMode::STEP_50_CROSS ||
-             chassis_mode_ == ChassisMode::STEP_50_HOLD) {
+  } else if (chassis_mode_ == ChassisMode::STEP_CROSS_50 ||
+             chassis_mode_ == ChassisMode::STEP_HOLD_50) {
     l = 0.20f;
   } else if (chassis_mode_ == ChassisMode::JUMP_READY &&
              fabs(reference_.delta_yaw) < 1.6f) {
@@ -1161,11 +1161,11 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
                chassis_mode_ == ChassisMode::STEP_LENGTH ||
                chassis_mode_ == ChassisMode::STEP_RECOVER ||
                // chassis_mode_ == ChassisMode::STEP_50_CROSS ||
-               chassis_mode_ == ChassisMode::STEP_50_HOLD ||
+               chassis_mode_ == ChassisMode::STEP_HOLD_50 ||
                chassis_mode_ == ChassisMode::CRAWL) {
       F_v_l_ = F_l_l;
       F_v_r_ = F_l_r;
-    } else if (chassis_mode_ == ChassisMode::STEP_50_CROSS) {
+    } else if (chassis_mode_ == ChassisMode::STEP_CROSS_50) {
       float step50accel = 1.f;
       F_v_l_ = F_l_l - step50accel*F_g;
       F_v_r_ = F_l_r - step50accel*F_g;
