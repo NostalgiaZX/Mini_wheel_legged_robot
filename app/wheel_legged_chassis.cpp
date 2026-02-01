@@ -1004,63 +1004,64 @@ void WheelLeggedChassis::LocomotionController() {
   static Matrix_f32<10, 1> x_delta;
   x_delta = x_d - x;
 
-  static Matrix_f32<10, 1> x_factor;
+  // static Matrix_f32<10, 1> x_factor;
 
   static Matrix_f32<4, 1> u;
 
   // Use bisection to obtain a coefficient which multiplies on the first four
   // columns of the matrix (which are determined by user input) to limit the
   // wheel motor torque output so that wheel slip can be avoided.
-  float left = 0.f;
-  float right = 1.f;
-  float k = 0.5f;
-
-  float eta = 0.4f;
-  float F_I = (p_.m_b * (p_.l_c + l_.height) + eta * p_.m_l * l_.height * 2.f) *
-              x_.s_dot * x_.phi_dot / (2 * p_.R_l);
-  F_I = math::limit(F_I, -0.5f * p_.m_b * p_.g, 0.5f * p_.m_b * p_.g);
-
-  for (uint8_t i = 0; i < 5; i++) {
-    k = (left + right) / 2.f;
-
-    // Multiply the coefficient on the first four columns
-    {
-      float32_t x_factor_data[10][1] = {k,   k,   k,   k,   1.f,
-                                        1.f, 1.f, 1.f, 1.f, 1.f};
-      x_factor = Matrix_f32<10, 1>(x_factor_data);
-    }
-
-    // Calculate u
-    // u = -K(x - x_d)
-    u = K * (x_delta.cwiseProduct(x_factor));
-
-    float t_l = u.at(0);
-    float t_r = u.at(1);
-
-    // One small trick here is that mu can be set a little higher than actual
-    // value. This makes the robot more flexible when turning. Although the
-    // wheel will slip a little bit but this can be tolerated.
-    float mu = 0.8f;
-    float f_l_max = mu * (0.5f * p_.m_b * p_.g - F_I);
-    float f_r_max = mu * (0.5f * p_.m_b * p_.g + F_I);
-
-    if (f_l_max < t_l / p_.R_w || f_r_max < t_r / p_.R_w) {
-      right = k;
-      continue;
-    }
-
-    float f_centripetal = sqrtf(powf(f_l_max, 2) - powf(t_l / p_.R_w, 2)) +
-                          sqrtf(powf(f_r_max, 2) - powf(t_r / p_.R_w, 2));
-    if (f_centripetal < p_.m_b * x_.s_dot * x_.phi_dot) {
-      right = k;
-    } else {
-      left = k;
-    }
-  }
-
-  friction_control_k_ = k;
+  // float left = 0.f;
+  // float right = 1.f;
+  // float k = 0.5f;
+  //
+  // float eta = 0.4f;
+  // float F_I = (p_.m_b * (p_.l_c + l_.height) + eta * p_.m_l * l_.height * 2.f) *
+  //             x_.s_dot * x_.phi_dot / (2 * p_.R_l);
+  // F_I = math::limit(F_I, -0.5f * p_.m_b * p_.g, 0.5f * p_.m_b * p_.g);
+  //
+  // for (uint8_t i = 0; i < 5; i++) {
+  //   k = (left + right) / 2.f;
+  //
+  //   // Multiply the coefficient on the first four columns
+  //   {
+  //     float32_t x_factor_data[10][1] = {k,   k,   k,   k,   1.f,
+  //                                       1.f, 1.f, 1.f, 1.f, 1.f};
+  //     x_factor = Matrix_f32<10, 1>(x_factor_data);
+  //   }
+  //
+  //   // Calculate u
+  //   // u = -K(x - x_d)
+  //   u = K * (x_delta.cwiseProduct(x_factor));
+  //
+  //   float t_l = u.at(0);
+  //   float t_r = u.at(1);
+  //
+  //   // One small trick here is that mu can be set a little higher than actual
+  //   // value. This makes the robot more flexible when turning. Although the
+  //   // wheel will slip a little bit but this can be tolerated.
+  //   float mu = 0.8f;
+  //   float f_l_max = mu * (0.5f * p_.m_b * p_.g - F_I);
+  //   float f_r_max = mu * (0.5f * p_.m_b * p_.g + F_I);
+  //
+  //   if (f_l_max < t_l / p_.R_w || f_r_max < t_r / p_.R_w) {
+  //     right = k;
+  //     continue;
+  //   }
+  //
+  //   float f_centripetal = sqrtf(powf(f_l_max, 2) - powf(t_l / p_.R_w, 2)) +
+  //                         sqrtf(powf(f_r_max, 2) - powf(t_r / p_.R_w, 2));
+  //   if (f_centripetal < p_.m_b * x_.s_dot * x_.phi_dot) {
+  //     right = k;
+  //   } else {
+  //     left = k;
+  //   }
+  // }
+  //
+  // friction_control_k_ = k;
 
   // LQR计算得到的力矩
+  u = K * x_delta;
   u_.T_wl = u.at(0);
   u_.T_wr = u.at(1);
   u_.T_hl = u.at(2);
@@ -1069,7 +1070,7 @@ void WheelLeggedChassis::LocomotionController() {
   HipTorqueCompensation();
   WheelTorqueCompensation();
 
-  x_delta = x_delta.cwiseProduct(x_factor);
+  // x_delta = x_delta.cwiseProduct(x_factor);
   power_control_.WheelTorqueLimitLqr(*this, K, x_delta);
 
   // 最终发送给轮电机的力矩
