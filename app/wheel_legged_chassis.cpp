@@ -1439,25 +1439,19 @@ void WheelLeggedChassis::WheelTorqueCompensation() {
   if (slip_control_mode_ == IsUsingNewSlipControl::NEW) {
     model_adapt_.wheel_speed_actual_l = math::dps2radps(wheel_l_->realSpeed());
     model_adapt_.wheel_speed_actual_r = math::dps2radps(wheel_r_->realSpeed());
-    model_adapt_.slip_rate_l =
-      (model_adapt_.wheel_speed_actual_l - predictor_.wheel_speed_l) / fabsf(model_adapt_.wheel_speed_actual_l);
-    model_adapt_.slip_rate_r =
-      (model_adapt_.wheel_speed_actual_r - predictor_.wheel_speed_r) / fabsf(model_adapt_.wheel_speed_actual_r);
-    model_adapt_.slip_rate_l = math::limit(model_adapt_.slip_rate_l, -model_adapt_.slip_rate_max,model_adapt_.slip_rate_max);
-    model_adapt_.slip_rate_r = math::limit(model_adapt_.slip_rate_r, -model_adapt_.slip_rate_max,model_adapt_.slip_rate_max);
-    if (fabsf(model_adapt_.wheel_speed_actual_l) < model_adapt_.min_speed_thres) {
-      model_adapt_.slip_rate_l = 0.f;
-    }
-    if (fabsf(model_adapt_.wheel_speed_actual_r) < model_adapt_.min_speed_thres) {
-      model_adapt_.slip_rate_r = 0.f;
-    }
+
     // 实际上是只有Kp的
     model_adapt_.T_wl_compensate =
-      model_adapt_.slip_rate_controller_l.calc(0, model_adapt_.slip_rate_l);
+      model_adapt_.slip_controller_l.calc(0, model_adapt_.delta_speed_l);
     model_adapt_.T_wr_compensate =
-      model_adapt_.slip_rate_controller_r.calc(0, model_adapt_.slip_rate_r);
+      model_adapt_.slip_controller_r.calc(0, model_adapt_.delta_speed_r);
+    //给腿部加补偿力矩，保持腿角不过调
+    model_adapt_.T_hl_compensate = (p_.R_w + l_.height) / p_.R_w * model_adapt_.T_wl_compensate;
+    model_adapt_.T_hr_compensate = (p_.R_w + l_.height) / p_.R_w * model_adapt_.T_wl_compensate;
     u_.T_wl += model_adapt_.T_wl_compensate;
     u_.T_wr += model_adapt_.T_wr_compensate;
+    u_.T_hl += model_adapt_.T_hl_compensate;
+    u_.T_hr += model_adapt_.T_hr_compensate;
   }
 }
 

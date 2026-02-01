@@ -240,14 +240,12 @@ class WheelLeggedChassis {
   };
 
   struct ModelAdapt {
-    float k = 5; // TODO 调数值
+    float k = 0.35; // TODO 调数值
     float wheel_speed_actual_l, wheel_speed_actual_r;
-    float slip_rate_l, slip_rate_r;
-    float slip_rate_max = 0.8;
-    float min_speed_thres = 3.5f;
-    float T_wl_compensate, T_wr_compensate;
-    PID slip_rate_controller_l = PID(k,0.0f,0.0f,0.0f,2.f, 0.1f);
-    PID slip_rate_controller_r = PID(k,0.0f,0.0f,0.0f,2.f, 0.1f);
+    float delta_speed_l, delta_speed_r;
+    float T_wl_compensate, T_wr_compensate, T_hl_compensate, T_hr_compensate;
+    PID slip_controller_l = PID(k,0.0f,0.0f,0.0f,6.f, 0.1f);
+    PID slip_controller_r = PID(k,0.0f,0.0f,0.0f,6.f, 0.1f);
   };
 
   enum class ChassisMode {
