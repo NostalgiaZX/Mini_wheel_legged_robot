@@ -558,7 +558,7 @@ float diff_r=0;
 void WheelLeggedChassis::JumpFSM() {
   //50mm step demo
   if (slope_mode_ == SlopeMode::ON&&chassis_mode_==ChassisMode::NORMAL) {
-    //step_ready_count_++;
+      step_ready_count_++;
     //if (fabs(x_.theta_b)>0.1f &&(step_ready_count_ - kStepReadyTime) >= kStepSampleTime) {
       last_speed_l=current_speed_l;
       last_speed_r=current_speed_r;
@@ -568,7 +568,9 @@ void WheelLeggedChassis::JumpFSM() {
       current_time=HAL_GetTick();
       diff_l=(current_speed_r-current_speed_l)/((current_time-last_time)/1000.f);
       diff_r=(current_speed_r-current_speed_l)/((current_time-last_time)/1000.f);
-      if (fabs(x_.theta_b)>math::deg2rad(4.5)) {
+      diff_l=fabs(diff_l/last_speed_l);
+      diff_r=fabs(diff_r/last_speed_r);
+      if (step_ready_count_<0) {
       chassis_mode_ = ChassisMode::STEP_CROSS_50;
       //step_flag_ = true;
       step_ready_count_ = 0;
@@ -576,8 +578,7 @@ void WheelLeggedChassis::JumpFSM() {
     }
   }
   if (chassis_mode_ == ChassisMode::NORMAL) {
-    //if ((fabs(x_.theta_b) > kFullRecoveryAngle && fabs(x_.s_dot) > 2.f) ||
-    if ((fabs(x_.theta_b) > 1 && fabs(x_.s_dot) > 2.f) ||
+    if ((fabs(x_.theta_b) > kFullRecoveryAngle && fabs(x_.s_dot) > 2.f) ||
         fabs(l_.psi) > math::deg2rad(7.f)) {
       chassis_mode_ = ChassisMode::CRAWL;
       crawl_count_ = 0;
@@ -1182,7 +1183,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       F_v_l_ = F_l_l;
       F_v_r_ = F_l_r;
     } else if (chassis_mode_ == ChassisMode::STEP_CROSS_50) {
-      float step50accel = 0.5f;
+      float step50accel = 1.f;
       F_v_l_ = F_l_l - step50accel*F_g;
       F_v_r_ = F_l_r - step50accel*F_g;
     } else if (chassis_mode_ == ChassisMode::STEP_HOLD_50) {
