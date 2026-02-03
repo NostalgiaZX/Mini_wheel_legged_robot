@@ -147,6 +147,12 @@ class WheelLeggedChassis {
   JumpTarget GetJumpTarget() { return jump_target_; }
 
   void SetSlopeMode(SlopeMode mode) {
+    if (mode== SlopeMode::ON&&slope_mode_== SlopeMode::OFF) {
+      step_ready_count_=0;
+    }
+    else if (mode== SlopeMode::OFF) {
+      step_ready_count_=0;
+    }
     slope_mode_ = mode;
   }
 
@@ -570,7 +576,7 @@ class WheelLeggedChassis {
   uint16_t step_sample_count_ = 0;
   const uint16_t kStepSampleTime = 100;
   uint16_t step_50_cross_count_ = 0;
-  const uint16_t kStep50CrossTime = 60;
+  const uint16_t kStep50CrossTime = 200;
   uint16_t step_50_hold_count_ = 0;
   const uint16_t kStep50holdTime = 150;
   uint16_t step_angle_count_ = 0;

@@ -547,12 +547,11 @@ void WheelLeggedChassis::Observer() {
   tof_data_.handle(x_.s_dot, x_.phi_dot, tof_comm_, l_.height, x_.theta_b,
                    jump_target_);
 }
-float current_speed_l=0;
-float current_speed_r=0;
-float current_time=0;
-float last_speed_l=0;
-float last_speed_r=0;
-float last_time=0;
+#define MAX_INT 2147483647.f
+float current_speed_l=MAX_INT;
+float current_speed_r=MAX_INT;
+float last_speed_l=MAX_INT;
+float last_speed_r=MAX_INT;
 float diff_l=0;
 float diff_r=0;
 void WheelLeggedChassis::JumpFSM() {
@@ -562,15 +561,14 @@ void WheelLeggedChassis::JumpFSM() {
     //if (fabs(x_.theta_b)>0.1f &&(step_ready_count_ - kStepReadyTime) >= kStepSampleTime) {
       last_speed_l=current_speed_l;
       last_speed_r=current_speed_r;
-      last_time=current_time;
       current_speed_l=wheel_l_->control_data_.fdb_speed;
-      current_speed_r=wheel_l_->control_data_.fdb_speed;
-      current_time=HAL_GetTick();
-      diff_l=(current_speed_r-current_speed_l)/((current_time-last_time)/1000.f);
-      diff_r=(current_speed_r-current_speed_l)/((current_time-last_time)/1000.f);
+      current_speed_r=wheel_r_->control_data_.fdb_speed;
+      diff_l=(float)current_speed_l-last_speed_l;
+      diff_r=(float)current_speed_r-last_speed_r;
       diff_l=fabs(diff_l/last_speed_l);
       diff_r=fabs(diff_r/last_speed_r);
-      if (step_ready_count_<0) {
+      if (fabs(body_imu_->azWorld())>2.2f&&(diff_l>0.2f||diff_r>0.2f)&&step_ready_count_>1500) {
+      //if (step_ready_count_>1500) {
       chassis_mode_ = ChassisMode::STEP_CROSS_50;
       //step_flag_ = true;
       step_ready_count_ = 0;
@@ -806,8 +804,8 @@ void WheelLeggedChassis::Reference() {
     x_d_.theta_lr = math::deg2rad(-5.f);
     x_d_.theta_ll = math::deg2rad(-5.f);
   } else if (chassis_mode_ == ChassisMode::STEP_CROSS_50) {
-    x_d_.theta_lr = math::deg2rad(-5.f);
-    x_d_.theta_ll = math::deg2rad(-5.f);
+    x_d_.theta_lr = math::deg2rad(10.f);
+    x_d_.theta_ll = math::deg2rad(10.f);
   }
 
   // reference for jumping
@@ -1187,7 +1185,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       F_v_l_ = F_l_l - step50accel*F_g;
       F_v_r_ = F_l_r - step50accel*F_g;
     } else if (chassis_mode_ == ChassisMode::STEP_HOLD_50) {
-      float step50holdaccel = 0.5f;
+      float step50holdaccel = 0.2f;
       F_v_l_ = F_l_l + step50holdaccel*F_g;
       F_v_r_ = F_l_r + step50holdaccel*F_g;
     }
