@@ -2636,7 +2636,7 @@ bool WheelLeggedChassis::IsWideRangeStartupState() const {
 bool WheelLeggedChassis::IsChassisForceFrontState() const {
   return chassis_mode_ == ChassisMode::STEP_READY_200 ||
          chassis_mode_ == ChassisMode::JUMP_READY ||
-         slope_mode_ == SlopeMode::ON;
+         fly_mode_ == FlyMode::ON;
 }
 
 // Unused
