@@ -547,37 +547,12 @@ void WheelLeggedChassis::Observer() {
   tof_data_.handle(x_.s_dot, x_.phi_dot, tof_comm_, l_.height, x_.theta_b,
                    jump_target_);
 }
-#define MAX_INT 2147483647.f
-float current_speed_l=MAX_INT;
-float current_speed_r=MAX_INT;
-float last_speed_l=MAX_INT;
-float last_speed_r=MAX_INT;
-float diff_l=0;
-float diff_r=0;
-float sum_l=0;
-float sum_r=0;
 void WheelLeggedChassis::JumpFSM() {
   //50mm step demo
   if (slope_mode_ == SlopeMode::ON&&chassis_mode_==ChassisMode::NORMAL) {
       step_ready_count_++;
-    //if (fabs(x_.theta_b)>0.1f &&(step_ready_count_ - kStepReadyTime) >= kStepSampleTime) {
-      if (step_ready_count_%3==0) {
-        last_speed_l=current_speed_l;
-        last_speed_r=current_speed_r;
-        current_speed_l=sum_l;
-        current_speed_r=sum_r;
-        sum_l=0.f;
-        sum_r=0.f;
-        diff_l=(float)current_speed_l-last_speed_l;
-        diff_r=(float)current_speed_r-last_speed_r;
-        diff_l=-diff_l/last_speed_l;
-        diff_r=-diff_r/last_speed_r;
-      }
-    else {
-      sum_l+=wheel_l_->control_data_.fdb_speed;
-      sum_r+=wheel_r_->control_data_.fdb_speed;
-    }
-      if (fabs(body_imu_->azWorld())>2.f&&(diff_l>0.18f||diff_r>0.18f)&&step_ready_count_>1500) {
+      is50mmstepping=Is50mmStepping();
+      if (fabs(body_imu_->azWorld())>2.f&&is50mmstepping&&step_ready_count_>1500) {
       //if (step_ready_count_>1500) {
       chassis_mode_ = ChassisMode::STEP_CROSS_50;
       //step_flag_ = true;
@@ -2682,7 +2657,26 @@ void WheelLeggedChassis::StartupFSM() {
     startup_state_ = StartupState::STARTUP_FINISHED;
   }
 }
-
+bool WheelLeggedChassis::Is50mmStepping() {
+    auto& ws=wheel_speed_data;
+    if (step_ready_count_%3==0) {
+    ws.last_speed_l=ws.current_speed_l;
+    ws.last_speed_r=ws.current_speed_r;
+    ws.current_speed_l=ws.sum_l;
+    ws.current_speed_r=ws.sum_r;
+    ws.sum_l=0.f;
+    ws.sum_r=0.f;
+    ws.diff_l=ws.current_speed_l-ws.last_speed_l;
+    ws.diff_r=ws.current_speed_r-ws.last_speed_r;
+    ws.diff_l=ws.last_speed_l!=0?-ws.diff_l/ws.last_speed_l:ws.diff_l;
+    ws.diff_r=ws.last_speed_r!=0?-ws.diff_r/ws.last_speed_r:ws.diff_r;
+  }
+  else {
+    ws.sum_l+=wheel_l_->control_data_.fdb_speed;
+    ws.sum_r+=wheel_r_->control_data_.fdb_speed;
+  }
+  return (ws.diff_l>0.18f||ws.diff_r>0.18f);
+}
 bool WheelLeggedChassis::IsLegPossiblyInterfereWithGimbal() const {
   return x_.theta_ll > math::deg2rad(120) ||
          x_.theta_ll < math::deg2rad(-100) ||

@@ -287,8 +287,9 @@ class WheelLeggedChassis {
   WorkMode GetWorkMode() const { return work_mode_; }
   SlopeMode GetSlopeMode() const { return slope_mode_; }
   TallMode GetTallMode() const { return tall_mode_; }
-  
 
+  bool is50mmstepping = false;
+  bool Is50mmStepping();
   bool IsWideRangeStartupState() const;
   bool IsChassisForceFrontState() const;
   bool IsLeftLegInterfereState() const;
@@ -669,7 +670,6 @@ class WheelLeggedChassis {
       float center_dis_;
       void kalman_handle(float left_dis, float right_dis, float s_dot, float r);
     } tof_kalman_filter_data;
-
     struct RData {
       float theta_0;
 #if ROBOT_NATIONAL_SILVER
@@ -695,6 +695,17 @@ class WheelLeggedChassis {
                 JumpTarget jump_target_);  // 处理tof数据, called in Observer()
     void reset(TOFComm* tof_comm);  // 重置tof数据, called when prepare for jump
   } tof_data_;
+
+  struct WheelSpeedDetecting {
+    float current_speed_l=2147483647.f;
+    float current_speed_r=2147483647.f;
+    float last_speed_l=2147483647.f;
+    float last_speed_r=2147483647.f;
+    float diff_l=0;
+    float diff_r=0;
+    float sum_l=0;
+    float sum_r=0;
+  }wheel_speed_data;
 
   struct PowerControl {
     void Init();
