@@ -2787,7 +2787,7 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_READY) {
     limit.velocity_max = kLimit_.velocity_max_step - 0.5;
-  }
+  } // 作者shj也不记得为什么要这么写，但反正碰不到，就留着当彩蛋了
 
   if (l_.height > 0.3f && chassis_mode_ == ChassisMode::NORMAL) {
     limit.velocity_max = math::limitMax(limit.velocity_max, 1.f);
