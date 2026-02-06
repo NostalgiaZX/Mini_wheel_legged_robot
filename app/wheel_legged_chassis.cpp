@@ -1440,6 +1440,8 @@ void WheelLeggedChassis::WheelTorqueCompensation() {
     model_adapt_.wheel_speed_actual_l = math::dps2radps(wheel_l_->realSpeed());
     model_adapt_.wheel_speed_actual_r = math::dps2radps(wheel_r_->realSpeed());
 
+    model_adapt_.delta_speed_l = model_adapt_.wheel_speed_actual_l - predictor_.wheel_speed_l;
+    model_adapt_.delta_speed_r = model_adapt_.wheel_speed_actual_r - predictor_.wheel_speed_r;
     // 实际上是只有Kp的
     model_adapt_.T_wl_compensate =
       model_adapt_.slip_controller_l.calc(0, model_adapt_.delta_speed_l);
