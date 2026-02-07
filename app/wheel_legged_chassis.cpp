@@ -1132,10 +1132,10 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
                chassis_mode_ == ChassisMode::CRAWL) {
       F_v_l_ = F_l_l;
       F_v_r_ = F_l_r;
-               } else if (chassis_mode_ == ChassisMode::STEP_LENGTH) {
-                 F_v_l_ = math::limit(F_l_l, -step_force_max, step_force_max);
-                 F_v_r_ = math::limit(F_l_r, -step_force_max, step_force_max);
-               } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
+    } else if (chassis_mode_ == ChassisMode::STEP_LENGTH) {
+      F_v_l_ = math::limit(F_l_l, -step_force_max, step_force_max);
+      F_v_r_ = math::limit(F_l_r, -step_force_max, step_force_max);
+    } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
       // 防止伸腿速度不一样
       F_v_l_ = F_l_l + F_g * 1.6f;
       F_v_r_ = F_l_r + F_g * 1.6f;
@@ -2737,9 +2737,7 @@ float WheelLeggedChassis::SpringEquivalentForce(const float l) const {
 float WheelLeggedChassis::WheelTorqueEquivalentForce(float wheel_torque,
                                                      float phi_2) {
   return wheel_torque * cosf(phi_2) /
-         (sinf(phi_2) * (p_.leg.A * cosf(phi_2) +
-                         sqrtf(powf(p_.leg.B, 2) - powf(p_.leg.A, 2)) *
-                             powf(sinf(phi_2), 2)));
+         (sinf(phi_2) * Phi2ToLegLength(phi_2));
 }
 
 void WheelLeggedChassis::CalculateKinematicLimit() {
