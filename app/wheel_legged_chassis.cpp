@@ -552,7 +552,7 @@ void WheelLeggedChassis::JumpFSM() {
   if (slope_mode_ == SlopeMode::ON&&chassis_mode_==ChassisMode::NORMAL) {
       step_ready_count_++;
       is50mmstepping=Is50mmStepping();
-      if (fabs(body_imu_->azWorld())>2.f&&is50mmstepping&&step_ready_count_>1500) {
+      if (fabs(body_imu_->azWorld())>4.f&&is50mmstepping&&step_ready_count_>1500) {
       //if (step_ready_count_>1500) {
       chassis_mode_ = ChassisMode::STEP_CROSS_50;
       //step_flag_ = true;
