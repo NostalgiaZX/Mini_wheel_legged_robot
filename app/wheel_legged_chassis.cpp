@@ -783,8 +783,8 @@ void WheelLeggedChassis::Reference() {
     x_d_.theta_lr = math::deg2rad(-5.f);
     x_d_.theta_ll = math::deg2rad(-5.f);
   } else if (chassis_mode_ == ChassisMode::STEP_HOLD_50) {
-    x_d_.theta_lr = math::deg2rad(3.f);
-    x_d_.theta_ll = math::deg2rad(3.f);
+    x_d_.theta_lr = math::deg2rad(10.f);
+    x_d_.theta_ll = math::deg2rad(10.f);
   } else if (chassis_mode_ == ChassisMode::STEP_READY_100) {
     x_d_.theta_lr = math::deg2rad(-5.f);
     x_d_.theta_ll = math::deg2rad(-5.f);
