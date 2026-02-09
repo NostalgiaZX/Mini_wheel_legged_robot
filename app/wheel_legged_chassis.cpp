@@ -999,7 +999,14 @@ void WheelLeggedChassis::LocomotionController() {
                                     {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
                                     {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}};
     factor = Matrix_f32<4, 10>(factor_data);
-  } else if (chassis_mode_ == ChassisMode::JUMP_HOLD ||
+  } else if (chassis_mode_ == ChassisMode::STEP_HOLD_50) {
+    float32_t factor_data[4][10] = {{0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
+                                    {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
+                                    {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
+                                    {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}};
+    factor = Matrix_f32<4, 10>(factor_data);
+  }
+  else if (chassis_mode_ == ChassisMode::JUMP_HOLD ||
              chassis_mode_ == ChassisMode::JUMP_LAND) {
     float32_t factor_data[4][10] = {{0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
                                     {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
