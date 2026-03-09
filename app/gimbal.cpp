@@ -25,7 +25,7 @@ const float pitch_zero_ecd = 266.48f - 25.f;
 const float yaw_zero_ecd = -96.1962891f;
 #elif ROBOT_NATIONAL_GOLD
 const float yaw_zero_ecd = 104.897461f;
-const float pitch_zero_ecd = 213.222656f - 24.f;
+const float pitch_zero_ecd = 302.519531f - 24.f;
 #endif
 
 // Speed limit for initialization(dps). 云台初始化限速(dps)
