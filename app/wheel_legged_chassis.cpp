@@ -125,26 +125,9 @@ void WheelLeggedChassis::StartupController() {
     }
   } else if (startup_state_ == StartupState::ADJUST_LEG_ANGLE) {
     SupportForce(SupportForceMode::STARTUP);
-#if ROBOT_NATIONAL_BLACK
-    u_.T_hl = math::limit(-30.f * x_.theta_ll, -15.f, 15.f);
+    u_.T_hl = math::limit(-30.f * x_.theta_ll, -20.f, 20.f);
     u_.T_hr = math::limit(-30.f * x_.theta_lr, -20.f, 20.f);
-#elif ROBOT_NATIONAL_GOLD
-    u_.T_hl = math::limit(-30.f * x_.theta_ll, -15.f, 15.f);
-    u_.T_hr = math::limit(-30.f * x_.theta_lr, -20.f, 20.f);
-#elif ROBOT_NATIONAL_SILVER
-    u_.T_hl = math::limit(-30.f * x_.theta_ll, -15.f, 15.f);
-    u_.T_hr = math::limit(-30.f * x_.theta_lr, -20.f, 20.f);
-#endif
 
-    // Thigh pole vault
-    if (hip_l_->realAngle() > 0 && hip_l_->realAngle() < 35.f) {
-      u_.T_hl -= p_.m_b * p_.g / 2.f * p_.leg.A *
-                 sinf(math::deg2rad(hip_l_->realAngle()));
-    }
-    if (hip_r_->realAngle() > 0 && hip_r_->realAngle() < 35.f) {
-      u_.T_hr -= p_.m_b * p_.g / 2.f * p_.leg.A *
-                 sinf(math::deg2rad(hip_r_->realAngle()));
-    }
   } else if (startup_state_ == StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG) {
     // BACK_ROTATE_LEG
     F_v_l_ = F_v_r_ = 0.f;
@@ -1108,7 +1091,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
   float F_g = (p_.m_b / 2 + eta * p_.m_l) * p_.g;
   float F_I = (p_.m_b * (p_.l_c + l_.height) + eta * p_.m_l * l_.height * 2.f) *
               x_.s_dot * x_.phi_dot / (2 * p_.R_l);
-  float startup_force_max = 80.f;
+  float startup_force_max = 100.f;
   float step_force_max = 100.f;
   if (mode == SupportForceMode::NORMAL) {
     if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
