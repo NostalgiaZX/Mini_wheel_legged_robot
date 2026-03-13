@@ -3,18 +3,19 @@
  * @file    referee_comm.cpp/h
  * @brief   Referee communication(UART). 裁判系统通信(UART)
  ******************************************************************************
- * @version V1.7.0
- * @date 2024.12.25
+ * @version V1.2.0
+ * @date 2026.02.09
  * @protocol
  * 1. UART config 串口配置
- *    波特率115200，8位数据位，1位停止位，无硬件流控，无校验位
+ *    常规链路: 波特率115200，8位数据位，1位停止位，无硬件流控，无校验位
+ *    图传链路: 波特率921600，8位数据位，1位停止位，无硬件流控，无校验位
  * 2. frame format 数据帧格式
  *    header(5-byte) + cmd_id(2-byte) + data(n-byte) + tail(2-byte, CRC16)
  *    header: SOF(1-byte, 0xA5) + data_len(2-byte) + seq(1-byte) + CRC8(1-byte)
  *    data: n-byte
  *    tail: CRC16(2-byte, 整包校验)
  ******************************************************************************
- * Copyright (c) 2025 Team JiaoLong-SJTU
+ * Copyright (c) 2026 Team JiaoLong-SJTU
  * All rights reserved.
  ******************************************************************************
  */
@@ -195,15 +196,15 @@ void RefereeComm::rxCallback(void) {
       memcpy(&sentry_info_, rx_.buf + data_offset, rx_.frame.header.data_len);
     } else if (rx_.frame.cmd_id == RADAR_INFO_ID) {
       memcpy(&radar_info_, rx_.buf + data_offset, rx_.frame.header.data_len);
+    } else if (rx_.frame.cmd_id == ROBOT_INTERACTION_DATA_ID) {
+      memcpy(&robot_interaction_data_, rx_.buf + data_offset,
+             rx_.frame.header.data_len);
     } else if (rx_.frame.cmd_id == CUSTOM_ROBOT_DATA_ID) {
       memcpy(&custom_robot_data_, rx_.buf + data_offset,
              rx_.frame.header.data_len);
     } else if (rx_.frame.cmd_id == MAP_COMMAND_ID) {
       memcpy(&map_command_, rx_.buf + data_offset, rx_.frame.header.data_len);
       map_command_receive_tick_ = HAL_GetTick();
-    } else if (rx_.frame.cmd_id == REMOTE_CONTROL_ID) {
-      memcpy(&remote_control_, rx_.buf + data_offset,
-             rx_.frame.header.data_len);
     } else if (rx_.frame.cmd_id == MAP_ROBOT_DATA_ID) {
       memcpy(&map_robot_data_, rx_.buf + data_offset,
              rx_.frame.header.data_len);
@@ -216,6 +217,12 @@ void RefereeComm::rxCallback(void) {
       memcpy(&custom_info_, rx_.buf + data_offset, rx_.frame.header.data_len);
     } else if (rx_.frame.cmd_id == ROBOT_CUSTOM_DATA_ID) {
       memcpy(&robot_custom_data_, rx_.buf + data_offset,
+             rx_.frame.header.data_len);
+    } else if (rx_.frame.cmd_id == ROBOT_CUSTOM_DATA_2_ID) {
+      memcpy(&robot_custom_data_2_, rx_.buf + data_offset,
+             rx_.frame.header.data_len);
+    } else if (rx_.frame.cmd_id == ROBOT_CUSTOM_DATA_3_ID) {
+      memcpy(&robot_custom_data_3_, rx_.buf + data_offset,
              rx_.frame.header.data_len);
     } else {
       unpack_error_ = ID_UNDEFINED;

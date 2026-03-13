@@ -329,38 +329,19 @@ void DrawAutoAim() {
   const bool is_self_on_red = referee.robot_status_.robot_id < 100;
   const bool is_enemy_on_red = !is_self_on_red;
   uint16_t enemy_hp = 0;
-  if (is_enemy_on_red) {
-    if (enemy_id == 1) {
-      enemy_hp = referee.game_robot_HP_.red_1_robot_HP;
-    } else if (enemy_id == 2) {
-      enemy_hp = referee.game_robot_HP_.red_2_robot_HP;
-    } else if (enemy_id == 3) {
-      enemy_hp = referee.game_robot_HP_.red_3_robot_HP;
-    } else if (enemy_id == 4) {
-      enemy_hp = referee.game_robot_HP_.red_4_robot_HP;
-    } else if (enemy_id == 0) {
-      enemy_hp = referee.game_robot_HP_.red_7_robot_HP;
-    } else if (enemy_id == 6) {
-      enemy_hp = referee.game_robot_HP_.red_outpost_HP;
-    } else if (enemy_id == 7 || enemy_id == 8) {
-      enemy_hp = referee.game_robot_HP_.red_base_HP;
-    }
-  } else {
-    if (enemy_id == 1) {
-      enemy_hp = referee.game_robot_HP_.blue_1_robot_HP;
-    } else if (enemy_id == 2) {
-      enemy_hp = referee.game_robot_HP_.blue_2_robot_HP;
-    } else if (enemy_id == 3) {
-      enemy_hp = referee.game_robot_HP_.blue_3_robot_HP;
-    } else if (enemy_id == 4) {
-      enemy_hp = referee.game_robot_HP_.blue_4_robot_HP;
-    } else if (enemy_id == 0) {
-      enemy_hp = referee.game_robot_HP_.blue_7_robot_HP;
-    } else if (enemy_id == 6) {
-      enemy_hp = referee.game_robot_HP_.blue_outpost_HP;
-    } else if (enemy_id == 7 || enemy_id == 8) {
-      enemy_hp = referee.game_robot_HP_.blue_base_HP;
-    }
+
+  // 直接根据自瞄 ID 从“敌方血量池”取数，根本不管红蓝
+  switch (enemy_id) {
+    case 1: enemy_hp = referee.game_enemy_HP_.hero; break;
+    case 2: enemy_hp = referee.game_enemy_HP_.engineer; break;
+    case 3: enemy_hp = referee.game_enemy_HP_.infantry_3; break;
+    case 4: enemy_hp = referee.game_enemy_HP_.infantry_4; break;
+    case 5: enemy_hp = referee.game_enemy_HP_.infantry_5; break;
+    case 0:
+    case 7: enemy_hp = referee.game_enemy_HP_.sentry; break;
+    case 6: enemy_hp = referee.game_enemy_HP_.outpost; break;
+    case 8: enemy_hp = referee.game_enemy_HP_.base; break;
+    default: enemy_hp = 999; break;
   }
   if (!cv_comm.aim_shoot_connect_.check()) {
     fov_color = BLACK;
@@ -404,11 +385,7 @@ void DrawCounterHero() {
   static uint16_t enemy_hero_last_hp = 0;
   static uint32_t instant_revive_tick = 0;
   enemy_hero_last_hp = enemy_hero_hp;
-  if (is_enemy_on_red) {
-    enemy_hero_hp = referee.game_robot_HP_.red_1_robot_HP;
-  } else {
-    enemy_hero_hp = referee.game_robot_HP_.blue_1_robot_HP;
-  }
+  enemy_hero_hp=referee.game_enemy_HP_.hero;
   bool instant_revive =
       enemy_hero_hp - enemy_hero_last_hp >= 200;  // 血量增加>=200
   if (instant_revive) {
@@ -465,11 +442,7 @@ void DrawCounterHero() {
   static uint16_t base_last_hp = 5000;
   static uint32_t base_attacked_tick = 0;
   base_last_hp = base_hp;
-  if (is_self_on_red) {
-    base_hp = referee.game_robot_HP_.red_base_HP;
-  } else {
-    base_hp = referee.game_robot_HP_.blue_base_HP;
-  }
+  base_hp = referee.game_robot_HP_.ally_base_HP;
   bool base_attacked = base_last_hp > base_hp;  // 血量减少
   if (base_attacked) {
     base_attacked_tick = HAL_GetTick();
