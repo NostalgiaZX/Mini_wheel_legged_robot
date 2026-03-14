@@ -27,7 +27,7 @@ float stir_zero_ecd = 27.f;
 #elif ROBOT_LEAGUE_HERO
 float stir_zero_ecd = 7.5f;
 #elif ROBOT_NATIONAL_GOLD
-float stir_zero_ecd = 20;
+float stir_zero_ecd = 80.022095f;
 #endif
 
 const float heat_17mm_bullet = 10;
