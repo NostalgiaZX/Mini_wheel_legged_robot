@@ -109,9 +109,9 @@ namespace cameraimu {
 
     // 传感器方向变换矩阵(对应不同安装方向，默认为I(3))
     const float R_imu[3][3] = {
-      {0.0f, -1.0f, 0.0f},
+      {0.0f, 1.0f, 0.0f},
       {0.0f, 0.0f, -1.0f},
-      {1.0f, 0.0f, 0.0f}};
+      {-1.0f, 0.0f, 0.0f}};
     const float R_mag[3][3] = {
       {0.0f, 0.0f, 0.0f},
       {0.0f, 0.0f, 0.0f},
@@ -199,4 +199,6 @@ void imu::initAll(void) {
 void imu::handleAll(void) {
   body_imu.update();
   boardimu::temp.handle(40, board_imu.raw_data_.temp[0]);
+
+  camera_imu.update();
 }
