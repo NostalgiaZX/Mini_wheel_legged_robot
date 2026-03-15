@@ -36,7 +36,6 @@ Str必须设置成STATIC!!!
 #include "client_ui.h"
 #include "app/_robot_switch.h"
 #include "app/autoaim.h"
-#include "app/board_comm.h"
 #include "app/control.h"
 #include "app/gimbal.h"
 #include "app/imu_monitor.h"
@@ -64,7 +63,6 @@ extern CVComm cv_comm;
 extern RC rc;
 extern RefereeComm referee;
 extern UI ui;
-extern BoardComm board_comm;
 extern ImuComm imu_comm;
 extern TOFComm tof_comm;
 extern Shoot shoot;

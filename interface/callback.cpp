@@ -10,7 +10,6 @@
  */
 
 #include "interface/callback.h"
-#include "app/board_comm.h"
 
 #include "can.h"
 #include "gpio.h"
@@ -37,7 +36,6 @@ extern RC rc;
 extern CVComm cv_comm;
 extern RefereeComm referee;
 extern CapComm ultra_cap;
-extern BoardComm board_comm;
 extern ImuComm imu_comm;
 extern TOFComm tof_comm;
 extern CustomComm custom_comm;
@@ -51,9 +49,6 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef* hcan) {
   motorsCanRxMsgHandle(hcan, rx_header, rx_data);
   if (ultra_cap.canRxMsgCheck(hcan, rx_header)) {
     ultra_cap.canRxMsgCallback(hcan, rx_header, rx_data);
-  }
-  if (board_comm.canRxMsgCheck(hcan, rx_header)) {
-    board_comm.canRxMsgCallback(hcan, rx_header, rx_data);
   }
   if (imu_comm.canRxMsgCheck(hcan, rx_header)) {
     imu_comm.canRxMsgCallback(hcan, rx_header, rx_data);

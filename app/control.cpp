@@ -12,7 +12,6 @@
 
 #include "app/_robot_switch.h"
 #include "app/autoaim.h"
-#include "app/board_comm.h"
 #include "app/control.h"
 #include "app/gimbal.h"
 #include "app/imu_monitor.h"
@@ -50,7 +49,6 @@ extern CVComm cv_comm;
 extern CapComm ultra_cap;
 extern RefereeComm referee;
 extern UI ui;
-extern BoardComm board_comm;
 extern ImuComm imu_comm;
 extern TOFComm tof_comm;
 
@@ -83,7 +81,7 @@ const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
 WheelLeggedChassis chassis(kMechanicalDesign, &wheel_l, &wheel_r, &hip_l,
                            &hip_r, &knee_l, &knee_r, &body_imu, &ultra_cap,
                            &tof_comm, &referee);
-Gimbal gimbal(&GMY, &GMP, &gimbal_imu);
+Gimbal gimbal(&GMY, &GMP, &camera_imu);
 Shoot shoot(&FRICL, &FRICR, &STIR);
 BoardLed led;
 Autoaim autoaim;
@@ -173,9 +171,7 @@ void controlInit(void) {
 // 控制主循环
 void controlLoop(void) {
   iwdgHandler(rc.connect_.check());
-  robotPowerStateFSM(!rc.connect_.check() || rc.switch_.r == RC::DOWN ||
-                     !board_comm.connect_.check());
-
+  robotPowerStateFSM(!rc.connect_.check() || rc.switch_.r == RC::DOWN);
   if (robot_state == STOP) {
     allMotorsStopShutoff();
     robotReset();
@@ -280,11 +276,10 @@ void gimbalChassisStartup() {
 }
 
 bool robotStartup(void) {
-  // 等待双板通信连通
-  if (!board_comm.connect_.check()) {
+  // 等待IMU通信连通
+  if (!imu_comm.connect_.check()) {
     return false;
   }
-
   gimbal.need_full_init_ = !chassis.IsWideRangeStartupState();
 
 #ifndef NO_GIMBAL
@@ -1074,29 +1069,29 @@ void playStartUpMusic() {
 
 void boardBuzzerHandle() {
 #if ROBOT_NATIONAL_SILVER
-  if (HAL_GetTick() - board_comm.connect_.connect_tick_ < 1000) {
+  if (HAL_GetTick() - imu_comm.connect_.connect_tick_ < 1000) {
     buzzer.SetBuzzer(8, M3);
     buzzer.Handle();
     return;
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_ < 2000) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_ < 2000) {
     buzzer.SetBuzzer(8, H3);
     buzzer.Handle();
     return;
   }
 #elif ROBOT_NATIONAL_BLACK
-  if (HAL_GetTick() - board_comm.connect_.connect_tick_ < 8800) {
+  if (HAL_GetTick() - imu_comm.connect_.connect_tick_ < 8800) {
     playStartUpMusic();
     buzzer.Handle();
     return;
   }
 #elif ROBOT_NATIONAL_GOLD
-  if (HAL_GetTick() - board_comm.connect_.connect_tick_ < 9000) {
+  if (HAL_GetTick() - imu_comm.connect_.connect_tick_ < 9000) {
     playStartUpMusic();
     buzzer.Handle();
     return;
   }
 #endif
-  if (!board_comm.connect_.check()) {
+  if (!imu_comm.connect_.check()) {
     buzzer.SetBuzzer(8, H7);
   } else if ((robot_state == STOP || robot_state == STARTUP) &&
              rc.switch_.r != RC::DOWN) {

@@ -9,12 +9,9 @@
  */
 
 #include "app/can_monitor.h"
-
 #include "can.h"
 #include "cmsis_os.h"
-
 #include "app/_robot_switch.h"
-#include "app/board_comm.h"
 #include "app/motor_monitor.h"
 #include "base/cap_comm/cap_comm.h"
 #include "base/tof_comm/tof_comm.h"

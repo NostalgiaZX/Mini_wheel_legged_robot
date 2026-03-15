@@ -40,12 +40,7 @@ struct Param {
   // 向心加速度计算参数
   const float centripetal_acceleration_thres =
       0.05f;  // 当向心加速度大于此值时使用其矫偏
-
-#if ROBOT_NATIONAL_SILVER
-  const float r = -0.0f;  // distance between imu and spin axis  // m
-#else
   const float r = 0.f;
-#endif
 
   // 传感器方向变换矩阵(对应不同安装方向，默认为I(3)) pitch yaw
 #if ROBOT_NATIONAL_GOLD
@@ -93,95 +88,51 @@ IMU board_imu(boardimu::param.dt, boardimu::param.kg, boardimu::param.km,
               boardimu::param.mag_bias, boardimu::param.accel_sen,
               &boardimu::readSensor);
 
-// 云台IMU(外置，can通信传输yaw，pitch数据)
-namespace gimbalimu {
+// 相机IMU(外置，CAN1通信获取枪管位姿)
+namespace cameraimu {
+  // 传感器开关
+  const bool bmi088_enabled = true;
+  const bool ist8310_enabled = false;
+  const bool mpu6500_enabled = true;
 
-// imu参数
-struct Param {
-  // 注：这些参数在下板中不会有任何作用，但是记录于此可以帮助你知晓上板的imu设置
-  // 姿态解算算法参数
-  const float dt = 1e-3f;
-  const float kg = 5e-3f;
-  const float km = 0;
-  const float ka = 0;
-  const float g_thres = 0.2f;
-  // 向心加速度计算参数
-  const float centripetal_acceleration_thres =
-      0.2f;           // 当向心加速度大于此值时使用其矫偏
-  const float r = 0;  // distance between imu and spin axis  // m
+  struct Param {
+    // 姿态解算算法参数
+    const float dt = 1e-3f;
+    const float kg = 5e-3f;
+    const float km = 0;
+    const float ka = 3e-3f;
+    const float g_thres = 0.2f;
+    // 向心加速度计算参数
+    const float centripetal_acceleration_thres =
+        0.05f;            // 当向心加速度大于此值时使用其矫偏
+    const float r = 0.017f;  // distance between imu and spin axis  // m
 
-  // 传感器方向变换矩阵(对应不同安装方向，默认为I(3))
-  const float R_imu[3][3] = {{-1.0f, 0.0f, 0.0f},
-                             {0.0f, -1.0f, 0.0f},
-                             {0.0f, 0.0f, 1.0f}};
-  const float R_mag[3][3] = {{1.0f, 0.0f, 0.0f},
-                             {0.0f, 1.0f, 0.0f},
-                             {0.0f, 0.0f, 1.0f}};
+    // 传感器方向变换矩阵(对应不同安装方向，默认为I(3))
+    const float R_imu[3][3] = {
+      {0.0f, -1.0f, 0.0f},
+      {0.0f, 0.0f, -1.0f},
+      {1.0f, 0.0f, 0.0f}};
+    const float R_mag[3][3] = {
+      {0.0f, 0.0f, 0.0f},
+      {0.0f, 0.0f, 0.0f},
+      {0.0f, 0.0f, 0.0f}};
 
-  // 传感器偏移
-#if ROBOT_NATIONAL_SILVER
-  const float gyro_bias[3] = {-1.88e-3f, -3e-3f, 1.721e-3f};
-#elif ROBOT_NATIONAL_BLACK
-  const float gyro_bias[3] = {-5.17e-3f, 2.18e-3f, -3e-3f};
-#elif ROBOT_NATIONAL_GOLD
-  const float gyro_bias[3] = {0.0017f, 0.0007f, 0.0004f};
-#else
-  const float gyro_bias[3] = {0, 0, 0};
-#endif
-  const float accel_bias[3] = {0, 0, 0};
-  const float mag_bias[3] = {0, 0, 0};
-  // 加速度计比例
-  const float accel_sen = 1;
-} param;
-}  // namespace gimbalimu
+    // 传感器偏移
+    // TODO: 调参
+    const float gyro_bias[3] = {0.0, 0.0, 0.0};
+    const float accel_bias[3] = {0, 0, 0};
+    const float mag_bias[3] = {0, 0, 0};
+    // 加速度计比例
+    const float accel_sen = 1;
+  } param;
+}  // namespace cameraimu
 
-// 云台imu对象(通过can通信获取yaw，pitch数据)
-IMU gimbal_imu(gimbalimu::param.dt, gimbalimu::param.kg, gimbalimu::param.km,
-               gimbalimu::param.ka, gimbalimu::param.g_thres,
-               gimbalimu::param.centripetal_acceleration_thres,
-               gimbalimu::param.r, gimbalimu::param.R_imu,
-               gimbalimu::param.R_mag, gimbalimu::param.gyro_bias,
-               gimbalimu::param.accel_bias, gimbalimu::param.mag_bias,
-               gimbalimu::param.accel_sen);
-
-// 外置IMU
-namespace extimu {
-struct Param {
-  // 姿态解算算法参数
-  const float dt = 2e-3f;
-  const float kg = 0.3f;
-  const float km = 0;
-  const float ka = 0.3f;
-  const float g_thres = 0.2f;
-  // 向心加速度计算参数
-  const float centripetal_acceleration_thres =
-      0.f;              // 当向心加速度大于此值时使用其矫偏
-  const float r = 0.f;  // distance between imu and spin axis  // m
-
-  // 传感器方向变换矩阵(对应不同安装方向，默认为I(3))
-  const float R_imu[3][3] = {{1.0f, 0.0f, 0.0f},
-                             {0.0f, 1.0f, 0.0f},
-                             {0.0f, 0.0f, 1.0f}};
-  const float R_mag[3][3] = {{0.0f, 0.0f, 0.0f},
-                             {0.0f, 0.0f, 0.0f},
-                             {0.0f, 0.0f, 0.0f}};
-
-  const float gyro_bias[3] = {0.e-3f, -0.e-3f, 0.e-3f};
-
-  const float accel_bias[3] = {0, 0, 0};
-  const float mag_bias[3] = {-0.0f, -0.0f, 0.0f};
-  // 加速度计比例
-  const float accel_sen = 1;
-} param;
-}  // namespace extimu
-
-// 外置imu对象(通过can通信获取yaw，pitch数据)
-IMU ext_imu(extimu::param.dt, extimu::param.kg, extimu::param.km,
-            extimu::param.ka, extimu::param.g_thres,
-            extimu::param.centripetal_acceleration_thres, extimu::param.r,
-            extimu::param.R_imu, extimu::param.R_mag, extimu::param.gyro_bias,
-            extimu::param.accel_bias, extimu::param.mag_bias,
-            extimu::param.accel_sen);
+IMU camera_imu(cameraimu::param.dt, cameraimu::param.kg, cameraimu::param.km,
+              cameraimu::param.ka, cameraimu::param.g_thres,
+              cameraimu::param.centripetal_acceleration_thres, cameraimu::param.r,
+              cameraimu::param.R_imu, cameraimu::param.R_mag,
+              cameraimu::param.gyro_bias, cameraimu::param.accel_bias,
+              cameraimu::param.mag_bias, cameraimu::param.accel_sen);
 
 // 初始化板载IMU传感器
 void boardimu::initSensor(imu::RawData_t& raw_data) {

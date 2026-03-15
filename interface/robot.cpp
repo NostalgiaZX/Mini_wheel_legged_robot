@@ -14,7 +14,6 @@
 #include "cmsis_os.h"
 #include "hardware_config.h"
 
-#include "app/board_comm.h"
 #include "app/can_monitor.h"
 #include "app/client_ui.h"
 #include "app/cmsis_view.h"
@@ -72,8 +71,7 @@ ServoZX361D gate_servo;
 // CAN通信设置
 // ------------------------------------------------------------
 CapComm ultra_cap(&hcan1);
-BoardComm board_comm(&hcan1);
-ImuComm imu_comm(&hcan2);
+ImuComm imu_comm(&hcan1);
 TOFComm tof_comm(&hcan2);
 CustomComm custom_comm(&hcan1);
 // 重载new/delete
