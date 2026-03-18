@@ -366,10 +366,10 @@ Motor FRICL(Motor::M3508, -1, Motor::SPEED, PID(), fricl_spid, false);
 Motor FRICR(Motor::M3508, -1, Motor::SPEED, PID(), fricr_spid, false);
 // Stir motor 拨盘电机
 Motor STIR(Motor::LK_MG4005, -10, Motor::POSITION_SPEED,
-           PID(55, 1, 1000, 1000, 20000, 0.1), PID(0.7, 0, 0, 0, 1000), false);
+           PID(48, 1, 1400, 500, 20000, 0.1), PID(0.7, 0, 0, 0, 1000), false);
 // Gimbal motor 云台电机
 Motor GMY(Motor::GM6020_CURRENT, -1, Motor::POSITION_SPEED,
-          PID(30, 0.3, 110, 20, 480, 0.1), PID(180, 0, 0, 500, 30000), false);
+          PID(32, 0.3, 115, 20, 480, 0.1), PID(190, 0, 0, 500, 30000), false);
 Motor GMP(Motor::GM6020_CURRENT, 1, Motor::POSITION_SPEED,
           PID(25, 0.5, 350, 5, 1800, 0.1), PID(120, 1, 0, 500, 30000), false);
 
