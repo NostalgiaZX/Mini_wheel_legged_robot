@@ -319,7 +319,7 @@ class WheelLeggedChassis {
   KinematicLimits KinematicLimit() { return kinematic_limit_; }
 
  private:
-  enum class SupportForceMode { STARTUP, NORMAL, CRAWL };
+  enum class SupportForceMode { STARTUP, NORMAL };
 
   void MotorOffset();    // Absolute encoder offset
   void ZeroCalibrate();  // Calibrate zero points of joint motors
@@ -443,7 +443,6 @@ class WheelLeggedChassis {
 #endif
 
     float velocity_max = 3.f;
-    float velocity_crawl_ = 4.f;
     float velocity_max_normal = 2.6f;
     float velocity_max_economy = 1.0f;
     float velocity_max_displacement = 1.0f;
@@ -497,8 +496,8 @@ class WheelLeggedChassis {
   // TODO: 调参
   PID crawl_wheel_left_controller_ = PID(0.18f, 0, 0, 0, 4, 0.1f);
   PID crawl_wheel_right_controller_ = PID(0.18f, 0, 0, 0, 4, 0.1f);
-  PID crawl_hip_left_controller_ = PID(40.f, 5.f, 1e4f, 0.5f, 30.f, 0.1f);
-  PID crawl_hip_right_controller_ = PID(40.f, 5.f, 1e4f, 0.5f, 30.f, 0.1f);
+  PID crawl_hip_left_controller_ = PID(18.f, 0.f, 1e4f, 0.f, 30.f, 0.1f);
+  PID crawl_hip_right_controller_ = PID(18.f, 0.f, 1e4f, 0.f, 30.f, 0.1f);
 
  private:
   IMU* body_imu_;

@@ -920,7 +920,7 @@ void WheelLeggedChassis::Reference() {
 void WheelLeggedChassis::Controller() {
   if (power_control_.two_wheels_mode || two_wheels_mode_) {
     CrawlController();
-    SupportForce(SupportForceMode::CRAWL);
+    SupportForce(SupportForceMode::STARTUP);
   } else {
     LocomotionController();
     SupportForce(SupportForceMode::NORMAL);
@@ -1132,9 +1132,6 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
   } else if (mode == SupportForceMode::STARTUP) {
     F_v_l_ = math::limit(F_l_l, -startup_force_max, startup_force_max);
     F_v_r_ = math::limit(F_l_r, -startup_force_max, startup_force_max);
-  } else if (mode == SupportForceMode::CRAWL) {
-    F_v_l_ = F_l + F_g - F_I - u_.T_wl / p_.R_w * sinf(x_.theta_ll);
-    F_v_r_ = F_l + F_g + F_I - u_.T_wr / p_.R_w * sinf(x_.theta_lr);
   }
 
   F_v_l_ -= SpringEquivalentForce(l_.l_l);
@@ -2845,7 +2842,7 @@ void WheelLeggedChassis::StopFSM() {
   }
 }
 
-/*void WheelLeggedChassis::CrawlController() {
+void WheelLeggedChassis::CrawlController() {
   // 轮速度 spid 控制
   float follow_speed = (x_d_.phi - x_.phi) * 0.3f;
   u_.T_wl = crawl_wheel_left_controller_.calc(
@@ -2870,65 +2867,7 @@ void WheelLeggedChassis::StopFSM() {
                 theta_d,
                 math::radNormalizePI(x_.theta_lr - x_.theta_b)) +
             (u_.T_wr / p_.R_w * cosf(x_.theta_lr) * l_.l_r);
-}*/ //重构
-// C++
-void WheelLeggedChassis::CrawlController() {
-  // 轮速度 spid 控制
-  float follow_speed = (x_d_.phi - x_.phi) * 0.3f;
-  u_.T_wl = crawl_wheel_left_controller_.calc(
-      (-x_d_.s_dot + follow_speed + x_d_.phi_dot * p_.R_l) / p_.R_w,
-      math::dps2radps(wheel_l_->realSpeed()));
-  u_.T_wr = crawl_wheel_right_controller_.calc(
-      (-x_d_.s_dot - follow_speed - x_d_.phi_dot * p_.R_l) / p_.R_w,
-      math::dps2radps(wheel_r_->realSpeed()));
-
-  power_control_.WheelTorqueLimitPid(*this);
-
-  // 先保存轮子扭矩（VirtualModelControl 不会覆盖 wheel torque，但在后面重新赋值以保险）
-  float wheel_torque_l = u_.T_wl;
-  float wheel_torque_r = u_.T_wr;
-
-  // 将轮子扭矩下发
-  motor_torque_.wheel_left = wheel_torque_l;
-  motor_torque_.wheel_right = wheel_torque_r;
-
-  // 原先把腿摆角旋转到车后（保留原有逻辑的条件判断）
-  float rotate_speed = 4.f;
-  if (x_.theta_ll > math::deg2rad(50.f) || x_.theta_ll < math::deg2rad(-120.f)) {
-    u_.T_hl = RotateLeftLeg(rotate_speed);
-  } else {
-    u_.T_hl = 0.f;
-  }
-  if (x_.theta_lr > math::deg2rad(50.f) || x_.theta_lr < math::deg2rad(-120.f)) {
-    u_.T_hr = RotateRightLeg(rotate_speed);
-  } else {
-    u_.T_hr = 0.f;
-  }
-
-  // ----- 模仿 Stop::EXTEND：将腿伸展到最大 -----
-  // 设定目标腿长为最大，使用腿长 PID 计算虚拟支撑力
-  l_d_.l_l = l_d_.l_r = l_d_.height = kLimit_.leg_length_max;
-
-  float F_height = leg_length_controller_.calc(l_d_.height, (l_.l_l + l_.l_r) / 2.f);
-  float F_l_l = leg_length_controller_l_.calc(l_d_.l_l, l_.l_l);
-  float F_l_r = leg_length_controller_r_.calc(l_d_.l_r, l_.l_r);
-
-  // 把 PID 输出作为虚拟支撑力，交给虚拟模型计算髋膝扭矩
-  F_v_l_ = F_l_l;
-  F_v_r_ = F_l_r;
-
-  // 清空手动髋关节扭矩，交由 VirtualModelControl 生成（如果需要保留 rotate 扭矩可注释以下两行）
-  u_.T_hl = 0.f;
-  u_.T_hr = 0.f;
-
-  // 通过虚拟模型计算髋/膝电机扭矩（并更新 motor_torque_.hip_* / .knee_*）
-  VirtualModelControl();
-
-  // 再次确保轮子扭矩不被覆盖
-  motor_torque_.wheel_left = wheel_torque_l;
-  motor_torque_.wheel_right = wheel_torque_r;
 }
-
 void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
                                          TOFComm* tof_comm, float height,
                                          float theta_b,

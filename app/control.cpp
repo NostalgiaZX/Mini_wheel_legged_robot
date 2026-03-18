@@ -539,16 +539,6 @@ void robotControl(void) {
     //   chassis.ForceNormal();
     // }
 #endif
-    /*if (rc.channel_.l_col < -600) {
-      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
-    } else {
-      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
-    }
-    if (rc.channel_.l_col > 600) {
-      chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::BY_HAND);
-      chassis.JumpStart();
-    }*/ //调试两轮车中
-
     gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
 
     shoot.fricOff();
