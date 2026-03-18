@@ -207,11 +207,11 @@ void Shoot::heatHandle(void) {
   if (referee.connect_.check() && HAL_GetTick() - last_tick_ > 1000) {
     // 距离上次发射大于200ms，用裁判系统数据更新计算热量 //
     // 裁判系统实际延迟较大，增大更新间隔
-    calc_heat_ = referee.power_heat_data_.shooter_17mm_1_barrel_heat;
+    calc_heat_ = referee.power_heat_data_.shooter_17mm_barrel_heat;
   }
   if (referee.connect_.check()) {
-    if (referee.power_heat_data_.shooter_17mm_1_barrel_heat > calc_heat_) {
-      calc_heat_ = referee.power_heat_data_.shooter_17mm_1_barrel_heat;
+    if (referee.power_heat_data_.shooter_17mm_barrel_heat > calc_heat_) {
+      calc_heat_ = referee.power_heat_data_.shooter_17mm_barrel_heat;
     }
   }
   calc_heat_ = math::limitMin(calc_heat_ - cooling_rate_ * 1e-3f, 0);
