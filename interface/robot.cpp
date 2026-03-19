@@ -144,7 +144,7 @@ void refereeCommTask(void const* argument) {
   for (;;) {
     referee.handle();
     ui.handle();
-    osDelay(1);
+    osDelay(10);
   }
 }
 
