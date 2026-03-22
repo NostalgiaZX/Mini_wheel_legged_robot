@@ -436,10 +436,10 @@ class WheelLeggedChassis {
   const struct Limit {
 #if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_GOLD || ROBOT_LEAGUE_HERO
     float leg_length_min = 0.11f;
-    float leg_length_max = 0.39f;
+    float leg_length_max = 0.349f;
 #elif ROBOT_NATIONAL_BLACK
     float leg_length_min = 0.11f;
-    float leg_length_max = 0.38f;
+    float leg_length_max = 0.349f;
 #endif
 
     float velocity_max = 3.f;
