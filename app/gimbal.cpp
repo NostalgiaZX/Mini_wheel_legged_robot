@@ -40,8 +40,8 @@ const float gimbal_block_speed_thres = 9;    // dps
 // Gimbal angle limit 云台角度限位
 // const float yaw_min = -60;
 // const float yaw_max = 60;
-const float pitch_min = -32;
-const float pitch_max = 24;
+const float pitch_min = -31.4f;
+const float pitch_max = 23.5f;
 
 Gimbal::Gimbal(Motor* gm_yaw, Motor* gm_pitch, IMU* imu)
     : gm_yaw_(gm_yaw),
@@ -226,12 +226,9 @@ void Gimbal::handle(void) {
 // pitch轴力矩补偿(作为力矩前馈输入)
 float Gimbal::PitchCompensate(const float pitch) {
 #if ROBOT_NATIONAL_BLACK
-  if (pitch < -13.f) {
-    pitch_compensate_ = 1.328f * powf(pitch, 3) + 93.66f * powf(pitch, 2) +
-                        2006.0f * pitch + 15880.0f;
-  } else {
-    pitch_compensate_ = 1.655f * powf(pitch, 2) - 132.3f * pitch + 643.4f;
-  }
+  pitch_compensate_ = 0.0431515f * powf(pitch, 3) + 0.381512f * powf(pitch, 2) -
+                      149.693413f * pitch - 678.4831f;
+
 #elif ROBOT_NATIONAL_SILVER
   pitch_compensate_ = 0.0261f * powf(pitch, 3) - 0.0576f * powf(pitch, 2) -
                       120.47f * pitch - 459.98f;
@@ -354,12 +351,12 @@ void Gimbal::PitchGravityAutotune() {
   } else {
     if (change_direction) {
       if (fdb_.pitch <= limit_.pitch_min + 2.5f) {
-        gravity_autotune_enable_ = false;
+        //gravity_autotune_enable_ = false;
         pitch_is_stable_ = false;
         change_direction = false;
       }
     } else {
-      if (fdb_.pitch >= limit_.pitch_max - 1.f) {
+      if (fdb_.pitch >= limit_.pitch_max - 1.5f) {
         change_direction = true;
         pitch_is_stable_ = false;
       }
@@ -383,7 +380,8 @@ void Gimbal::PitchGravityAutotune() {
       // 如果当前角度不稳定，检查是否稳定
       const float stable_speed_threshold = 0.05f;  // 稳定速度阈值(dps)
       if (gravity_autotune_timer_.Triggered() &&
-          fabs(fdb_.pitch_speed) < stable_speed_threshold) {
+          fabs(fdb_.pitch_speed) < stable_speed_threshold &&
+          fabs(fdb_.pitch-ref_.pitch<0.1f)) {
         // 重置定时器 切换状态
         gravity_autotune_timer_.Reset();
         pitch_is_stable_ = true;
