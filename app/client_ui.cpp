@@ -325,24 +325,18 @@ void DrawAutoAim() {
   const float enemy_distance = autoaim.status_.dist;
   // 敌人血量
   const uint8_t enemy_id = autoaim.status_.enemy_id;
-  // true for RED, false for BLUE
-  const bool is_self_on_red = referee.robot_status_.robot_id < 100;
-  const bool is_enemy_on_red = !is_self_on_red;
-  uint16_t enemy_hp = 0;
-
-  // 直接根据自瞄 ID 从“敌方血量池”取数，根本不管红蓝
+  uint16_t enemy_hp = 999;
   switch (enemy_id) {
-    case 1: enemy_hp = referee.game_enemy_HP_.hero; break;
-    case 2: enemy_hp = referee.game_enemy_HP_.engineer; break;
-    case 3: enemy_hp = referee.game_enemy_HP_.infantry_3; break;
-    case 4: enemy_hp = referee.game_enemy_HP_.infantry_4; break;
-    case 5: enemy_hp = referee.game_enemy_HP_.infantry_5; break;
-    case 0:
-    case 7: enemy_hp = referee.game_enemy_HP_.sentry; break;
-    case 6: enemy_hp = referee.game_enemy_HP_.outpost; break;
-    case 8: enemy_hp = referee.game_enemy_HP_.base; break;
-    default: enemy_hp = 999; break;
+    case 1: enemy_hp = referee.enemy_robot_hp.enemy_1_robot_HP; break;
+    case 2: enemy_hp = referee.enemy_robot_hp.enemy_2_robot_HP; break;
+    case 3: enemy_hp = referee.enemy_robot_hp.enemy_3_robot_HP; break;
+    case 4: enemy_hp = referee.enemy_robot_hp.enemy_4_robot_HP; break;
+    case 0: enemy_hp = referee.enemy_robot_hp.enemy_7_robot_HP; break;
+    case 6: enemy_hp = referee.enemy_robot_hp.enemy_outpost_HP; break;
+    case 7: // 7 = 8
+    case 8: enemy_hp = referee.enemy_robot_hp.enemy_base_HP; break;
   }
+
   if (!cv_comm.aim_shoot_connect_.check()) {
     fov_color = BLACK;
   } else if (autoaim.status_.shoot_flag) {
@@ -385,7 +379,7 @@ void DrawCounterHero() {
   static uint16_t enemy_hero_last_hp = 0;
   static uint32_t instant_revive_tick = 0;
   enemy_hero_last_hp = enemy_hero_hp;
-  enemy_hero_hp=referee.game_enemy_HP_.hero;
+  enemy_hero_hp = referee.enemy_robot_hp.enemy_1_robot_HP;
   bool instant_revive =
       enemy_hero_hp - enemy_hero_last_hp >= 200;  // 血量增加>=200
   if (instant_revive) {
@@ -443,6 +437,7 @@ void DrawCounterHero() {
   static uint32_t base_attacked_tick = 0;
   base_last_hp = base_hp;
   base_hp = referee.game_robot_HP_.ally_base_HP;
+
   bool base_attacked = base_last_hp > base_hp;  // 血量减少
   if (base_attacked) {
     base_attacked_tick = HAL_GetTick();
@@ -459,7 +454,7 @@ void DrawCounterHero() {
 
 void DrawFortress() {
   // 己方堡垒是否被占领中
-  bool fortress_occupied = (referee.event_data_.event_data >> 23 & 0x03) == 2;
+  bool fortress_occupied = (referee.event_data_.event_data >> 25 & 0x03) == 2;
 
   if (fortress_occupied) {
     ui.add(

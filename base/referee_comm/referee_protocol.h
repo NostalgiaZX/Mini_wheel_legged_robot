@@ -133,20 +133,6 @@ typedef struct {
   uint16_t ally_base_HP;
 } __packed game_robot_HP_t;
 
-//新增敌方血量
-typedef struct {
-  uint16_t hero;
-  uint16_t engineer;
-  uint16_t infantry_3;
-  uint16_t infantry_4;
-  uint16_t infantry_5;
-  uint16_t sentry;
-  uint16_t outpost;
-  uint16_t base;
-} __packed game_enemy_HP_t ; // 默认全是0
-
-
-
 // 0x0101 4 场地事件数据，固定以1Hz频率发送 服务器→己方全体机器人
 typedef struct {
   // 0：未占领/未激活
@@ -728,5 +714,18 @@ typedef struct {
   // 自定义客户端发送给机器人的自定义指令
   // uint8_t data[x];
 } __packed robot_custom_data_3_t;
+
+
+// Extra 敌方数据（由雷达无线电解码得到）
+typedef struct {
+  uint16_t enemy_1_robot_HP;
+  uint16_t enemy_2_robot_HP;
+  uint16_t enemy_3_robot_HP;
+  uint16_t enemy_4_robot_HP;
+  uint16_t enemy_7_robot_HP;
+  uint16_t enemy_outpost_HP;
+  uint16_t enemy_base_HP;
+} __packed enemy_robot_hp_t;
+
 
 #endif  // REFEREE_PROTOCOL_H
