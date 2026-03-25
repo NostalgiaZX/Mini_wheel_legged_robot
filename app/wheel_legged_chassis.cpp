@@ -81,8 +81,8 @@ void WheelLeggedChassis::Initialize() {
   power_control_.Init();
 
   // Initialize PIDs
-  model_adapt_.slip_rate_controller_l.reset();
-  model_adapt_.slip_rate_controller_r.reset();
+  model_adapt_.slip_controller_l.reset();
+  model_adapt_.slip_controller_r.reset();
 
   leg_length_controller_.reset();
   leg_length_controller_l_.reset();
