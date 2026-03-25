@@ -570,8 +570,8 @@ void WheelLeggedChassis::JumpFSM() {
       chassis_mode_ = ChassisMode::STEP_RECOVER;
     }
   } else if (chassis_mode_ == ChassisMode::STEP_RECOVER) {
-    if (fabs(x_.theta_ll - x_d_.theta_ll) < math::deg2rad(5) &&
-        fabs(x_.theta_lr - x_d_.theta_lr) < math::deg2rad(5)) {
+    if (fabs(x_.theta_ll - x_d_.theta_ll) < math::deg2rad(20) &&
+        fabs(x_.theta_lr - x_d_.theta_lr) < math::deg2rad(20)) {
       step_flag_ = false;
       //      if (jump_target_ == JumpTarget::STEP200) {
       //        chassis_mode_ = ChassisMode::NORMAL;
