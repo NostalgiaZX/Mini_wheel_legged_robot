@@ -467,8 +467,7 @@ void robotControl(void) {
                              SpinningTop::OFF);
     chassis.SetTarget(
         target_velocity,
-        target_yaw_velocity +
-            math::deg2rad(gimbal.gm_yaw_->realSpeed()),  // 底盘前馈
+        target_yaw_velocity,
         chassis_error);
 #else
     chassis.SetTarget(
@@ -505,8 +504,7 @@ void robotControl(void) {
                              -r_row * remote::chassis_speed_rate,
                              SpinningTop::OFF);
     chassis.SetTarget(target_velocity,
-    target_yaw_velocity +
-          math::deg2rad(gimbal.gm_yaw_->realSpeed()),
+    target_yaw_velocity,
       chassis_error);
 #else
     chassis.SetTarget(
