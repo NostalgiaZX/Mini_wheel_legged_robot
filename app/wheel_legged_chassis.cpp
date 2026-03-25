@@ -125,9 +125,10 @@ void WheelLeggedChassis::StartupController() {
     }
   } else if (startup_state_ == StartupState::ADJUST_LEG_ANGLE) {
     SupportForce(SupportForceMode::STARTUP);
-    u_.T_hl = math::limit(-30.f * x_.theta_ll, -20.f, 20.f);
-    u_.T_hr = math::limit(-30.f * x_.theta_lr, -20.f, 20.f);
-
+    if (l_.l_l < 0.20f && l_.l_r < 0.20f) {
+      u_.T_hl = math::limit(-30.f * x_.theta_ll, -20.f, 20.f);
+      u_.T_hr = math::limit(-30.f * x_.theta_lr, -20.f, 20.f);
+    }
   } else if (startup_state_ == StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG) {
     // BACK_ROTATE_LEG
     F_v_l_ = F_v_r_ = 0.f;
@@ -786,7 +787,7 @@ void WheelLeggedChassis::Reference() {
         math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.20f, 0);
 #elif ROBOT_NATIONAL_GOLD
     jump_target_distance_ =
-        math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.0f, 0);
+        math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.20f, 0);
 #endif
   }
   // 200mm台阶
@@ -843,38 +844,38 @@ void WheelLeggedChassis::Reference() {
   // Leg length
   float l = target_height_;
   if (startup_state_ != StartupState::STARTUP_FINISHED) {
-    l = math::limit(0.13f, l_.height - 0.05f, kLimit_.leg_length_max);
+    l = 0.13f;
   } else if (chassis_mode_ == ChassisMode::STEP_READY_200 &&
              fabs(reference_.delta_yaw) < 1.6f) {
-    l = math::limit(0.345f,kLimit_.leg_length_min,l_.height + math::limit(0.24f+0.05f-l_.height,0.01f,0.05f));
+    l = 0.345f;
   } else if (chassis_mode_ == ChassisMode::STEP_READY_100 &&
              fabs(reference_.delta_yaw) < 1.6f) {
-    l = math::limit(0.26f,kLimit_.leg_length_min,l_.height + 0.05f);
+    l = 0.26f;
   } else if (chassis_mode_ == ChassisMode::STEP_ANGLE) {
-    l = math::limit(0.345f,kLimit_.leg_length_min,l_.height + math::limit(0.24f+0.05f-l_.height,0.01f,0.05f));
-    if (l_.height<0.3f) {
-      l = math::limit(0.26f,kLimit_.leg_length_min,l_.height + 0.05f);
+    l = 0.345f;
+    if ((l_.l_l+l_.l_r)/2<0.3f) {
+      l = 0.26f;
     }
   } else if (chassis_mode_ == ChassisMode::STEP_LENGTH ||
              chassis_mode_ == ChassisMode::STEP_RECOVER) {
-    l = math::limit(0.1f, l_.height - 0.05f, kLimit_.leg_length_max);
+    l = 0.1f;
   } else if (chassis_mode_ == ChassisMode::JUMP_READY &&
              fabs(reference_.delta_yaw) < 1.6f) {
-    l = math::limit(0.13f, l_.height - 0.05f, kLimit_.leg_length_max);
+    l = 0.13f;
   } else if (chassis_mode_ == ChassisMode::JUMP_READY_HAND) {
-    l = math::limit(0.1f, l_.height - 0.05f, kLimit_.leg_length_max);
+    l = 0.1f;
   } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
-    l = math::limit(0.1f, l_.height - 0.05f, kLimit_.leg_length_max);
+    l = 0.1f;
     // } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
     //   l = 0.3f;
   } else if (slope_mode_ == SlopeMode::ON) {
-    l = math::limit(0.25f,kLimit_.leg_length_min,l_.height + 0.05f);
+    l = 0.25f;
   }
   // else if (fly_mode_ == FlyMode::ON) {
   //   l = 0.27f;
   // }
   else if (tall_mode_ == TallMode::ON) {
-    l = math::limit(0.35f,kLimit_.leg_length_min,l_.height + math::limit(0.24f+0.05f-l_.height,0.01f,0.05f));
+    l = 0.35f;
   } else if (chassis_mode_ == ChassisMode::CRAWL) {
     l = kLimit_.leg_length_min;
   } else if (chassis_mode_ == ChassisMode::SQUAT) {
