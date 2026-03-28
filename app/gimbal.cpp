@@ -379,9 +379,10 @@ void Gimbal::PitchGravityAutotune() {
     } else {
       // 如果当前角度不稳定，检查是否稳定
       const float stable_speed_threshold = 0.05f;  // 稳定速度阈值(dps)
+      const float stable_angle_threshold = 0.1f;  // 稳定角度阈值(deg)
       if (gravity_autotune_timer_.Triggered() &&
           fabs(fdb_.pitch_speed) < stable_speed_threshold &&
-          fabs(fdb_.pitch-ref_.pitch<0.1f)) {
+          fabs(fdb_.pitch-ref_.pitch)<stable_angle_threshold) {
         // 重置定时器 切换状态
         gravity_autotune_timer_.Reset();
         pitch_is_stable_ = true;

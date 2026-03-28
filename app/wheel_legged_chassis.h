@@ -528,12 +528,12 @@ class WheelLeggedChassis {
 
   // The leg will fully recover when the angle of the body is above this value
   const float kStartRecoveryAngle = math::deg2rad(7.f);
-  const float kFullRecoveryAngle = math::deg2rad(12.f);
+  const float kFullRecoveryAngle = math::deg2rad(18.f);
 #if ROBOT_NATIONAL_SILVER
   const float kRollAngleOffset = 0.55f;
   const float kPitchAngleOffset = 1.32f;
 #elif ROBOT_NATIONAL_BLACK
-  const float kRollAngleOffset = -0.286f;
+  const float kRollAngleOffset = 1.0f;
   const float kPitchAngleOffset = 0.f;
 #elif ROBOT_LEAGUE_HERO
   const float kRollAngleOffset = 0.f;
