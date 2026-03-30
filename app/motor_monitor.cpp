@@ -412,8 +412,8 @@ Motor* can1_dm_motor[8] = {
     nullptr,  // id:8
 };
 Motor* can2_dm_motor[8] = {
-    &hip_l,  // id:1
-    &knee_l,   // id:2
+    &knee_l,  // id:1
+    &hip_l,   // id:2
     &hip_r,   // id:3
     &knee_r,  // id:4
     nullptr,  // id:5
