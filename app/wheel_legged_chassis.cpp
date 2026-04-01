@@ -547,7 +547,8 @@ void WheelLeggedChassis::JumpFSM() {
     // if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f
     // &&
     //     step_ready_count_ >= kStepReadyTime) {
-    if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f &&
+    if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f - 2.f &&
+      fabs(x_.theta_ll + x_.theta_lr) / 2.f > math::deg2rad(20.f)  &&
         step_ready_count_ >= kStepReadyTime) {
       chassis_mode_ = ChassisMode::STEP_ANGLE;
       step_flag_ = true;
@@ -740,8 +741,8 @@ void WheelLeggedChassis::Reference() {
   // 台阶模式腿角向后打
   if (chassis_mode_ == ChassisMode::STEP_ANGLE ||
       chassis_mode_ == ChassisMode::STEP_LENGTH) {
-    x_d_.theta_lr = math::deg2rad(-60.f);
-    x_d_.theta_ll = math::deg2rad(-60.f);
+    x_d_.theta_lr = math::deg2rad(-70.f);
+    x_d_.theta_ll = math::deg2rad(-70.f);
   } else if (chassis_mode_ == ChassisMode::STEP_RECOVER) {
     x_d_.theta_lr = math::deg2rad(-5.f);
     x_d_.theta_ll = math::deg2rad(-5.f);
