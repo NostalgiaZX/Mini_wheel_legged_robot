@@ -422,20 +422,21 @@ void ChassisTargetCalculation(float vx, float vy, SpinningTop If_spin) {
     }
     // 陀螺平移
     else {
+      //todo:compensation
       float compensation = 0.f;
       if (body_imu.wzWorld() > 300.f) {
-        compensation = -90.f;
+        compensation = -100.f;
       }
       else if (body_imu.wzWorld() < -300.f) {
-        compensation = 90.f;
+        compensation = 100.f;
       }
       chassis_error = 0.f;
       // 90: empirical compensation
       target_velocity = math::limit(
           desired_velocity * cosf(math::deg2rad(target_chassis_diff + compensation)),
-          -0.5f, 0.5f);
+          0.f, 1.f);
       target_yaw_velocity = math::limit(
-          0.6f * top_velocity, math::deg2rad(body_imu.wzWorld()) - 1.5f,
+          0.55f * top_velocity, math::deg2rad(body_imu.wzWorld()) - 1.5f,
           math::deg2rad(body_imu.wzWorld()) + 1.5f);
     }
   }
