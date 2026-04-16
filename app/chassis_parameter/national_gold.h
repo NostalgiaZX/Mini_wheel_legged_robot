@@ -11,7 +11,7 @@ WheelLeggedChassis::Parameter parameter = {
     0.06,
     0.225,
     0.0655191,
-    16,
+    18,
     1.571,
     0.32,
 

@@ -63,6 +63,8 @@ class Autoaim {
     float yaw;
     float pitch;
   } gimbal_angle_rcd[GIMBAL_ANGLE_RECORD_SIZE];
+  int gimbal_angle_count=0;
+  const int gimbal_cv_delay_count = 22;
 };
 
 #endif  // AUTOAIM_H

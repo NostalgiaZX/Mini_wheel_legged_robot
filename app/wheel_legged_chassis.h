@@ -333,7 +333,7 @@ class WheelLeggedChassis {
   KinematicLimits KinematicLimit() { return kinematic_limit_; }
 
  private:
-  enum class SupportForceMode { STARTUP, NORMAL, CRAWL };
+  enum class SupportForceMode { STARTUP, NORMAL };
 
   void MotorOffset();    // Absolute encoder offset
   void ZeroCalibrate();  // Calibrate zero points of joint motors
@@ -450,14 +450,13 @@ class WheelLeggedChassis {
   const struct Limit {
 #if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_GOLD || ROBOT_LEAGUE_HERO
     float leg_length_min = 0.11f;
-    float leg_length_max = 0.39f;
+    float leg_length_max = 0.349f;
 #elif ROBOT_NATIONAL_BLACK
     float leg_length_min = 0.11f;
-    float leg_length_max = 0.38f;
+    float leg_length_max = 0.349f;
 #endif
 
     float velocity_max = 3.f;
-    float velocity_crawl_ = 4.f;
     float velocity_max_normal = 2.6f;
     float velocity_max_economy = 1.0f;
     float velocity_max_displacement = 1.0f;
@@ -498,12 +497,8 @@ class WheelLeggedChassis {
   TOFComm* tof_comm_;
 
   // The results of these PIDs contribute to the support force
-  PID leg_length_controller_ = PID(1.2e3, 0, 8e4, 0, 100, 0.05);
-#if ROBOT_NATIONAL_SILVER
-  PID leg_length_controller_l_ = PID(1.8e3, 0, 1e5, 0, 300, 0.05);
-#else
+  PID leg_length_controller_ = PID(1.2e3, 0, 1.5e5, 0, 100, 0.05);
   PID leg_length_controller_l_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
-#endif
   PID leg_length_controller_r_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
   PID roll_position_controller_ = PID(40, 0, 50, 0, 10, 0.1);
   PID roll_velocity_controller_ = PID(40, 0, 0, 0, 150);
@@ -511,8 +506,8 @@ class WheelLeggedChassis {
   // TODO: 调参
   PID crawl_wheel_left_controller_ = PID(0.18f, 0, 0, 0, 4, 0.1f);
   PID crawl_wheel_right_controller_ = PID(0.18f, 0, 0, 0, 4, 0.1f);
-  PID crawl_hip_left_controller_ = PID(40.f, 5.f, 1e4f, 0.5f, 30.f, 0.1f);
-  PID crawl_hip_right_controller_ = PID(40.f, 5.f, 1e4f, 0.5f, 30.f, 0.1f);
+  PID crawl_hip_left_controller_ = PID(18.f, 0.f, 1e4f, 0.f, 30.f, 0.1f);
+  PID crawl_hip_right_controller_ = PID(18.f, 0.f, 1e4f, 0.f, 30.f, 0.1f);
 
  private:
   IMU* body_imu_;
@@ -547,17 +542,17 @@ class WheelLeggedChassis {
 
   // The leg will fully recover when the angle of the body is above this value
   const float kStartRecoveryAngle = math::deg2rad(7.f);
-  const float kFullRecoveryAngle = math::deg2rad(12.f);
+  const float kFullRecoveryAngle = math::deg2rad(18.f);
 #if ROBOT_NATIONAL_SILVER
   const float kRollAngleOffset = 0.55f;
   const float kPitchAngleOffset = 1.32f;
 #elif ROBOT_NATIONAL_BLACK
-  const float kRollAngleOffset = -0.286f;
+  const float kRollAngleOffset = 1.0f;
   const float kPitchAngleOffset = 0.f;
 #elif ROBOT_LEAGUE_HERO
   const float kRollAngleOffset = 0.f;
 #elif ROBOT_NATIONAL_GOLD
-  const float kRollAngleOffset = 0.03;
+  const float kRollAngleOffset = 1.03;
   const float kPitchAngleOffset = 0.f;
 #endif
   PID wheel_slip_controller_ = PID(0.12f, 0.f, 0.f, 0.f, 4.f, 0.1f);  // TODO

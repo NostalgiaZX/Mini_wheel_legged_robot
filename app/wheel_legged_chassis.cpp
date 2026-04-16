@@ -125,25 +125,9 @@ void WheelLeggedChassis::StartupController() {
     }
   } else if (startup_state_ == StartupState::ADJUST_LEG_ANGLE) {
     SupportForce(SupportForceMode::STARTUP);
-#if ROBOT_NATIONAL_BLACK
-    u_.T_hl = math::limit(-30.f * x_.theta_ll, -15.f, 15.f);
-    u_.T_hr = math::limit(-30.f * x_.theta_lr, -20.f, 20.f);
-#elif ROBOT_NATIONAL_GOLD
-    u_.T_hl = math::limit(-30.f * x_.theta_ll, -15.f, 15.f);
-    u_.T_hr = math::limit(-30.f * x_.theta_lr, -20.f, 20.f);
-#elif ROBOT_NATIONAL_SILVER
-    u_.T_hl = math::limit(-30.f * x_.theta_ll, -15.f, 15.f);
-    u_.T_hr = math::limit(-30.f * x_.theta_lr, -20.f, 20.f);
-#endif
-
-    // Thigh pole vault
-    if (hip_l_->realAngle() > 0 && hip_l_->realAngle() < 35.f) {
-      u_.T_hl -= p_.m_b * p_.g / 2.f * p_.leg.A *
-                 sinf(math::deg2rad(hip_l_->realAngle()));
-    }
-    if (hip_r_->realAngle() > 0 && hip_r_->realAngle() < 35.f) {
-      u_.T_hr -= p_.m_b * p_.g / 2.f * p_.leg.A *
-                 sinf(math::deg2rad(hip_r_->realAngle()));
+    if (l_.l_l < 0.20f && l_.l_r < 0.20f) {
+      u_.T_hl = math::limit(-30.f * x_.theta_ll, -20.f, 20.f);
+      u_.T_hr = math::limit(-30.f * x_.theta_lr, -20.f, 20.f);
     }
   } else if (startup_state_ == StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG) {
     // BACK_ROTATE_LEG
@@ -547,6 +531,7 @@ void WheelLeggedChassis::Observer() {
   tof_data_.handle(x_.s_dot, x_.phi_dot, tof_comm_, l_.height, x_.theta_b,
                    jump_target_);
 }
+
 void WheelLeggedChassis::JumpFSM() {
   //50mm step demo
   if (slope_mode_ == SlopeMode::ON&&chassis_mode_==ChassisMode::NORMAL) {
@@ -568,17 +553,21 @@ void WheelLeggedChassis::JumpFSM() {
     }
     return;
   }*/
-  if (chassis_mode_ == ChassisMode::STEP_READY_200) {
+  if (chassis_mode_ == ChassisMode::STEP_READY_200 ||
+      chassis_mode_ == ChassisMode::STEP_READY_100) {
     step_ready_count_++;
-    if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f &&
-    (step_ready_count_ - kStepReadyTime) >= kStepSampleTime) {
-       chassis_mode_ = ChassisMode::STEP_ANGLE;
-       step_flag_ = true;
-       step_angle_count_ = 0;
-       step_ready_count_ = 0;
-        }
-  }
-  else if (chassis_mode_ == ChassisMode::STEP_ANGLE) {
+    // if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f
+    // &&
+    //     step_ready_count_ >= kStepReadyTime) {
+    if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f - 2.f &&
+      fabs(x_.theta_ll + x_.theta_lr) / 2.f > math::deg2rad(20.f)  &&
+        step_ready_count_ >= kStepReadyTime) {
+      chassis_mode_ = ChassisMode::STEP_ANGLE;
+      step_flag_ = true;
+      step_angle_count_ = 0;
+      step_ready_count_ = 0;
+    }
+  } else if (chassis_mode_ == ChassisMode::STEP_ANGLE) {
     step_angle_count_++;
     if (step_angle_count_ > kStepAngleTime || l_.l_l < 0.2f && l_.l_r < 0.2f) {
       chassis_mode_ = ChassisMode::STEP_LENGTH;
@@ -671,7 +660,7 @@ void WheelLeggedChassis::JumpFSM() {
         tof_data_.jump_abort_threshold.delta_yaw) {
       chassis_mode_ = ChassisMode::NORMAL;
     }
-    if (l_.height > 0.36f) {
+    if (l_.height > 0.34f) {
       chassis_mode_ = ChassisMode::JUMP_HOLD;
       jump_hold_count_ = 0;
     }
@@ -777,8 +766,8 @@ void WheelLeggedChassis::Reference() {
   // 台阶模式腿角向后打
   if (chassis_mode_ == ChassisMode::STEP_ANGLE ||
       chassis_mode_ == ChassisMode::STEP_LENGTH) {
-    x_d_.theta_lr = math::deg2rad(-60.f);
-    x_d_.theta_ll = math::deg2rad(-60.f);
+    x_d_.theta_lr = math::deg2rad(-70.f);
+    x_d_.theta_ll = math::deg2rad(-70.f);
   } else if (chassis_mode_ == ChassisMode::STEP_RECOVER) {
     x_d_.theta_lr = math::deg2rad(-5.f);
     x_d_.theta_ll = math::deg2rad(-5.f);
@@ -890,13 +879,13 @@ void WheelLeggedChassis::Reference() {
     l = 0.13f;
   } else if (chassis_mode_ == ChassisMode::STEP_READY_200 &&
              fabs(reference_.delta_yaw) < 1.6f) {
-    l = 0.36f;
+    l = 0.345f;
   } else if (chassis_mode_ == ChassisMode::STEP_READY_100 &&
              fabs(reference_.delta_yaw) < 1.6f) {
     l = 0.26f;
   } else if (chassis_mode_ == ChassisMode::STEP_ANGLE) {
-    l = 0.36f;
-    if (l_.height < 0.3f) {
+    l = 0.345f;
+    if ((l_.l_l+l_.l_r)/2<0.3f) {
       l = 0.26f;
     }
   } else if (chassis_mode_ == ChassisMode::STEP_LENGTH ||
@@ -969,7 +958,7 @@ void WheelLeggedChassis::Reference() {
 void WheelLeggedChassis::Controller() {
   if (power_control_.two_wheels_mode || two_wheels_mode_) {
     CrawlController();
-    SupportForce(SupportForceMode::CRAWL);
+    SupportForce(SupportForceMode::STARTUP);
   } else {
     LocomotionController();
     SupportForce(SupportForceMode::NORMAL);
@@ -1025,8 +1014,8 @@ void WheelLeggedChassis::LocomotionController() {
   } else {
     float32_t factor_data[4][10] = {{f, f, f, f, 1, 1, 1, 1, f, f},
                                     {f, f, f, f, 1, 1, 1, 1, f, f},
-                                    {f, f, f, f, 1, 1, 1, 1, f, f},
-                                    {f, f, f, f, 1, 1, 1, 1, f, f}};
+                                    {1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+                                    {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}};
     factor = Matrix_f32<4, 10>(factor_data);
   }
 
@@ -1147,8 +1136,8 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
   float F_g = (p_.m_b / 2 + eta * p_.m_l) * p_.g;
   float F_I = (p_.m_b * (p_.l_c + l_.height) + eta * p_.m_l * l_.height * 2.f) *
               x_.s_dot * x_.phi_dot / (2 * p_.R_l);
-  float startup_force_max = 80.f;
-  float step_force_max=100.f;
+  float startup_force_max = 100.f;
+  float step_force_max = 100.f;
   if (mode == SupportForceMode::NORMAL) {
     if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
       float jump_accel = 0.f;
@@ -1198,9 +1187,6 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
   } else if (mode == SupportForceMode::STARTUP) {
     F_v_l_ = math::limit(F_l_l, -startup_force_max, startup_force_max);
     F_v_r_ = math::limit(F_l_r, -startup_force_max, startup_force_max);
-  } else if (mode == SupportForceMode::CRAWL) {
-    F_v_l_ = F_l + F_g - F_I - u_.T_wl / p_.R_w * sinf(x_.theta_ll);
-    F_v_r_ = F_l + F_g + F_I - u_.T_wr / p_.R_w * sinf(x_.theta_lr);
   }
 
   F_v_l_ -= SpringEquivalentForce(l_.l_l);
@@ -1518,12 +1504,14 @@ float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
          9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.2817f;
 #elif ROBOT_NATIONAL_BLACK
   return -10.825f * powf(leg_length, 4) + 16.196f * powf(leg_length, 3) -
-         9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.304f;
+         9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.2660f;
 #elif ROBOT_LEAGUE_HERO
   return 0.f;  // todo
 #elif ROBOT_NATIONAL_GOLD
+  //  return 3.5291f * powf(leg_length, 3) - 3.1888f * powf(leg_length, 2) +
+  //         1.0692f * leg_length - 0.2621f;
   return -10.825f * powf(leg_length, 4) + 16.196f * powf(leg_length, 3) -
-         9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.4329f;
+         9.2976 * powf(leg_length, 2) + 2.4941f * leg_length - 0.2729f;
 #endif
 }
 
@@ -2803,9 +2791,7 @@ float WheelLeggedChassis::SpringEquivalentForce(const float l) const {
 float WheelLeggedChassis::WheelTorqueEquivalentForce(float wheel_torque,
                                                      float phi_2) {
   return wheel_torque * cosf(phi_2) /
-         (sinf(phi_2) * (p_.leg.A * cosf(phi_2) +
-                         sqrtf(powf(p_.leg.B, 2) - powf(p_.leg.A, 2)) *
-                             powf(sinf(phi_2), 2)));
+         (sinf(phi_2) * Phi2ToLegLength(phi_2));
 }
 
 void WheelLeggedChassis::CalculateKinematicLimit() {
@@ -2855,7 +2841,7 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_READY) {
     limit.velocity_max = kLimit_.velocity_max_step - 0.5;
-  }
+  } // 作者shj也不记得为什么要这么写，但反正碰不到，就留着当彩蛋了
 
   if (l_.height > 0.3f && chassis_mode_ == ChassisMode::NORMAL) {
     limit.velocity_max = math::limitMax(limit.velocity_max, 1.f);
@@ -2930,7 +2916,7 @@ void WheelLeggedChassis::StopFSM() {
   }
 }
 
-/*void WheelLeggedChassis::CrawlController() {
+void WheelLeggedChassis::CrawlController() {
   // 轮速度 spid 控制
   float follow_speed = (x_d_.phi - x_.phi) * 0.3f;
   u_.T_wl = crawl_wheel_left_controller_.calc(
@@ -2955,65 +2941,7 @@ void WheelLeggedChassis::StopFSM() {
                 theta_d,
                 math::radNormalizePI(x_.theta_lr - x_.theta_b)) +
             (u_.T_wr / p_.R_w * cosf(x_.theta_lr) * l_.l_r);
-}*/ //重构
-// C++
-void WheelLeggedChassis::CrawlController() {
-  // 轮速度 spid 控制
-  float follow_speed = (x_d_.phi - x_.phi) * 0.3f;
-  u_.T_wl = crawl_wheel_left_controller_.calc(
-      (-x_d_.s_dot + follow_speed + x_d_.phi_dot * p_.R_l) / p_.R_w,
-      math::dps2radps(wheel_l_->realSpeed()));
-  u_.T_wr = crawl_wheel_right_controller_.calc(
-      (-x_d_.s_dot - follow_speed - x_d_.phi_dot * p_.R_l) / p_.R_w,
-      math::dps2radps(wheel_r_->realSpeed()));
-
-  power_control_.WheelTorqueLimitPid(*this);
-
-  // 先保存轮子扭矩（VirtualModelControl 不会覆盖 wheel torque，但在后面重新赋值以保险）
-  float wheel_torque_l = u_.T_wl;
-  float wheel_torque_r = u_.T_wr;
-
-  // 将轮子扭矩下发
-  motor_torque_.wheel_left = wheel_torque_l;
-  motor_torque_.wheel_right = wheel_torque_r;
-
-  // 原先把腿摆角旋转到车后（保留原有逻辑的条件判断）
-  float rotate_speed = 4.f;
-  if (x_.theta_ll > math::deg2rad(50.f) || x_.theta_ll < math::deg2rad(-120.f)) {
-    u_.T_hl = RotateLeftLeg(rotate_speed);
-  } else {
-    u_.T_hl = 0.f;
-  }
-  if (x_.theta_lr > math::deg2rad(50.f) || x_.theta_lr < math::deg2rad(-120.f)) {
-    u_.T_hr = RotateRightLeg(rotate_speed);
-  } else {
-    u_.T_hr = 0.f;
-  }
-
-  // ----- 模仿 Stop::EXTEND：将腿伸展到最大 -----
-  // 设定目标腿长为最大，使用腿长 PID 计算虚拟支撑力
-  l_d_.l_l = l_d_.l_r = l_d_.height = kLimit_.leg_length_max;
-
-  float F_height = leg_length_controller_.calc(l_d_.height, (l_.l_l + l_.l_r) / 2.f);
-  float F_l_l = leg_length_controller_l_.calc(l_d_.l_l, l_.l_l);
-  float F_l_r = leg_length_controller_r_.calc(l_d_.l_r, l_.l_r);
-
-  // 把 PID 输出作为虚拟支撑力，交给虚拟模型计算髋膝扭矩
-  F_v_l_ = F_l_l;
-  F_v_r_ = F_l_r;
-
-  // 清空手动髋关节扭矩，交由 VirtualModelControl 生成（如果需要保留 rotate 扭矩可注释以下两行）
-  u_.T_hl = 0.f;
-  u_.T_hr = 0.f;
-
-  // 通过虚拟模型计算髋/膝电机扭矩（并更新 motor_torque_.hip_* / .knee_*）
-  VirtualModelControl();
-
-  // 再次确保轮子扭矩不被覆盖
-  motor_torque_.wheel_left = wheel_torque_l;
-  motor_torque_.wheel_right = wheel_torque_r;
 }
-
 void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
                                          TOFComm* tof_comm, float height,
                                          float theta_b,

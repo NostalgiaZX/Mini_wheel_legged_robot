@@ -23,11 +23,11 @@ const float stir_step_angle = 360.f / 10.f;
 #if ROBOT_NATIONAL_SILVER
 float stir_zero_ecd = 22.f;
 #elif ROBOT_NATIONAL_BLACK
-float stir_zero_ecd = 27.f;
+float stir_zero_ecd = -18.16f;
 #elif ROBOT_LEAGUE_HERO
 float stir_zero_ecd = 7.5f;
 #elif ROBOT_NATIONAL_GOLD
-float stir_zero_ecd = 20;
+float stir_zero_ecd = 80.022095f;
 #endif
 
 const float heat_17mm_bullet = 10;
@@ -207,11 +207,11 @@ void Shoot::heatHandle(void) {
   if (referee.connect_.check() && HAL_GetTick() - last_tick_ > 1000) {
     // 距离上次发射大于200ms，用裁判系统数据更新计算热量 //
     // 裁判系统实际延迟较大，增大更新间隔
-    calc_heat_ = referee.power_heat_data_.shooter_17mm_1_barrel_heat;
+    calc_heat_ = referee.power_heat_data_.shooter_17mm_barrel_heat;
   }
   if (referee.connect_.check()) {
-    if (referee.power_heat_data_.shooter_17mm_1_barrel_heat > calc_heat_) {
-      calc_heat_ = referee.power_heat_data_.shooter_17mm_1_barrel_heat;
+    if (referee.power_heat_data_.shooter_17mm_barrel_heat > calc_heat_) {
+      calc_heat_ = referee.power_heat_data_.shooter_17mm_barrel_heat;
     }
   }
   calc_heat_ = math::limitMin(calc_heat_ - cooling_rate_ * 1e-3f, 0);
