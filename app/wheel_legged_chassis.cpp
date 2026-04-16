@@ -126,8 +126,8 @@ void WheelLeggedChassis::StartupController() {
   } else if (startup_state_ == StartupState::ADJUST_LEG_ANGLE) {
     SupportForce(SupportForceMode::STARTUP);
     if (l_.l_l < 0.20f && l_.l_r < 0.20f) {
-      u_.T_hl = math::limit(-30.f * x_.theta_ll, -20.f, 20.f);
-      u_.T_hr = math::limit(-30.f * x_.theta_lr, -20.f, 20.f);
+      u_.T_hl = math::limit(-30.f * x_.theta_ll, -50.f, 50.f);
+      u_.T_hr = math::limit(-30.f * x_.theta_lr, -50.f, 50.f);
     }
   } else if (startup_state_ == StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG) {
     // BACK_ROTATE_LEG
@@ -845,7 +845,7 @@ void WheelLeggedChassis::Reference() {
   // Leg length
   float l = target_height_;
   if (startup_state_ != StartupState::STARTUP_FINISHED) {
-    l = 0.13f;
+    l = 0.f;
   } else if (chassis_mode_ == ChassisMode::STEP_READY_200 &&
              fabs(reference_.delta_yaw) < 1.6f) {
     l = 0.345f;
@@ -1093,7 +1093,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
   float F_g = (p_.m_b / 2 + eta * p_.m_l) * p_.g;
   float F_I = (p_.m_b * (p_.l_c + l_.height) + eta * p_.m_l * l_.height * 2.f) *
               x_.s_dot * x_.phi_dot / (2 * p_.R_l);
-  float startup_force_max = 100.f;
+  float startup_force_max = 300.f;
   float step_force_max = 100.f;
   if (mode == SupportForceMode::NORMAL) {
     if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
