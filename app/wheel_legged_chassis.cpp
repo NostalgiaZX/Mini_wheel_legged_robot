@@ -538,7 +538,6 @@ void WheelLeggedChassis::JumpFSM() {
       step_ready_count_++;
       is50mmstepping=Is50mmStepping();
       if (fabs(body_imu_->azWorld())>4.f&&is50mmstepping&&step_ready_count_>1500) {
-      //if (step_ready_count_>1500) {
       chassis_mode_ = ChassisMode::STEP_CROSS_50;
       //step_flag_ = true;
       step_ready_count_ = 0;
@@ -2673,7 +2672,8 @@ bool WheelLeggedChassis::Is50mmStepping() {
     ws.sum_l+=wheel_l_->control_data_.fdb_speed;
     ws.sum_r+=wheel_r_->control_data_.fdb_speed;
   }
-  return (ws.diff_l>0.18f||ws.diff_r>0.18f);
+  float speed_threshold_50mm=0.3f;
+  return ((ws.diff_l>0.18f||ws.diff_r>0.18f)&&x_.s_dot>speed_threshold_50mm);
 }
 bool WheelLeggedChassis::IsLegPossiblyInterfereWithGimbal() const {
   return x_.theta_ll > math::deg2rad(120) ||
