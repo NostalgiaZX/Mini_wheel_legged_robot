@@ -579,7 +579,7 @@ void WheelLeggedChassis::JumpFSM() {
       chassis_mode_ = ChassisMode::NORMAL;
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_READY_HAND) {
-    if (l_.height < 0.125f) {
+    if (l_.height < 0.11f) {
       chassis_mode_ = ChassisMode::JUMP_JUMP;
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_READY) {
@@ -864,7 +864,7 @@ void WheelLeggedChassis::Reference() {
              fabs(reference_.delta_yaw) < 1.6f) {
     l = 0.13f;
   } else if (chassis_mode_ == ChassisMode::JUMP_READY_HAND) {
-    l = 0.1f;
+    l = 0.07f;
   } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
     l = 0.1f;
     // } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
@@ -1101,7 +1101,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       if (jump_target_ == JumpTarget::STEP200) {
         jump_accel = 3.f;
       } else if (jump_target_ == JumpTarget::BY_HAND) {
-        jump_accel = 3.f;
+        jump_accel = 5.5f;
       } else if (jump_target_ == JumpTarget::STEP300) {
         jump_accel = 4.2f;
       } else if (jump_target_ == JumpTarget::SLOPE) {
@@ -1451,7 +1451,7 @@ float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
          9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.2817f;
 #elif ROBOT_NATIONAL_BLACK
   return -10.825f * powf(leg_length, 4) + 16.196f * powf(leg_length, 3) -
-         9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.2660f;
+         9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.3260f;
 #elif ROBOT_LEAGUE_HERO
   return 0.f;  // todo
 #elif ROBOT_NATIONAL_GOLD

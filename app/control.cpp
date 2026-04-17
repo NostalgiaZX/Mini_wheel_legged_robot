@@ -533,13 +533,17 @@ void robotControl(void) {
     chassis.SetTarget(target_velocity, target_yaw_velocity, chassis_error);
     chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
 #if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_NATIONAL_GOLD
-    // chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP300);
-    // if (rc.channel_.dial_wheel < -200) {
-    //   chassis.JumpStart();
-    // } else if (rc.channel_.dial_wheel > 200) {
-    //   chassis.ForceNormal();
-    // }
+     //chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP300);
+     //if (rc.channel_.dial_wheel < -200) {
+     //  chassis.JumpStart();
+     //} else if (rc.channel_.dial_wheel > 200) {
+     //  chassis.ForceNormal();
+     //}
 #endif
+    if (rc.channel_.l_col > 600) {
+      chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::BY_HAND);
+      chassis.JumpStart_Hand();
+    }
     gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
 
     shoot.fricOff();
