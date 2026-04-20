@@ -1360,14 +1360,7 @@ void WheelLeggedChassis::WheelTorqueCompensation() {
   //                                             omega_r);
   //   }
   // }
-  if (slip_control_mode_ == IsUsingNewSlipControl::OLD) {
-    // 打滑控制
-    const float offset = wheel_slip_controller_.calc(a_x_imu_, a_x_wheel_);
-    u_.T_wl += offset;
-    u_.T_wr += offset;
-  }
   // 打滑控制version2 模型自适应力矩补偿
-  if (slip_control_mode_ == IsUsingNewSlipControl::NEW) {
     model_adapt_.wheel_speed_actual_l = math::dps2radps(wheel_l_->realSpeed());
     model_adapt_.wheel_speed_actual_r = math::dps2radps(wheel_r_->realSpeed());
 
@@ -1385,7 +1378,6 @@ void WheelLeggedChassis::WheelTorqueCompensation() {
     u_.T_wr += model_adapt_.T_wr_compensate;
     u_.T_hl += model_adapt_.T_hl_compensate;
     u_.T_hr += model_adapt_.T_hr_compensate;
-  }
 }
 
 void WheelLeggedChassis::GroundSupportForce() {

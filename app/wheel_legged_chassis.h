@@ -69,10 +69,6 @@ class WheelLeggedChassis {
     PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG,
     PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY
   };
-  enum class IsUsingNewSlipControl {
-    OLD,
-    NEW
-  } slip_control_mode_;
   bool zero_calibrated = false;
   uint16_t zero_calibrated_count = 0;
 
