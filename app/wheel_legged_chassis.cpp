@@ -913,8 +913,6 @@ void WheelLeggedChassis::Controller() {
     LocomotionController();
     SupportForce(SupportForceMode::NORMAL);
   }
-  // LocomotionController();
-  // SupportForce(SupportForceMode::NORMAL);
 
   VirtualModelControl();
 }
@@ -986,7 +984,6 @@ void WheelLeggedChassis::LocomotionController() {
   static Matrix_f32<10, 1> x_delta;
   x_delta = x_d - x;
 
-  // static Matrix_f32<10, 1> x_factor;
 
   static Matrix_f32<4, 1> u;
 
@@ -1000,7 +997,6 @@ void WheelLeggedChassis::LocomotionController() {
   HipTorqueCompensation();
   WheelTorqueCompensation();
 
-  // x_delta = x_delta.cwiseProduct(x_factor);
   power_control_.WheelTorqueLimitLqr(*this, K, x_delta);
 
   // 最终发送给轮电机的力矩
