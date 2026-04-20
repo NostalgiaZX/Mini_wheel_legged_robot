@@ -11,7 +11,7 @@ WheelLeggedChassis::Parameter parameter = {
     0.06,
     0.225,
     0.0655191,
-    18,
+    16,
     1.571,
     0.32,
 
@@ -221,4 +221,4 @@ const Matrix_f32<10, 4> B20(B20_data);
 
 }  // namespace chassis_fit
 
-#endif  // PARAMETER_NATIONAL_GOLD_H
+#endif // PARAMETER_NATIONAL_GOLD_H
