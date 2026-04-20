@@ -496,7 +496,7 @@ void robotControl(void) {
   else if (rc.switch_.l == RC::MID && rc.switch_.r == RC::UP) {
     gimbalChassisStartup();
     chassis.two_wheels_mode_ = false;
-    chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
+    chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::CONTROL);
 #ifndef NO_GIMBAL
     ChassisTargetCalculation(r_col * remote::chassis_speed_rate,
                              -r_row * remote::chassis_speed_rate,
