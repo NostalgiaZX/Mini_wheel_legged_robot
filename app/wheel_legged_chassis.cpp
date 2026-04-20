@@ -698,25 +698,7 @@ void WheelLeggedChassis::Reference() {
       x_.s_dot - kinematic_limit_.acceleration_max,
       x_.s_dot + kinematic_limit_.acceleration_max);
 
-  float w_max = 5.f;
-
-  // Limit the support force of the ground against the inner leg during turning
-  // to be positive. So that the robot will not flip over because of centrifugal
-  // force.
-  // float eta = 0.4f;
-  // float max_product =
-  //     (0.5f * p_.m_b * p_.g) * (2 * p_.R_l) /
-  //     (p_.m_b * (p_.l_c + l_.height) + eta * p_.m_l * l_.height * 2.f);
-  // float k = 1.f;
-  // float factor;
-  // if (l_.height > 0.2f) {
-  //   factor = 25.f;
-  // } else {
-  //   factor = 12.f;
-  // }
-  // if (fabs(x_.s_dot * reference_.delta_yaw * factor) > max_product) {
-  //   k = max_product / fabs(x_.s_dot * reference_.delta_yaw * factor);
-  // }
+  float w_max = 5.f; // TODO 限制高速转弯防侧倾翻车
 
   // locomotion
   x_d_.s = (displacement_mode_ == Displacement::CONTROL && slip_factor_ > 0.8f)
@@ -724,7 +706,7 @@ void WheelLeggedChassis::Reference() {
                : x_.s;
   x_d_.s_dot = target_velocity;
   x_d_.phi =
-      x_.phi + math::limit(reference_.delta_yaw/* * 6.f * k*/, -w_max, w_max);
+      x_.phi + math::limit(reference_.delta_yaw, -w_max, w_max);
   x_d_.phi_dot =
       math::limit(reference_.yaw_velocity, -kinematic_limit_.yaw_velocity_max,
                   kinematic_limit_.yaw_velocity_max);
@@ -1007,58 +989,6 @@ void WheelLeggedChassis::LocomotionController() {
   // static Matrix_f32<10, 1> x_factor;
 
   static Matrix_f32<4, 1> u;
-
-  // Use bisection to obtain a coefficient which multiplies on the first four
-  // columns of the matrix (which are determined by user input) to limit the
-  // wheel motor torque output so that wheel slip can be avoided.
-  // float left = 0.f;
-  // float right = 1.f;
-  // float k = 0.5f;
-  //
-  // float eta = 0.4f;
-  // float F_I = (p_.m_b * (p_.l_c + l_.height) + eta * p_.m_l * l_.height * 2.f) *
-  //             x_.s_dot * x_.phi_dot / (2 * p_.R_l);
-  // F_I = math::limit(F_I, -0.5f * p_.m_b * p_.g, 0.5f * p_.m_b * p_.g);
-  //
-  // for (uint8_t i = 0; i < 5; i++) {
-  //   k = (left + right) / 2.f;
-  //
-  //   // Multiply the coefficient on the first four columns
-  //   {
-  //     float32_t x_factor_data[10][1] = {k,   k,   k,   k,   1.f,
-  //                                       1.f, 1.f, 1.f, 1.f, 1.f};
-  //     x_factor = Matrix_f32<10, 1>(x_factor_data);
-  //   }
-  //
-  //   // Calculate u
-  //   // u = -K(x - x_d)
-  //   u = K * (x_delta.cwiseProduct(x_factor));
-  //
-  //   float t_l = u.at(0);
-  //   float t_r = u.at(1);
-  //
-  //   // One small trick here is that mu can be set a little higher than actual
-  //   // value. This makes the robot more flexible when turning. Although the
-  //   // wheel will slip a little bit but this can be tolerated.
-  //   float mu = 0.8f;
-  //   float f_l_max = mu * (0.5f * p_.m_b * p_.g - F_I);
-  //   float f_r_max = mu * (0.5f * p_.m_b * p_.g + F_I);
-  //
-  //   if (f_l_max < t_l / p_.R_w || f_r_max < t_r / p_.R_w) {
-  //     right = k;
-  //     continue;
-  //   }
-  //
-  //   float f_centripetal = sqrtf(powf(f_l_max, 2) - powf(t_l / p_.R_w, 2)) +
-  //                         sqrtf(powf(f_r_max, 2) - powf(t_r / p_.R_w, 2));
-  //   if (f_centripetal < p_.m_b * x_.s_dot * x_.phi_dot) {
-  //     right = k;
-  //   } else {
-  //     left = k;
-  //   }
-  // }
-  //
-  // friction_control_k_ = k;
 
   // LQR计算得到的力矩
   u = K * x_delta;
