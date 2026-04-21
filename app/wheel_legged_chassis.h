@@ -573,11 +573,11 @@ class WheelLeggedChassis {
   uint16_t step_sample_count_ = 0;
   const uint16_t kStepSampleTime = 100;
   uint16_t step_cross_50_count_ = 0;
-  const uint16_t kStepCross50Time = 150;
+  const uint16_t kStepCross50Time = 180;
   uint16_t step_hold_50_count_ = 0;
-  const uint16_t kStephold50Time = 400;
+  const uint16_t kStephold50Time = 150;
   uint16_t step_brake_50_count_ = 0;
-  const uint16_t kStepBrake50Time = 150;
+  const uint16_t kStepBrake50Time = 0;
   uint16_t step_angle_count_ = 0;
   const uint16_t kStepAngleTime = 50;
   uint16_t step_length_count_ = 0;
