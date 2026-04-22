@@ -457,7 +457,7 @@ void WheelLeggedChassis::Observer() {
   float last_s_dot = x_.s_dot;
 
   x_.s = -p_.R_w / 2 * (wheel_l_rad + wheel_r_rad);
-  x_.s_dot = -p_.R_w / 2 * (wheel_l_radps + wheel_r_radps);
+  x_.s_dot = 0.9f * x_.s_dot - 0.1f * p_.R_w / 2 * (wheel_l_radps + wheel_r_radps);
   x_.phi = math::deg2rad(body_imu_->yaw());
   x_.phi_dot = math::deg2rad(body_imu_->wzSensor());
   x_.theta_b = math::deg2rad(body_imu_->pitch());
