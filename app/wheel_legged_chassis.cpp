@@ -937,72 +937,97 @@ void WheelLeggedChassis::LocomotionController() {
   // K is a function of the lengths of legs
   // Calculate K with the result of function fit in MATLAB
   static Matrix_f32<4, 10> K;
-  K = chassis_fit::K00 + chassis_fit::K01 * l_.l_r + chassis_fit::K10 * l_.l_l +
-      chassis_fit::K02 * powf(l_.l_r, 2) +
-      chassis_fit::K11 * (l_.l_l * l_.l_r) + chassis_fit::K20 * powf(l_.l_l, 2);
+  const float l_l = l_.l_l;
+  const float l_r = l_.l_r;
+  const float ll = l_l * l_l;
+  const float lr = l_l * l_r;
+  const float rr = l_r * l_r; {
+    float32_t* const pK = &K.at(0);
+    const float32_t* const p00 = &chassis_fit::K00_data[0][0];
+    const float32_t* const p01 = &chassis_fit::K01_data[0][0];
+    const float32_t* const p10 = &chassis_fit::K10_data[0][0];
+    const float32_t* const p02 = &chassis_fit::K02_data[0][0];
+    const float32_t* const p11 = &chassis_fit::K11_data[0][0];
+    const float32_t* const p20 = &chassis_fit::K20_data[0][0];
+    for (int i = 0; i < 4 * 10; ++i) {
+      pK[i] =
+          p00[i] + p01[i] * l_r + p10[i] * l_l + p02[i] * rr + p11[i] * lr + p20
+          [i] * ll;
+    }
+  }
 
   // The robot will focus on keeping the legs straight when slipping to recover
   // more quickly.
   float f = slip_factor_ * 0.5f + 0.5f;
-
-  static Matrix_f32<4, 10> factor;
-  if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
-    float32_t factor_data[4][10] = {{0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
-                                    {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
-                                    {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
-                                    {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}};
-    factor = Matrix_f32<4, 10>(factor_data);
-  } else if (chassis_mode_ == ChassisMode::JUMP_HOLD ||
-             chassis_mode_ == ChassisMode::JUMP_LAND) {
-    float32_t factor_data[4][10] = {{0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
-                                    {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
-                                    {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
-                                    {0, 0, 0, 0, 1, 1, 1, 1, 0, 0}};
-    factor = Matrix_f32<4, 10>(factor_data);
-  } else if (chassis_mode_ == ChassisMode::STEP_RECOVER ||
-             chassis_mode_ == ChassisMode::STEP_ANGLE ||
-             chassis_mode_ == ChassisMode::STEP_LENGTH) {
-    float r = 0.5f;
-    float32_t factor_data[4][10] = {{0, 0, 0, 0, r, r, r, r, 0, 0},
-                                    {0, 0, 0, 0, r, r, r, r, 0, 0},
-                                    {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
-                                    {0, 0, 0, 0, 1, 1, 1, 1, 0, 0}};
-    factor = Matrix_f32<4, 10>(factor_data);
-  } else {
-    float32_t factor_data[4][10] = {{f, f, f, f, 1, 1, 1, 1, f, f},
-                                    {f, f, f, f, 1, 1, 1, 1, f, f},
-                                    {1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
-                                    {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}};
-    factor = Matrix_f32<4, 10>(factor_data);
-  }
-
-  K = K.cwiseProduct(factor);
-
-  // Convert state from structure to Eigen vector type
-  static Matrix_f32<10, 1> x;
   {
-    float32_t x_data[10][1] = {x_.s,          x_.s_dot,        x_.phi,
-                               x_.phi_dot,    x_.theta_ll,     x_.theta_ll_dot,
-                               x_.theta_lr,   x_.theta_lr_dot, x_.theta_b,
-                               x_.theta_b_dot};
-    x = Matrix_f32<10, 1>(x_data);
+    float32_t* const pK = &K.at(0);
+    const auto apply = [pK](const float32_t f_row[4][10]) {
+      const float32_t* pf = &f_row[0][0];
+      for (int i = 0; i < 4 * 10; ++i)
+        pK[i] *= pf[i];
+    };
+    if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
+      static const float32_t fd[4][10] = {{0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
+                                          {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
+                                          {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
+                                          {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}};
+      apply(fd);
+    } else if (chassis_mode_ == ChassisMode::JUMP_HOLD ||
+               chassis_mode_ == ChassisMode::JUMP_LAND) {
+      static const float32_t fd[4][10] = {{0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
+                                          {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
+                                          {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
+                                          {0, 0, 0, 0, 1, 1, 1, 1, 0, 0}};
+      apply(fd);
+    } else if (chassis_mode_ == ChassisMode::STEP_RECOVER ||
+               chassis_mode_ == ChassisMode::STEP_ANGLE ||
+               chassis_mode_ == ChassisMode::STEP_LENGTH) {
+      const float r = 0.5f;
+      const float32_t fd[4][10] = {{0, 0, 0, 0, r, r, r, r, 0, 0},
+                                   {0, 0, 0, 0, r, r, r, r, 0, 0},
+                                   {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
+                                   {0, 0, 0, 0, 1, 1, 1, 1, 0, 0}};
+      apply(fd);
+    } else {
+      const float32_t fd[4][10] = {{f, f, f, f, 1, 1, 1, 1, f, f},
+                                   {f, f, f, f, 1, 1, 1, 1, f, f},
+                                   {1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+                                   {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}};
+      apply(fd);
+    }
   }
 
-  static Matrix_f32<10, 1> x_d;
+  static Matrix_f32<10, 1> x_delta; {
+    float32_t* const d = &x_delta.at(0);
+    d[0] = x_d_.s - x_.s;
+    d[1] = x_d_.s_dot - x_.s_dot;
+    d[2] = x_d_.phi - x_.phi;
+    d[3] = x_d_.phi_dot - x_.phi_dot;
+    d[4] = x_d_.theta_ll - x_.theta_ll;
+    d[5] = x_d_.theta_ll_dot - x_.theta_ll_dot;
+    d[6] = x_d_.theta_lr - x_.theta_lr;
+    d[7] = x_d_.theta_lr_dot - x_.theta_lr_dot;
+    d[8] = x_d_.theta_b - x_.theta_b;
+    d[9] = x_d_.theta_b_dot - x_.theta_b_dot;
+  }
+
+  float u_kin[4] = {0, 0, 0, 0}; // K[:,0:4] * x_delta[0:4]
+  float u_rest[4] = {0, 0, 0, 0}; // K[:,4:10] * x_delta[4:10]
   {
-    float32_t x_d_data[10][1] = {
-        x_d_.s,        x_d_.s_dot,        x_d_.phi,      x_d_.phi_dot,
-        x_d_.theta_ll, x_d_.theta_ll_dot, x_d_.theta_lr, x_d_.theta_lr_dot,
-        x_d_.theta_b,  x_d_.theta_b_dot};
-    x_d = Matrix_f32<10, 1>(x_d_data);
+    const float32_t* const pK = &K.at(0);
+    const float32_t* const pd = &x_delta.at(0);
+    for (int row = 0; row < 4; ++row) {
+      const float32_t* Krow = pK + row * 10;
+      float acc_kin = 0.f;
+      for (int j = 0; j < 4; ++j)
+        acc_kin += Krow[j] * pd[j];
+      float acc_rest = 0.f;
+      for (int j = 4; j < 10; ++j)
+        acc_rest += Krow[j] * pd[j];
+      u_kin[row] = acc_kin;
+      u_rest[row] = acc_rest;
+    }
   }
-
-  static Matrix_f32<10, 1> x_delta;
-  x_delta = x_d - x;
-
-  static Matrix_f32<10, 1> x_factor;
-
-  static Matrix_f32<4, 1> u;
 
   // Use bisection to obtain a coefficient which multiplies on the first four
   // columns of the matrix (which are determined by user input) to limit the
@@ -1011,42 +1036,36 @@ void WheelLeggedChassis::LocomotionController() {
   float right = 1.f;
   float k = 0.5f;
 
-  float eta = 0.4f;
+  const float eta = 0.4f;
   float F_I = (p_.m_b * (p_.l_c + l_.height) + eta * p_.m_l * l_.height * 2.f) *
               x_.s_dot * x_.phi_dot / (2 * p_.R_l);
   F_I = math::limit(F_I, -0.5f * p_.m_b * p_.g, 0.5f * p_.m_b * p_.g);
 
+  float t_l = 0.f, t_r = 0.f, t_hl = 0.f, t_hr = 0.f;
   for (uint8_t i = 0; i < 5; i++) {
     k = (left + right) / 2.f;
 
-    // Multiply the coefficient on the first four columns
-    {
-      float32_t x_factor_data[10][1] = {k,   k,   k,   k,   1.f,
-                                        1.f, 1.f, 1.f, 1.f, 1.f};
-      x_factor = Matrix_f32<10, 1>(x_factor_data);
-    }
-
-    // Calculate u
-    // u = -K(x - x_d)
-    u = K * (x_delta.cwiseProduct(x_factor));
-
-    float t_l = u.at(0);
-    float t_r = u.at(1);
+    // u = K * (x_delta .* x_factor), where x_factor = [k,k,k,k,1,1,1,1,1,1]
+    t_l = k * u_kin[0] + u_rest[0];
+    t_r = k * u_kin[1] + u_rest[1];
+    t_hl = k * u_kin[2] + u_rest[2];
+    t_hr = k * u_kin[3] + u_rest[3];
 
     // One small trick here is that mu can be set a little higher than actual
     // value. This makes the robot more flexible when turning. Although the
     // wheel will slip a little bit but this can be tolerated.
-    float mu = 0.8f;
-    float f_l_max = mu * (0.5f * p_.m_b * p_.g - F_I);
-    float f_r_max = mu * (0.5f * p_.m_b * p_.g + F_I);
+    const float mu = 0.8f;
+    const float f_l_max = mu * (0.5f * p_.m_b * p_.g - F_I);
+    const float f_r_max = mu * (0.5f * p_.m_b * p_.g + F_I);
 
     if (f_l_max < t_l / p_.R_w || f_r_max < t_r / p_.R_w) {
       right = k;
       continue;
     }
 
-    float f_centripetal = sqrtf(powf(f_l_max, 2) - powf(t_l / p_.R_w, 2)) +
-                          sqrtf(powf(f_r_max, 2) - powf(t_r / p_.R_w, 2));
+    const float f_centripetal =
+        sqrtf(powf(f_l_max, 2) - powf(t_l / p_.R_w, 2)) +
+        sqrtf(powf(f_r_max, 2) - powf(t_r / p_.R_w, 2));
     if (f_centripetal < p_.m_b * x_.s_dot * x_.phi_dot) {
       right = k;
     } else {
@@ -1057,15 +1076,20 @@ void WheelLeggedChassis::LocomotionController() {
   friction_control_k_ = k;
 
   // LQR计算得到的力矩
-  u_.T_wl = u.at(0);
-  u_.T_wr = u.at(1);
-  u_.T_hl = u.at(2);
-  u_.T_hr = u.at(3);
+  u_.T_wl = t_l;
+  u_.T_wr = t_r;
+  u_.T_hl = t_hl;
+  u_.T_hr = t_hr;
 
   HipTorqueCompensation();
   WheelTorqueCompensation();
-
-  x_delta = x_delta.cwiseProduct(x_factor);
+  {
+    float32_t* const d = &x_delta.at(0);
+    d[0] *= k;
+    d[1] *= k;
+    d[2] *= k;
+    d[3] *= k;
+  }
   power_control_.WheelTorqueLimitLqr(*this, K, x_delta);
 
   // 最终发送给轮电机的力矩
@@ -1146,81 +1170,53 @@ void WheelLeggedChassis::VirtualModelControl() {
   // p = [l, theta_li], l and theta_li are leg length and leg angle respectively
   // q = [alpha, beta], alpha and beta are the angle of thigh and mirrored thigh
   // with respect to the normal of the body respectively, representing the
-  // rotation angle of hip motor and knee motor
-  // Jacobian of p with respect to q
-  static Matrix_f32<2, 2> left_leg_jacobian;
-  {
-    float32_t left_leg_jacobian_data[2][2] = {
-        {SimilarPartialLHip(l_.phi_2_l), SimilarPartialLKnee(l_.phi_2_l)},
-        {SimilarPartialThetaHip(), SimilarPartialThetaKnee()}};
-    left_leg_jacobian = Matrix_f32<2, 2>(left_leg_jacobian_data);
-  }
+  // rotation angle of hip motor and knee motor.
+  // Jacobian of p w.r.t. q, per leg:
+  //   J = [[a, b],     a = ∂l/∂α      b = ∂l/∂β
+  //        [c, d]]     c = ∂θ/∂α      d = ∂θ/∂β
+  // Forward:  T = J^T * v         -> T0 = a*v0 + c*v1,  T1 = b*v0 + d*v1
+  // Feedback: v = (J^-1)^T * T    -> det = a*d - b*c
+  //                                  v0 = ( d*T0 - c*T1) / det
+  //                                  v1 = (-b*T0 + a*T1) / det
+  const float J00_l = SimilarPartialLHip(l_.phi_2_l);
+  const float J01_l = SimilarPartialLKnee(l_.phi_2_l);
+  const float J10_l = SimilarPartialThetaHip();
+  const float J11_l = SimilarPartialThetaKnee();
 
-  static Matrix_f32<2, 2> right_leg_jacobian;
-  {
-    float32_t right_leg_jacobian_data[2][2] = {
-        {SimilarPartialLHip(l_.phi_2_r), SimilarPartialLKnee(l_.phi_2_r)},
-        {SimilarPartialThetaHip(), SimilarPartialThetaKnee()}};
-    right_leg_jacobian = Matrix_f32<2, 2>(right_leg_jacobian_data);
-  }
+  const float J00_r = SimilarPartialLHip(l_.phi_2_r);
+  const float J01_r = SimilarPartialLKnee(l_.phi_2_r);
+  const float J10_r = SimilarPartialThetaHip();
+  const float J11_r = SimilarPartialThetaKnee();
 
-  // Vector of virtual torque and support force
-  // v = [F_v, T_v]
-  static Matrix_f32<2, 1> virtual_left;
-  {
-    float32_t virtual_left_data[2][1] = {F_v_l_, u_.T_hl};
-    virtual_left = Matrix_f32<2, 1>(virtual_left_data);
-  }
-  static Matrix_f32<2, 1> virtual_right;
-  {
-    float32_t virtual_right_data[2][1] = {F_v_r_, u_.T_hr};
-    virtual_right = Matrix_f32<2, 1>(virtual_right_data);
-  }
-
-  // Vector of hip motor torque and wheel motor torque on either side
-  // T  = [T_h, T_k]
-  // T = J^T * v
-  static Matrix_f32<2, 1> torque_left;
-  torque_left = left_leg_jacobian.transpose() * virtual_left;
-  static Matrix_f32<2, 1> torque_right;
-  torque_right = right_leg_jacobian.transpose() * virtual_right;
-
-  // Save the result
-  motor_torque_.hip_left = torque_left.at(0);
-  motor_torque_.knee_left = torque_left.at(1);
-  motor_torque_.hip_right = torque_right.at(0);
-  motor_torque_.knee_right = torque_right.at(1);
+  // Forward: motor torques from virtual force / hip torque.
+  motor_torque_.hip_left = J00_l * F_v_l_ + J10_l * u_.T_hl;
+  motor_torque_.knee_left = J01_l * F_v_l_ + J11_l * u_.T_hl;
+  motor_torque_.hip_right = J00_r * F_v_r_ + J10_r * u_.T_hr;
+  motor_torque_.knee_right = J01_r * F_v_r_ + J11_r * u_.T_hr;
 
   // TODO: should be moved to observer?
-  // Calculate feedback virtual support force and torque of hip
-  // For ground support force calculation
-  static Matrix_f32<2, 1> torque_left_feedback;
-  {
-    float32_t torque_left_feedback_data[2][1] = {hip_l_->motor_data_.current,
-                                                 knee_l_->motor_data_.current};
-    torque_left_feedback = Matrix_f32<2, 1>(torque_left_feedback_data);
-  }
-  static Matrix_f32<2, 1> torque_right_feedback;
-  {
-    float32_t torque_right_feedback_data[2][1] = {hip_r_->motor_data_.current,
-                                                  knee_r_->motor_data_.current};
-    torque_right_feedback = Matrix_f32<2, 1>(torque_right_feedback_data);
-  }
+  // Feedback: virtual force / hip torque from measured joint currents.
+  const float T_hip_l = hip_l_->motor_data_.current;
+  const float T_knee_l = knee_l_->motor_data_.current;
+  const float T_hip_r = hip_r_->motor_data_.current;
+  const float T_knee_r = knee_r_->motor_data_.current;
 
-  // v = (J^(-1))^T * T
-  static Matrix_f32<2, 1> virtual_left_feedback;
-  virtual_left_feedback =
-      left_leg_jacobian.inverse().transpose() * torque_left_feedback;
-  static Matrix_f32<2, 1> virtual_right_feedback;
-  virtual_right_feedback =
-      right_leg_jacobian.inverse().transpose() * torque_right_feedback;
+  const float det_l = J00_l * J11_l - J01_l * J10_l;
+  const float det_r = J00_r * J11_r - J01_r * J10_r;
+  const float inv_det_l = 1.f / det_l;
+  const float inv_det_r = 1.f / det_r;
 
-  v_l_.F = virtual_left_feedback.at(0) + SpringEquivalentForce(l_.l_l) +
+  const float F_fb_l = (J11_l * T_hip_l - J10_l * T_knee_l) * inv_det_l;
+  const float T_fb_l = (-J01_l * T_hip_l + J00_l * T_knee_l) * inv_det_l;
+  const float F_fb_r = (J11_r * T_hip_r - J10_r * T_knee_r) * inv_det_r;
+  const float T_fb_r = (-J01_r * T_hip_r + J00_r * T_knee_r) * inv_det_r;
+
+  v_l_.F = F_fb_l + SpringEquivalentForce(l_.l_l) +
            WheelTorqueEquivalentForce(motor_torque_.wheel_left, l_.phi_2_l);
-  v_l_.T_h = virtual_left_feedback.at(1);
-  v_r_.F = virtual_right_feedback.at(0) + SpringEquivalentForce(l_.l_r) +
+  v_l_.T_h = T_fb_l;
+  v_r_.F = F_fb_r + SpringEquivalentForce(l_.l_r) +
            WheelTorqueEquivalentForce(motor_torque_.wheel_right, l_.phi_2_r);
-  v_r_.T_h = virtual_right_feedback.at(1);
+  v_r_.T_h = T_fb_r;
 }
 
 void WheelLeggedChassis::AddLegLength(float delta) {
