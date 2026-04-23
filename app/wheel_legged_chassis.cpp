@@ -609,7 +609,7 @@ void WheelLeggedChassis::JumpFSM() {
 
     float jump_speed_threshold = 2.f;
     if (jump_target_ == JumpTarget::STEP300) {
-      jump_speed_threshold = 2.1f;
+      jump_speed_threshold = 2.4f;
     } else if (jump_target_ == JumpTarget::STEP200) {
       jump_speed_threshold = 1.f;
     } else if (jump_target_ == JumpTarget::SLOPE) {
@@ -639,7 +639,7 @@ void WheelLeggedChassis::JumpFSM() {
         tof_data_.jump_abort_threshold.delta_yaw) {
       chassis_mode_ = ChassisMode::NORMAL;
     }
-    if (l_.height > 0.34f) {
+    if ((l_.l_l + l_.l_r)/2.f > 0.34f) {
       chassis_mode_ = ChassisMode::JUMP_HOLD;
       jump_hold_count_ = 0;
     }
@@ -774,7 +774,7 @@ void WheelLeggedChassis::Reference() {
         math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.20f, 0);
 #elif ROBOT_NATIONAL_GOLD
     jump_target_distance_ =
-        math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.20f, 0);
+        math::limitMin(x_.s_dot * kJumpTime - 0.40f, 0);
 #endif
   }
   // 200mm台阶
@@ -784,7 +784,7 @@ void WheelLeggedChassis::Reference() {
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.25f, 0);
 #elif ROBOT_NATIONAL_GOLD
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.25f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.15f, 0);
 #endif
   }
   // 倒飞坡
@@ -794,7 +794,7 @@ void WheelLeggedChassis::Reference() {
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.20f, 0);
 #elif ROBOT_NATIONAL_GOLD
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.30f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.15f, 0);
 #endif
   }
 
@@ -808,8 +808,8 @@ void WheelLeggedChassis::Reference() {
     x_d_.theta_ll /= 1.f;
     x_d_.theta_lr /= 1.f;
 #elif ROBOT_NATIONAL_GOLD
-    x_d_.theta_ll -= math::deg2rad(4.f);
-    x_d_.theta_lr -= math::deg2rad(4.f);
+    x_d_.theta_ll /= 1.f;
+    x_d_.theta_lr /= 1.f;
 #endif
   }
   // 调整落地姿态
@@ -1032,9 +1032,9 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       if (jump_target_ == JumpTarget::STEP200) {
         jump_accel = 3.f;
       } else if (jump_target_ == JumpTarget::BY_HAND) {
-        jump_accel = 5.5f;
+        jump_accel = 3.f;
       } else if (jump_target_ == JumpTarget::STEP300) {
-        jump_accel = 4.2f;
+        jump_accel = 5.5f;
       } else if (jump_target_ == JumpTarget::SLOPE) {
         jump_accel = 4.2f;
       }

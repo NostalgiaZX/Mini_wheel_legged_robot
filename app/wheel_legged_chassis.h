@@ -583,7 +583,7 @@ class WheelLeggedChassis {
   const uint16_t kSquatTime = 10;
 
   float jump_target_distance_;
-  const float kJumpTime = 0.367f;
+  const float kJumpTime = 0.39f;
   const float kStepTime = 0.4f;
 
   JumpTarget jump_target_ = JumpTarget::STEP300;
