@@ -594,14 +594,14 @@ void WheelLeggedChassis::JumpFSM() {
     if (step_cross_50_count_ > kStepCross50Time) {
       chassis_mode_ = ChassisMode::STEP_LAND_50;
       step_cross_50_count_ = 0;
-      step_hold_50_count_ = 0;
+      step_land_50_count_ = 0;
     }
   } else if (chassis_mode_ == ChassisMode::STEP_LAND_50) {
-    step_hold_50_count_++;
+    step_land_50_count_++;
     //if (step_hold_50_count_ > kStephold50Time && ground_factor_>0.7f) {
-    if (step_hold_50_count_ > kStephold50Time && ground_factor_>0.6f) {
+    if (step_land_50_count_ > kStepland50Time && ground_factor_>0.6f) {
       chassis_mode_ = ChassisMode::STEP_BRAKE_50;
-      step_hold_50_count_ = 0;
+      step_land_50_count_ = 0;
       step_brake_50_count_ = 0;
     }
   } else if (chassis_mode_ == ChassisMode::STEP_BRAKE_50) {
@@ -780,8 +780,8 @@ void WheelLeggedChassis::Reference() {
     x_d_.theta_lr = math::deg2rad(-5.f);
     x_d_.theta_ll = math::deg2rad(-5.f);
   } else if (chassis_mode_ == ChassisMode::STEP_LAND_50) {
-    x_d_.theta_lr = math::deg2rad(10.f);
-    x_d_.theta_ll = math::deg2rad(10.f);
+    x_d_.theta_lr = math::deg2rad(20.f);
+    x_d_.theta_ll = math::deg2rad(20.f);
   } else if (chassis_mode_ == ChassisMode::STEP_BRAKE_50) {
     x_d_.theta_lr = math::deg2rad(10.f);
     x_d_.theta_ll = math::deg2rad(10.f);
@@ -903,9 +903,9 @@ void WheelLeggedChassis::Reference() {
              chassis_mode_ == ChassisMode::STEP_RECOVER) {
     l = 0.1f;
   } else if (chassis_mode_ == ChassisMode::STEP_CROSS_50) {
-    l = 0.20f;
+    l = 0.1f;
   } else if (chassis_mode_ ==ChassisMode::STEP_LAND_50 && chassis_mode_ == ChassisMode::STEP_BRAKE_50) {
-    l = 0.25f;
+    l = 0.3f;
   } else if (chassis_mode_ == ChassisMode::JUMP_READY &&
              fabs(reference_.delta_yaw) < 1.6f) {
     l = 0.13f;
@@ -999,8 +999,9 @@ void WheelLeggedChassis::LocomotionController() {
                                     {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}};
     factor = Matrix_f32<4, 10>(factor_data);
   } else if (chassis_mode_ == ChassisMode::STEP_LAND_50) {
-    float32_t factor_data[4][10] = {{0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
-                                    {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
+    float w=1.f;
+    float32_t factor_data[4][10] = {{0, 0, 0, 0, w, w, w, w, w, w},
+                                    {0, 0, 0, 0, w, w, w, w, w, w},
                                     {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
                                     {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}};
     factor = Matrix_f32<4, 10>(factor_data);
@@ -1175,11 +1176,11 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       F_v_r_ = math::limit(F_l_r, -step_force_max, step_force_max);
     }
       else if (chassis_mode_ == ChassisMode::STEP_CROSS_50) {
-      float step50accel = 2.f;
+      float step50accel = 2.3f;
       F_v_l_ = F_l_l - step50accel*F_g;
       F_v_r_ = F_l_r - step50accel*F_g;
     } else if (chassis_mode_ == ChassisMode::STEP_LAND_50) {
-      float step50holdaccel = 1.f;
+      float step50holdaccel = 1.2f;
       F_v_l_ = F_l_l + step50holdaccel*F_g;
       F_v_r_ = F_l_r + step50holdaccel*F_g;
     }else if (chassis_mode_ == ChassisMode::STEP_BRAKE_50) {
