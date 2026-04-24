@@ -1252,7 +1252,7 @@ void WheelLeggedChassis::SetMotorTorque() {
 }
 
 void WheelLeggedChassis::Predictor() {
-  static Matrix_f32<10, 1> x;
+  //static Matrix_f32<10, 1> x;
   // {
     float32_t x_data[10] = {x_.s,          x_.s_dot,        x_.phi,
                                x_.phi_dot,    x_.theta_ll,     x_.theta_ll_dot,
@@ -1261,7 +1261,7 @@ void WheelLeggedChassis::Predictor() {
   //   x = Matrix_f32<10, 1>(x_data);
   // }
 
-  static Matrix_f32<4, 1> u;
+  //static Matrix_f32<4, 1> u;
   // {
     float32_t u_data[4] = {u_.T_wl, u_.T_wr, u_.T_hl, u_.T_hr};
   //   u = Matrix_f32<4, 1>(u_data);
