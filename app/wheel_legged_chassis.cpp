@@ -820,8 +820,8 @@ void WheelLeggedChassis::Reference() {
     x_d_.theta_ll = math::deg2rad(8.0f);
     x_d_.theta_lr = math::deg2rad(8.0f);
 #elif ROBOT_NATIONAL_BLACK
-    x_d_.theta_ll = math::deg2rad(5.0f);
-    x_d_.theta_lr = math::deg2rad(5.0f);
+    x_d_.theta_ll = math::deg2rad(0.0f);
+    x_d_.theta_lr = math::deg2rad(0.0f);
 #elif ROBOT_NATIONAL_GOLD
     x_d_.theta_ll = math::deg2rad(5.0f);
     x_d_.theta_lr = math::deg2rad(5.0f);
@@ -921,82 +921,98 @@ void WheelLeggedChassis::LocomotionController() {
   // K is a function of the lengths of legs
   // Calculate K with the result of function fit in MATLAB
   static Matrix_f32<4, 10> K;
-  K = chassis_fit::K00 + chassis_fit::K01 * l_.l_r + chassis_fit::K10 * l_.l_l +
-      chassis_fit::K02 * powf(l_.l_r, 2) +
-      chassis_fit::K11 * (l_.l_l * l_.l_r) + chassis_fit::K20 * powf(l_.l_l, 2);
+  const float l_l = l_.l_l;
+  const float l_r = l_.l_r;
+  const float ll = l_l * l_l;
+  const float lr = l_l * l_r;
+  const float rr = l_r * l_r; {
+    float32_t* const pK = &K.at(0);
+    const float32_t* const p00 = &chassis_fit::K00_data[0][0];
+    const float32_t* const p01 = &chassis_fit::K01_data[0][0];
+    const float32_t* const p10 = &chassis_fit::K10_data[0][0];
+    const float32_t* const p02 = &chassis_fit::K02_data[0][0];
+    const float32_t* const p11 = &chassis_fit::K11_data[0][0];
+    const float32_t* const p20 = &chassis_fit::K20_data[0][0];
+    for (int i = 0; i < 4 * 10; ++i) {
+      pK[i] =
+          p00[i] + p01[i] * l_r + p10[i] * l_l + p02[i] * rr + p11[i] * lr + p20
+          [i] * ll;
+    }
+  }
 
   // The robot will focus on keeping the legs straight when slipping to recover
   // more quickly.
   float f = 1.f; //slip_factor_ * 0.5f + 0.5f;
-
-  static Matrix_f32<4, 10> factor;
-  if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
-    float32_t factor_data[4][10] = {{0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
-                                    {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
-                                    {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
-                                    {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}};
-    factor = Matrix_f32<4, 10>(factor_data);
-  } else if (chassis_mode_ == ChassisMode::JUMP_HOLD ||
-             chassis_mode_ == ChassisMode::JUMP_LAND) {
-    float32_t factor_data[4][10] = {{0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
-                                    {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
-                                    {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
-                                    {0, 0, 0, 0, 1, 1, 1, 1, 0, 0}};
-    factor = Matrix_f32<4, 10>(factor_data);
-  } else if (chassis_mode_ == ChassisMode::STEP_RECOVER ||
-             chassis_mode_ == ChassisMode::STEP_ANGLE ||
-             chassis_mode_ == ChassisMode::STEP_LENGTH) {
-    float r = 0.5f;
-    float32_t factor_data[4][10] = {{0, 0, 0, 0, r, r, r, r, 0, 0},
-                                    {0, 0, 0, 0, r, r, r, r, 0, 0},
-                                    {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
-                                    {0, 0, 0, 0, 1, 1, 1, 1, 0, 0}};
-    factor = Matrix_f32<4, 10>(factor_data);
-  } else {
-    float32_t factor_data[4][10] = {{f, f, f, f, 1, 1, 1, 1, f, f},
-                                    {f, f, f, f, 1, 1, 1, 1, f, f},
-                                    {1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
-                                    {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}};
-    factor = Matrix_f32<4, 10>(factor_data);
-  }
-
-  K = K.cwiseProduct(factor);
-
-  // Convert state from structure to Eigen vector type
-  static Matrix_f32<10, 1> x;
   {
-    float32_t x_data[10][1] = {x_.s,          x_.s_dot,        x_.phi,
-                               x_.phi_dot,    x_.theta_ll,     x_.theta_ll_dot,
-                               x_.theta_lr,   x_.theta_lr_dot, x_.theta_b,
-                               x_.theta_b_dot};
-    x = Matrix_f32<10, 1>(x_data);
+    float32_t* const pK = &K.at(0);
+    const auto apply = [pK](const float32_t f_row[4][10]) {
+      const float32_t* pf = &f_row[0][0];
+      for (int i = 0; i < 4 * 10; ++i)
+        pK[i] *= pf[i];
+    };
+    if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
+      static const float32_t fd[4][10] = {{0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
+                                          {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
+                                          {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
+                                          {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}};
+      apply(fd);
+    } else if (chassis_mode_ == ChassisMode::JUMP_HOLD ||
+               chassis_mode_ == ChassisMode::JUMP_LAND) {
+      static const float32_t fd[4][10] = {{0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
+                                          {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
+                                          {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
+                                          {0, 0, 0, 0, 1, 1, 1, 1, 0, 0}};
+      apply(fd);
+    } else if (chassis_mode_ == ChassisMode::STEP_RECOVER ||
+               chassis_mode_ == ChassisMode::STEP_ANGLE ||
+               chassis_mode_ == ChassisMode::STEP_LENGTH) {
+      const float r = 0.5f;
+      const float32_t fd[4][10] = {{0, 0, 0, 0, r, r, r, r, 0, 0},
+                                   {0, 0, 0, 0, r, r, r, r, 0, 0},
+                                   {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
+                                   {0, 0, 0, 0, 1, 1, 1, 1, 0, 0}};
+      apply(fd);
+    } else {
+      const float32_t fd[4][10] = {{f, f, f, f, 1, 1, 1, 1, f, f},
+                                   {f, f, f, f, 1, 1, 1, 1, f, f},
+                                   {1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+                                   {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}};
+      apply(fd);
+    }
   }
 
-  static Matrix_f32<10, 1> x_d;
+  static Matrix_f32<10, 1> x_delta; {
+    float32_t* const d = &x_delta.at(0);
+    d[0] = x_d_.s - x_.s;
+    d[1] = x_d_.s_dot - x_.s_dot;
+    d[2] = x_d_.phi - x_.phi;
+    d[3] = x_d_.phi_dot - x_.phi_dot;
+    d[4] = x_d_.theta_ll - x_.theta_ll;
+    d[5] = x_d_.theta_ll_dot - x_.theta_ll_dot;
+    d[6] = x_d_.theta_lr - x_.theta_lr;
+    d[7] = x_d_.theta_lr_dot - x_.theta_lr_dot;
+    d[8] = x_d_.theta_b - x_.theta_b;
+    d[9] = x_d_.theta_b_dot - x_.theta_b_dot;
+  }
+
+  float u[4] = {0, 0, 0, 0};
   {
-    float32_t x_d_data[10][1] = {
-        x_d_.s,        x_d_.s_dot,        x_d_.phi,      x_d_.phi_dot,
-        x_d_.theta_ll, x_d_.theta_ll_dot, x_d_.theta_lr, x_d_.theta_lr_dot,
-        x_d_.theta_b,  x_d_.theta_b_dot};
-    x_d = Matrix_f32<10, 1>(x_d_data);
+    const float32_t* const pK = &K.at(0);
+    const float32_t* const pd = &x_delta.at(0);
+    for (int row = 0; row < 4; ++row) {
+      const float32_t* Krow = pK + row * 10;
+      for (int j = 0; j < 4; ++j)
+        u[row]+= Krow[j] * pd[j];
+    }
   }
-
-  static Matrix_f32<10, 1> x_delta;
-  x_delta = x_d - x;
-
-
-  static Matrix_f32<4, 1> u;
-
   // LQR计算得到的力矩
-  u = K * x_delta;
-  u_.T_wl = u.at(0);
-  u_.T_wr = u.at(1);
-  u_.T_hl = u.at(2);
-  u_.T_hr = u.at(3);
+  u_.T_wl = u[0];
+  u_.T_wr = u[1];
+  u_.T_hl = u[2];
+  u_.T_hr = u[3];
 
   HipTorqueCompensation();
   WheelTorqueCompensation();
-
   power_control_.WheelTorqueLimitLqr(*this, K, x_delta);
 
   // 最终发送给轮电机的力矩
@@ -1032,7 +1048,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       if (jump_target_ == JumpTarget::STEP200) {
         jump_accel = 3.f;
       } else if (jump_target_ == JumpTarget::BY_HAND) {
-        jump_accel = 3.f;
+        jump_accel = 3.8f;
       } else if (jump_target_ == JumpTarget::STEP300) {
         jump_accel = 5.5f;
       } else if (jump_target_ == JumpTarget::SLOPE) {
@@ -1235,7 +1251,6 @@ void WheelLeggedChassis::SetMotorTorque() {
   }
 }
 
-// rewritten without using matrix multiply
 void WheelLeggedChassis::Predictor() {
   static Matrix_f32<10, 1> x;
   // {
