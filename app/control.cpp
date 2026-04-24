@@ -501,9 +501,10 @@ void robotControl(void) {
     ChassisTargetCalculation(r_col * remote::chassis_speed_rate,
                              -r_row * remote::chassis_speed_rate,
                              SpinningTop::OFF);
-    chassis.SetTarget(target_velocity,
-    target_yaw_velocity,
-      chassis_error);
+    chassis.SetTarget(
+        target_velocity,
+        target_yaw_velocity,
+        chassis_error);
 #else
     chassis.SetTarget(
         (float)math::deadBand(rc.channel_.r_col, -10, 10) * remote::x_K, 0.f,
