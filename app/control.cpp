@@ -480,7 +480,7 @@ void robotControl(void) {
       chassis.AddLegLength(remote::leg_length_rate);
     }
 
-    if (rc.channel_.l_col < -600) {
+    if (rc.channel_.l_col < -600 && last_rc_channel.l_col>-600) {
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
     } else {
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);

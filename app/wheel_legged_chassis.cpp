@@ -608,6 +608,7 @@ void WheelLeggedChassis::JumpFSM() {
     step_brake_50_count_++;
     if (step_brake_50_count_ >kStepBrake50Time) {
       chassis_mode_ = ChassisMode::NORMAL;
+      slope_mode_=SlopeMode::OFF;
       step_brake_50_count_ = 0;
     }
   }
@@ -1176,11 +1177,11 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       F_v_r_ = math::limit(F_l_r, -step_force_max, step_force_max);
     }
       else if (chassis_mode_ == ChassisMode::STEP_CROSS_50) {
-      float step50accel = 2.3f;
+      float step50accel = 2.2f;
       F_v_l_ = F_l_l - step50accel*F_g;
       F_v_r_ = F_l_r - step50accel*F_g;
     } else if (chassis_mode_ == ChassisMode::STEP_LAND_50) {
-      float step50holdaccel = 1.2f;
+      float step50holdaccel = 1.1f;
       F_v_l_ = F_l_l + step50holdaccel*F_g;
       F_v_r_ = F_l_r + step50holdaccel*F_g;
     }else if (chassis_mode_ == ChassisMode::STEP_BRAKE_50) {
