@@ -1114,29 +1114,31 @@ void WheelLeggedChassis::VirtualModelControl() {
   // Vector of virtual torque and support force
   // v = [F_v, T_v]
   static Matrix_f32<2, 1> virtual_left;
-  {
-    float32_t virtual_left_data[2][1] = {F_v_l_, u_.T_hl};
-    virtual_left = Matrix_f32<2, 1>(virtual_left_data);
-  }
-  static Matrix_f32<2, 1> virtual_right;
-  {
-    float32_t virtual_right_data[2][1] = {F_v_r_, u_.T_hr};
-    virtual_right = Matrix_f32<2, 1>(virtual_right_data);
-  }
+  const float32_t virtual_left_force = F_v_l_;
+  const float32_t virtual_left_hip_torque = u_.T_hl;
+  const float32_t virtual_right_force = F_v_r_;
+  const float32_t virtual_right_hip_torque = u_.T_hr;
 
-  // Vector of hip motor torque and wheel motor torque on either side
-  // T  = [T_h, T_k]
-  // T = J^T * v
-  static Matrix_f32<2, 1> torque_left;
-  torque_left = left_leg_jacobian.transpose() * virtual_left;
-  static Matrix_f32<2, 1> torque_right;
-  torque_right = right_leg_jacobian.transpose() * virtual_right;
+  // Vector of hip motor torque and knee motor torque on either side
+  // T = [T_h, T_k] = J^T * v
+  const float32_t torque_left_hip =
+      left_leg_jacobian.at(0, 0) * virtual_left_force +
+      left_leg_jacobian.at(1, 0) * virtual_left_hip_torque;
+  const float32_t torque_left_knee =
+      left_leg_jacobian.at(0, 1) * virtual_left_force +
+      left_leg_jacobian.at(1, 1) * virtual_left_hip_torque;
+  const float32_t torque_right_hip =
+      right_leg_jacobian.at(0, 0) * virtual_right_force +
+      right_leg_jacobian.at(1, 0) * virtual_right_hip_torque;
+  const float32_t torque_right_knee =
+      right_leg_jacobian.at(0, 1) * virtual_right_force +
+      right_leg_jacobian.at(1, 1) * virtual_right_hip_torque;
 
   // Save the result
-  motor_torque_.hip_left = torque_left.at(0);
-  motor_torque_.knee_left = torque_left.at(1);
-  motor_torque_.hip_right = torque_right.at(0);
-  motor_torque_.knee_right = torque_right.at(1);
+  motor_torque_.hip_left = torque_left_hip;
+  motor_torque_.knee_left = torque_left_knee;
+  motor_torque_.hip_right = torque_right_hip;
+  motor_torque_.knee_right = torque_right_knee;
 
   // TODO: should be moved to observer?
   // Calculate feedback virtual support force and torque of hip
