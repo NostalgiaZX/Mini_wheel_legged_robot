@@ -1384,7 +1384,7 @@ void WheelLeggedChassis::WheelTorqueCompensation() {
       model_adapt_.slip_controller_r.calc(0, model_adapt_.delta_speed_r);
     //给腿部加补偿力矩，保持腿角不过调
     model_adapt_.T_hl_compensate = (p_.R_w + l_.height) / p_.R_w * model_adapt_.T_wl_compensate;
-    model_adapt_.T_hr_compensate = (p_.R_w + l_.height) / p_.R_w * model_adapt_.T_wl_compensate;
+    model_adapt_.T_hr_compensate = (p_.R_w + l_.height) / p_.R_w * model_adapt_.T_wr_compensate;
     u_.T_wl += model_adapt_.T_wl_compensate;
     u_.T_wr += model_adapt_.T_wr_compensate;
     u_.T_hl += model_adapt_.T_hl_compensate;
