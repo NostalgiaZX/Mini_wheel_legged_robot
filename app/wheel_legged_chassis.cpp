@@ -1001,7 +1001,7 @@ void WheelLeggedChassis::LocomotionController() {
     const float32_t* const pd = &x_delta.at(0);
     for (int row = 0; row < 4; ++row) {
       const float32_t* Krow = pK + row * 10;
-      for (int j = 0; j < 4; ++j)
+      for (int j = 0; j < 10; ++j)
         u[row]+= Krow[j] * pd[j];
     }
   }
