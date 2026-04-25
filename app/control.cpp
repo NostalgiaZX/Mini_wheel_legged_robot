@@ -481,8 +481,9 @@ void robotControl(void) {
     }
 
     if (rc.channel_.l_col < -600 && last_rc_channel.l_col>-600) {
+      chassis.is50mmstepped=false;
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
-    } else if (rc.channel_.l_col > 0){
+    } else if (chassis.is50mmstepped || rc.channel_.l_col >-200){
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
     }
 

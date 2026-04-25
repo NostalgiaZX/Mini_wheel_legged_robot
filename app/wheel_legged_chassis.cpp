@@ -607,7 +607,7 @@ void WheelLeggedChassis::JumpFSM() {
   } else if (chassis_mode_ == ChassisMode::STEP_BRAKE_50) {
     step_brake_50_count_++;
     if (step_brake_50_count_ >kStepBrake50Time) {
-      chassis_mode_ = ChassisMode::NORMAL;
+      is50mmstepped=true;
       slope_mode_=SlopeMode::OFF;
       step_brake_50_count_ = 0;
     }
