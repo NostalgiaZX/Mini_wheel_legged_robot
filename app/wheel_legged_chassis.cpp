@@ -551,8 +551,7 @@ void WheelLeggedChassis::JumpFSM() {
     // if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f
     // &&
     //     step_ready_count_ >= kStepReadyTime) {
-    if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f - 2.f &&
-      fabs(x_.theta_ll + x_.theta_lr) / 2.f > math::deg2rad(20.f)  &&
+    if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f &&
         step_ready_count_ >= kStepReadyTime) {
       chassis_mode_ = ChassisMode::STEP_ANGLE;
       step_flag_ = true;
@@ -639,7 +638,7 @@ void WheelLeggedChassis::JumpFSM() {
         tof_data_.jump_abort_threshold.delta_yaw) {
       chassis_mode_ = ChassisMode::NORMAL;
     }
-    if ((l_.l_l + l_.l_r)/2.f > 0.34f) {
+    if (l_.height > 0.34f) {
       chassis_mode_ = ChassisMode::JUMP_HOLD;
       jump_hold_count_ = 0;
     }
@@ -1090,56 +1089,91 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
 }
 
 void WheelLeggedChassis::VirtualModelControl() {
-  // p = [l, theta_li], l and theta_li are leg length and leg angle respectively
-  // q = [alpha, beta], alpha and beta are the angle of thigh and mirrored thigh
-  // with respect to the normal of the body respectively, representing the
-  // rotation angle of hip motor and knee motor.
-  // Jacobian of p w.r.t. q, per leg:
-  //   J = [[a, b],     a = ∂l/∂α      b = ∂l/∂β
-  //        [c, d]]     c = ∂θ/∂α      d = ∂θ/∂β
-  // Forward:  T = J^T * v         -> T0 = a*v0 + c*v1,  T1 = b*v0 + d*v1
-  // Feedback: v = (J^-1)^T * T    -> det = a*d - b*c
-  //                                  v0 = ( d*T0 - c*T1) / det
-  //                                  v1 = (-b*T0 + a*T1) / det
-  const float J00_l = SimilarPartialLHip(l_.phi_2_l);
-  const float J01_l = SimilarPartialLKnee(l_.phi_2_l);
-  const float J10_l = SimilarPartialThetaHip();
-  const float J11_l = SimilarPartialThetaKnee();
+  // p = [l, theta_li, theta_wi], l, theta_li and theta_wi are leg length, leg
+  // angle and wheel angle.
+  // q = [theta_1, theta_2, theta_3], theta 1 and 2 are the angle of thigh and
+  // mirrored thigh with respect to the normal of the body respectively,
+  // representing the rotation angle of hip motor and knee motor, theta 3 is the
+  // angle of wheel respect to the calf, representing the rotation of wheel motor.
+  // Jacobian of p with respect to q
+  static Matrix_f32<3, 3> left_leg_jacobian;
+  {
+    float32_t left_leg_jacobian_data[3][3] = {
+    {SimilarPartialLHip(l_.phi_2_l),     SimilarPartialLKnee(l_.phi_2_l),      SimilarPartialLWheel()},
+    {SimilarPartialThetalHip(),          SimilarPartialThetalKnee(),           SimilarPartialThetalWheel()},
+    {SimilarPartialThetawHip(l_.phi_2_l),SimilarPartialThetawKnee(l_.phi_2_l), SimilarPartialThetawWheel()}};
+    left_leg_jacobian = Matrix_f32<3, 3>(left_leg_jacobian_data);
+  }
 
-  const float J00_r = SimilarPartialLHip(l_.phi_2_r);
-  const float J01_r = SimilarPartialLKnee(l_.phi_2_r);
-  const float J10_r = SimilarPartialThetaHip();
-  const float J11_r = SimilarPartialThetaKnee();
+  static Matrix_f32<3, 3> right_leg_jacobian;
+  {
+    float32_t right_leg_jacobian_data[3][3] = {
+    {SimilarPartialLHip(l_.phi_2_r),     SimilarPartialLKnee(l_.phi_2_r),      SimilarPartialLWheel()},
+    {SimilarPartialThetalHip(),          SimilarPartialThetalKnee(),           SimilarPartialThetalWheel()},
+    {SimilarPartialThetawHip(l_.phi_2_r),SimilarPartialThetawKnee(l_.phi_2_r), SimilarPartialThetawWheel()}};
+    right_leg_jacobian = Matrix_f32<3, 3>(right_leg_jacobian_data);
+  }
 
-  // Forward: motor torques from virtual force / hip torque.
-  motor_torque_.hip_left = J00_l * F_v_l_ + J10_l * u_.T_hl;
-  motor_torque_.knee_left = J01_l * F_v_l_ + J11_l * u_.T_hl;
-  motor_torque_.hip_right = J00_r * F_v_r_ + J10_r * u_.T_hr;
-  motor_torque_.knee_right = J01_r * F_v_r_ + J11_r * u_.T_hr;
+  // Vector of support force, virtual torque and wheel torque
+  // v = [F_v, T_h, T_w]
+  static Matrix_f32<3, 1> virtual_left;
+  {
+    float32_t virtual_left_data[3][1] = {F_v_l_, u_.T_hl, u_.T_wl};
+    virtual_left = Matrix_f32<3, 1>(virtual_left_data);
+  }
+  static Matrix_f32<3, 1> virtual_right;
+  {
+    float32_t virtual_right_data[3][1] = {F_v_r_, u_.T_hr, u_.T_wr};
+    virtual_right = Matrix_f32<3, 1>(virtual_right_data);
+  }
+
+  // Vector of hip motor torque, knee motor torque and wheel motor torque
+  // T  = [T_h, T_k, T_w]
+  // T = J^T * v
+  static Matrix_f32<3, 1> torque_left;
+  torque_left = left_leg_jacobian.transpose() * virtual_left;
+  static Matrix_f32<3, 1> torque_right;
+  torque_right = right_leg_jacobian.transpose() * virtual_right;
+
+  // Save the result
+  motor_torque_.hip_left = torque_left.at(0);
+  motor_torque_.knee_left = torque_left.at(1);
+  motor_torque_.wheel_left = torque_left.at(2);
+  motor_torque_.hip_right = torque_right.at(0);
+  motor_torque_.knee_right = torque_right.at(1);
+  motor_torque_.wheel_right = torque_right.at(2);
 
   // TODO: should be moved to observer?
-  // Feedback: virtual force / hip torque from measured joint currents.
-  const float T_hip_l = hip_l_->motor_data_.current;
-  const float T_knee_l = knee_l_->motor_data_.current;
-  const float T_hip_r = hip_r_->motor_data_.current;
-  const float T_knee_r = knee_r_->motor_data_.current;
+  // TODO: current to torque?
+  // Calculate feedback virtual support force and torque of hip
+  // For ground support force calculation
+  static Matrix_f32<3, 1> torque_left_feedback;
+  {
+    float32_t torque_left_feedback_data[3][1] = {hip_l_->motor_data_.current,
+                                                 knee_l_->motor_data_.current,
+                                                 wheel_l_->motor_data_.current};
+    torque_left_feedback = Matrix_f32<3, 1>(torque_left_feedback_data);
+  }
+  static Matrix_f32<3, 1> torque_right_feedback;
+  {
+    float32_t torque_right_feedback_data[3][1] = {hip_r_->motor_data_.current,
+                                                  knee_r_->motor_data_.current,
+                                                  wheel_r_->motor_data_.current};
+    torque_right_feedback = Matrix_f32<3, 1>(torque_right_feedback_data);
+  }
 
-  const float det_l = J00_l * J11_l - J01_l * J10_l;
-  const float det_r = J00_r * J11_r - J01_r * J10_r;
-  const float inv_det_l = 1.f / det_l;
-  const float inv_det_r = 1.f / det_r;
+  // v = (J^(-1))^T * T
+  static Matrix_f32<3, 1> virtual_left_feedback;
+  virtual_left_feedback =
+      left_leg_jacobian.inverse().transpose() * torque_left_feedback;
+  static Matrix_f32<3, 1> virtual_right_feedback;
+  virtual_right_feedback =
+      right_leg_jacobian.inverse().transpose() * torque_right_feedback;
 
-  const float F_fb_l = (J11_l * T_hip_l - J10_l * T_knee_l) * inv_det_l;
-  const float T_fb_l = (-J01_l * T_hip_l + J00_l * T_knee_l) * inv_det_l;
-  const float F_fb_r = (J11_r * T_hip_r - J10_r * T_knee_r) * inv_det_r;
-  const float T_fb_r = (-J01_r * T_hip_r + J00_r * T_knee_r) * inv_det_r;
-
-  v_l_.F = F_fb_l + SpringEquivalentForce(l_.l_l) +
-           WheelTorqueEquivalentForce(motor_torque_.wheel_left, l_.phi_2_l);
-  v_l_.T_h = T_fb_l;
-  v_r_.F = F_fb_r + SpringEquivalentForce(l_.l_r) +
-           WheelTorqueEquivalentForce(motor_torque_.wheel_right, l_.phi_2_r);
-  v_r_.T_h = T_fb_r;
+  v_l_.F = virtual_left_feedback.at(0) + SpringEquivalentForce(l_.l_l);
+  v_l_.T_h = virtual_left_feedback.at(1);
+  v_r_.F = virtual_right_feedback.at(0) + SpringEquivalentForce(l_.l_r);
+  v_r_.T_h = virtual_right_feedback.at(1);
 }
 
 void WheelLeggedChassis::AddLegLength(float delta) {
@@ -1177,25 +1211,49 @@ void WheelLeggedChassis::SetTarget(float velocity, float yaw_velocity,
 }
 
 float WheelLeggedChassis::SimilarPartialLHip(float phi_2) {
-  return (p_.leg.A * sinf(phi_2) / 2 +
-          (powf(p_.leg.A, 2) * sinf(2 * phi_2)) /
-              (4 * sqrtf(powf(cosf(phi_2), 2) * powf(p_.leg.A, 2) -
-                         powf(p_.leg.A, 2) + powf(p_.leg.B, 2))));
+  const float& A = p_.leg.A;
+  const float& B = p_.leg.B;
+  return A * sinf(phi_2) / 2 + powf(A, 2) * sinf(2 * phi_2) /
+        (4 * sqrtf(powf(B, 2) - powf(A * sinf(phi_2), 2)));
 }
 
 float WheelLeggedChassis::SimilarPartialLKnee(float phi_2) {
-  return -(p_.leg.A * sinf(phi_2) / 2 +
-           (powf(p_.leg.A, 2) * sinf(2 * phi_2)) /
-               (4 * sqrtf(powf(cosf(phi_2), 2) * powf(p_.leg.A, 2) -
-                          powf(p_.leg.A, 2) + powf(p_.leg.B, 2))));
+  const float& A = p_.leg.A;
+  const float& B = p_.leg.B;
+  return -(A * sinf(phi_2) / 2 + powf(A, 2) * sinf(2 * phi_2) /
+        (4 * sqrtf(powf(B, 2) - powf(A * sinf(phi_2), 2))));
 }
 
-float WheelLeggedChassis::SimilarPartialThetaHip() {
+float WheelLeggedChassis::SimilarPartialLWheel() {
+  return 0.f;
+}
+
+float WheelLeggedChassis::SimilarPartialThetalHip() {
   return 0.5f;
 }
 
-float WheelLeggedChassis::SimilarPartialThetaKnee() {
+float WheelLeggedChassis::SimilarPartialThetalKnee() {
   return 0.5f;
+}
+
+float WheelLeggedChassis::SimilarPartialThetalWheel() {
+  return 0.f;
+}
+
+float WheelLeggedChassis::SimilarPartialThetawKnee(float phi_2) {
+  const float& A = p_.leg.A;
+  const float& B = p_.leg.B;
+  return - cosf(phi_2) / (2 * sqrtf(powf(B / A, 2) - powf(sinf(phi_2), 2)));
+}
+
+float WheelLeggedChassis::SimilarPartialThetawHip(float phi_2) {
+  const float& A = p_.leg.A;
+  const float& B = p_.leg.B;
+  return cosf(phi_2) / (2 * sqrtf(powf(B / A, 2) - powf(sinf(phi_2), 2)));
+}
+
+float WheelLeggedChassis::SimilarPartialThetawWheel() {
+  return 1.f;
 }
 
 void WheelLeggedChassis::SetMotorTorque() {

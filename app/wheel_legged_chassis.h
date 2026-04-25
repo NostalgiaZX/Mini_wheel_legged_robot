@@ -360,8 +360,14 @@ class WheelLeggedChassis {
   // Virtual model control: leg Jacobian matrix
   float SimilarPartialLHip(float);
   float SimilarPartialLKnee(float);
-  float SimilarPartialThetaHip();
-  float SimilarPartialThetaKnee();
+  float SimilarPartialLWheel();
+  float SimilarPartialThetalHip();
+  float SimilarPartialThetalKnee();
+  float SimilarPartialThetalWheel();
+  float SimilarPartialThetawHip(float);
+  float SimilarPartialThetawKnee(float);
+  float SimilarPartialThetawWheel();
+
 
   float Phi1ToLegLength(float);            // phi_1 to leg length calculator
   float Phi1ToLegLengthDot(float, float);  // phi_1_dot to leg length dot
