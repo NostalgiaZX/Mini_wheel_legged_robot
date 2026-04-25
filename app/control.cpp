@@ -425,16 +425,16 @@ void ChassisTargetCalculation(float vx, float vy, SpinningTop If_spin) {
       //todo:compensation
       float compensation = 0.f;
       if (body_imu.wzWorld() > 300.f) {
-        compensation = -100.f;
+        compensation = -110.f;
       }
       else if (body_imu.wzWorld() < -300.f) {
-        compensation = 100.f;
+        compensation = 110.f;
       }
       chassis_error = 0.f;
       // 90: empirical compensation
       target_velocity = math::limit(
-          desired_velocity * cosf(math::deg2rad(target_chassis_diff + compensation)),
-          0.f, 1.f);
+          desired_velocity * 0.7 * cosf(math::deg2rad(target_chassis_diff + compensation)),
+          -1.2f, 1.2f);
       target_yaw_velocity = math::limit(
           0.55f * top_velocity, math::deg2rad(body_imu.wzWorld()) - 1.5f,
           math::deg2rad(body_imu.wzWorld()) + 1.5f);
@@ -466,8 +466,7 @@ void robotControl(void) {
                              SpinningTop::OFF);
     chassis.SetTarget(
         target_velocity,
-        target_yaw_velocity +
-            math::deg2rad(gimbal.gm_yaw_->realSpeed()),  // 底盘前馈
+        target_yaw_velocity,
         chassis_error);
 #else
     chassis.SetTarget(
@@ -502,7 +501,10 @@ void robotControl(void) {
     ChassisTargetCalculation(r_col * remote::chassis_speed_rate,
                              -r_row * remote::chassis_speed_rate,
                              SpinningTop::OFF);
-    chassis.SetTarget(target_velocity, target_yaw_velocity, chassis_error);
+    chassis.SetTarget(
+        target_velocity,
+        target_yaw_velocity,
+        chassis_error);
 #else
     chassis.SetTarget(
         (float)math::deadBand(rc.channel_.r_col, -10, 10) * remote::x_K, 0.f,

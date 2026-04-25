@@ -235,6 +235,15 @@ class WheelLeggedChassis {
     float wheel_speed_r;
   };
 
+  struct ModelAdapt {
+    float k = 0.3; // TODO 调数值
+    float wheel_speed_actual_l, wheel_speed_actual_r;
+    float delta_speed_l, delta_speed_r;
+    float T_wl_compensate, T_wr_compensate, T_hl_compensate, T_hr_compensate;
+    PID slip_controller_l = PID(k,0.0f,0.0f,0.0f,6.f, 0.1f);
+    PID slip_controller_r = PID(k,0.0f,0.0f,0.0f,6.f, 0.1f);
+  };
+
   enum class ChassisMode {
     NORMAL,  // Normal mode, whole robot model control
 
@@ -405,6 +414,8 @@ class WheelLeggedChassis {
 
   PredictState predictor_;
 
+  ModelAdapt model_adapt_;
+
   KinematicLimits kinematic_limit_;
 
   StateVector x_;  // Feedback state vector
@@ -572,7 +583,7 @@ class WheelLeggedChassis {
   const uint16_t kSquatTime = 10;
 
   float jump_target_distance_;
-  const float kJumpTime = 0.367f;
+  const float kJumpTime = 0.39f;
   const float kStepTime = 0.4f;
 
   JumpTarget jump_target_ = JumpTarget::STEP300;
