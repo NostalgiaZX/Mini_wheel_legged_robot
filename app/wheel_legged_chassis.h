@@ -17,6 +17,7 @@ class WheelLeggedChassis {
   friend class SeggerRtt;
 
  public:
+  bool step_50mm_flag_ = false;
   float d_l, d_r, c_l, c_r;
   struct Parameter {
     float g;

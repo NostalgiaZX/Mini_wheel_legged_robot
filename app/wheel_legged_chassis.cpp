@@ -781,8 +781,8 @@ void WheelLeggedChassis::Reference() {
     x_d_.theta_lr = math::deg2rad(-5.f);
     x_d_.theta_ll = math::deg2rad(-5.f);
   } else if (chassis_mode_ == ChassisMode::STEP_LAND_50) {
-    x_d_.theta_lr = math::deg2rad(20.f);
-    x_d_.theta_ll = math::deg2rad(20.f);
+    x_d_.theta_lr = math::deg2rad(18.f);
+    x_d_.theta_ll = math::deg2rad(18.f);
   } else if (chassis_mode_ == ChassisMode::STEP_BRAKE_50) {
     x_d_.theta_lr = math::deg2rad(10.f);
     x_d_.theta_ll = math::deg2rad(10.f);
@@ -906,7 +906,7 @@ void WheelLeggedChassis::Reference() {
   } else if (chassis_mode_ == ChassisMode::STEP_CROSS_50) {
     l = 0.1f;
   } else if (chassis_mode_ ==ChassisMode::STEP_LAND_50 && chassis_mode_ == ChassisMode::STEP_BRAKE_50) {
-    l = 0.3f;
+    l = 0.24f;
   } else if (chassis_mode_ == ChassisMode::JUMP_READY &&
              fabs(reference_.delta_yaw) < 1.6f) {
     l = 0.13f;
@@ -1000,7 +1000,7 @@ void WheelLeggedChassis::LocomotionController() {
                                     {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}};
     factor = Matrix_f32<4, 10>(factor_data);
   } else if (chassis_mode_ == ChassisMode::STEP_LAND_50) {
-    float w=1.f;
+    float w=0.7f;
     float32_t factor_data[4][10] = {{0, 0, 0, 0, w, w, w, w, w, w},
                                     {0, 0, 0, 0, w, w, w, w, w, w},
                                     {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
@@ -1181,9 +1181,9 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       F_v_l_ = F_l_l - step50accel*F_g;
       F_v_r_ = F_l_r - step50accel*F_g;
     } else if (chassis_mode_ == ChassisMode::STEP_LAND_50) {
-      float step50holdaccel = 1.1f;
-      F_v_l_ = F_l_l + step50holdaccel*F_g;
-      F_v_r_ = F_l_r + step50holdaccel*F_g;
+      float step50landaccel = 0.6f;
+      F_v_l_ = F_l_l + step50landaccel*F_g;
+      F_v_r_ = F_l_r + step50landaccel*F_g;
     }else if (chassis_mode_ == ChassisMode::STEP_BRAKE_50) {
       F_v_l_ = -F_psi+F_l_l + F_g * 1.8f;
       F_v_r_ = F_psi+F_l_r + F_g * 1.8f;
@@ -1518,7 +1518,7 @@ float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
          9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.2817f;
 #elif ROBOT_NATIONAL_BLACK
   return -10.825f * powf(leg_length, 4) + 16.196f * powf(leg_length, 3) -
-         9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.2660f;
+         9.2976 * powf(leg_length, 2) + 2.6441f * leg_length - 0.3160f;
 #elif ROBOT_LEAGUE_HERO
   return 0.f;  // todo
 #elif ROBOT_NATIONAL_GOLD
