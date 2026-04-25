@@ -3,18 +3,19 @@
  * @file    referee_protocol.cpp/h
  * @brief   Referee communication(UART) protocol. 裁判系统通信协议
  ******************************************************************************
- * @version V1.7.0
- * @date 2024.12.25
+ * @version V1.2.0
+ * @date 2026.02.09
  * @protocol
  * 1. UART config 串口配置
- *    波特率115200，8位数据位，1位停止位，无硬件流控，无校验位
+ *    常规链路: 波特率115200，8位数据位，1位停止位，无硬件流控，无校验位
+ *    图传链路: 波特率921600，8位数据位，1位停止位，无硬件流控，无校验位
  * 2. frame format 数据帧格式
  *    header(5-byte) + cmd_id(2-byte) + data(n-byte) + tail(2-byte, CRC16)
  *    header: SOF(1-byte, 0xA5) + data_len(2-byte) + seq(1-byte) + CRC8(1-byte)
  *    data: n-byte
  *    tail: CRC16(2-byte, 整包校验)
  ******************************************************************************
- * Copyright (c) 2025 Team JiaoLong-SJTU
+ * Copyright (c) 2026 Team JiaoLong-SJTU
  * All rights reserved.
  ******************************************************************************
  */
@@ -29,7 +30,7 @@
 #define __packed __attribute__((packed))
 #endif
 
-#define REFEREE_COMM_FRAME_MAX_SIZE (5 + 2 + 127 + 2)
+#define REFEREE_COMM_FRAME_MAX_SIZE (5 + 2 + 300 + 2)
 #define REFEREE_COMM_SOF 0xA5  // start of frame
 
 // 裁判系统通信帧头
@@ -72,12 +73,13 @@ typedef enum RefereeCMDID {
   ROBOT_INTERACTION_DATA_ID = 0x0301,
   CUSTOM_ROBOT_DATA_ID = 0x0302,
   MAP_COMMAND_ID = 0x0303,
-  REMOTE_CONTROL_ID = 0x0304,
   MAP_ROBOT_DATA_ID = 0x0305,
   CUSTOM_CLIENT_DATA_ID = 0x0306,
   MAP_DATA_ID = 0x0307,
   CUSTOM_INFO_ID = 0x0308,
   ROBOT_CUSTOM_DATA_ID = 0x0309,
+  ROBOT_CUSTOM_DATA_2_ID = 0x0310,
+  ROBOT_CUSTOM_DATA_3_ID = 0x0311,
 } RefereeCMDID_e;
 
 // 0x0001 11 比赛状态数据，固定以1Hz频率发送 服务器→全体机器人
@@ -111,71 +113,75 @@ typedef struct {
   uint8_t winner;
 } __packed game_result_t;
 
-// 0x0003 32 机器人血量数据，固定以3Hz频率发送 服务器→全体机器人
+// 0x0003 16 机器人血量数据，固定以3Hz频率发送 服务器→全体机器人
 typedef struct {
-  // 红1英雄机器人血量。若该机器人未上场或者被罚下，则血量为0
-  uint16_t red_1_robot_HP;
-  // 红2工程机器人血量。若该机器人未上场或者被罚下，则血量为0
-  uint16_t red_2_robot_HP;
-  // 红3步兵机器人血量。若该机器人未上场或者被罚下，则血量为0
-  uint16_t red_3_robot_HP;
-  // 红4步兵机器人血量。若该机器人未上场或者被罚下，则血量为0
-  uint16_t red_4_robot_HP;
+  // 己方1号英雄机器人血量，若该机器人未上场或者被罚下，则血量为0
+  uint16_t ally_1_robot_HP;
+  // 己方2号工程机器人血量，若该机器人未上场或者被罚下，则血量为0
+  uint16_t ally_2_robot_HP;
+  // 己方3号步兵机器人血量，若该机器人未上场或者被罚下，则血量为0
+  uint16_t ally_3_robot_HP;
+  // 己方4号步兵机器人血量，若该机器人未上场或者被罚下，则血量为0
+  uint16_t ally_4_robot_HP;
   // 保留位
-  uint16_t reserved_red;
-  // 红7哨兵机器人血量。若该机器人未上场或者被罚下，则血量为0
-  uint16_t red_7_robot_HP;
-  // 红方前哨站血量
-  uint16_t red_outpost_HP;
-  // 红方基地血量
-  uint16_t red_base_HP;
-  // 蓝1英雄机器人血量。若该机器人未上场或者被罚下，则血量为0
-  uint16_t blue_1_robot_HP;
-  // 蓝2工程机器人血量。若该机器人未上场或者被罚下，则血量为0
-  uint16_t blue_2_robot_HP;
-  // 蓝3步兵机器人血量。若该机器人未上场或者被罚下，则血量为0
-  uint16_t blue_3_robot_HP;
-  // 蓝4步兵机器人血量。若该机器人未上场或者被罚下，则血量为0
-  uint16_t blue_4_robot_HP;
-  // 保留位
-  uint16_t reserved_blue;
-  // 蓝7哨兵机器人血量。若该机器人未上场或者被罚下，则血量为0
-  uint16_t blue_7_robot_HP;
-  // 蓝方前哨站血量
-  uint16_t blue_outpost_HP;
-  // 蓝方基地血量
-  uint16_t blue_base_HP;
+  uint16_t reserved;
+  // 己方7号哨兵机器人血量，若该机器人未上场或者被罚下，则血量为0
+  uint16_t ally_7_robot_HP;
+  // 己方前哨站血量
+  uint16_t ally_outpost_HP;
+  // 己方基地血量
+  uint16_t ally_base_HP;
 } __packed game_robot_HP_t;
+
+//新增敌方血量
+typedef struct {
+  uint16_t hero;
+  uint16_t engineer;
+  uint16_t infantry_3;
+  uint16_t infantry_4;
+  uint16_t infantry_5;
+  uint16_t sentry;
+  uint16_t outpost;
+  uint16_t base;
+} __packed game_enemy_HP_t ; // 默认全是0
+
+
 
 // 0x0101 4 场地事件数据，固定以1Hz频率发送 服务器→己方全体机器人
 typedef struct {
   // 0：未占领/未激活
   // 1：已占领/已激活
-  // • bit 0：己方与兑换区不重叠的补给区占领状态，1为已占领
-  // • bit 1：己方与兑换区重叠的补给区占领状态，1为已占领
+  // • bit 0：己方与资源区不重叠的补给区占领状态，1为已占领
+  // • bit 1：己方与资源区重叠的补给区占领状态，1为已占领
   // • bit 2：己方补给区的占领状态，1为已占领（仅 RMUL适用）
-  // • bit 3：己方小能量机关的激活状态，1为已激活
-  // • bit 4：己方大能量机关的激活状态，1为已激活
-  // • bit 5-6：己方中央高地的占领状态，1为被己方占领，2为被对方占领
-  // • bit 7-8：己方梯形高地的占领状态，1为已占领
-  // • bit 9-17：对方飞镖最后一次击中己方前哨站或基地的时间
+  // • bit 3-4：己方小能量机关的激活状态，0为未激活，1 为已激活，2为正在激活
+  // • bit 5-6：己方大能量机关的激活状态，0为未激活，1 为已激活，2为正在激活
+  // • bit 7-8：己方中央高地的占领状态，1为被己方占领，2为被对方占领
+  // • bit 9-10：己方梯形高地的占领状态，1为已占领
+  // • bit 11-19：对方飞镖最后一次击中己方前哨站或基地的时间
   //     （0-420，开局默认为0）
-  // • bit 18-20：对方飞镖最后一次击中己方前哨站或基地的具体目标，开局默认为0，
+  // • bit 20-22：对方飞镖最后一次击中己方前哨站或基地的具体目标，开局默认为0，
   //   • 1 为击中前哨站，
   //   • 2 为击中基地固定目标，
   //   • 3 为击中基地随机固定目标，
-  //   • 4 为击中基地随机移动目标
-  // • bit 21-22：中心增益点的占领状态，（仅RMUL适用）
+  //   • 4 为击中基地随机移动目标，
+  //   • 5 为击中基地末端移动目标。
+  // • bit 23-24：中心增益点的占领状态，（仅RMUL适用）
   //   • 0 为未被占领，
   //   • 1 为被己方占领，
   //   • 2 为被对方占领，
   //   • 3 为被双方占领。
-  // • bit 23-24：己方堡垒增益点的占领状态，
+  // • bit 25-26：己方堡垒增益点的占领状态，
   //   • 0 为未被占领，
   //   • 1 为被己方占领，
   //   • 2 为被对方占领，
   //   • 3 为被双方占领。
-  // • bit 25-31：保留位
+  // • bit 27-28：己方前哨站增益点的占领状态，
+  //   • 0 为未被占领，
+  //   • 1 为被己方占领，
+  //   • 2 为被对方占领。
+  // • bit 29：己方基地增益点的占领状态，1为已占领
+  // • bit 30-31：保留位
   uint32_t event_data;
 } __packed event_data_t;
 
@@ -205,16 +211,18 @@ typedef struct {
   //   • 1 为击中前哨站，
   //   • 2 为击中基地固定目标，
   //   • 3 为击中基地随机固定目标，
-  //   • 4 为击中基地随机移动目标
+  //   • 4 为击中基地随机移动目标，
+  //   • 5 为击中基地末端移动目标。
   // bit 3-5：
   //   对方最近被击中的目标累计被击中计次数，开局默认为0，至多为4
-  // bit 6-7：
+  // bit 6-8：
   //   飞镖此时选定的击打目标，
   //   • 开局默认或未选定/选定前哨站时为0，
   //   • 选中基地固定目标为1，
   //   • 选中基地随机固定目标为2，
-  //   • 选中基地随机移动目标为3
-  // bit 8-15：保留
+  //   • 选中基地随机移动目标为3，
+  //   • 选中基地末端移动目标为4。
+  // bit 9-15：保留
   uint16_t dart_info;
 } __packed dart_info_t;
 
@@ -242,7 +250,7 @@ typedef struct {
   uint8_t power_management_shooter_output : 1;
 } __packed robot_status_t;
 
-// 0x0202 16 实时底盘缓冲能量和射击热量数据，固定以10Hz频率发送
+// 0x0202 14 实时底盘缓冲能量和射击热量数据，固定以10Hz频率发送
 // 主控模块→对应机器人
 typedef struct {
   // 保留位
@@ -253,15 +261,13 @@ typedef struct {
   float reserved_3;
   // 缓冲能量（单位：J）
   uint16_t buffer_energy;
-  // 第1个17mm发射机构的射击热量
-  uint16_t shooter_17mm_1_barrel_heat;
-  // 第2个17mm发射机构的射击热量
-  uint16_t shooter_17mm_2_barrel_heat;
+  // 17mm发射机构的射击热量
+  uint16_t shooter_17mm_barrel_heat;
   // 42mm发射机构的射击热量
   uint16_t shooter_42mm_barrel_heat;
 } __packed power_heat_data_t;
 
-// 0x0203 16 机器人位置数据，固定以1Hz频率发送 主控模块→对应机器人
+// 0x0203 12 机器人位置数据，固定以1Hz频率发送 主控模块→对应机器人
 typedef struct {
   // 本机器人位置x坐标，单位：m
   float x;
@@ -271,25 +277,28 @@ typedef struct {
   float angle;
 } __packed robot_pos_t;
 
-// 0x0204 7 机器人增益和底盘能量数据，固定以3Hz频率发送 服务器→对应机器人
+// 0x0204 8 机器人增益和底盘能量数据，固定以3Hz频率发送 服务器→对应机器人
 typedef struct {
   // 机器人回血增益（百分比，值为10表示每秒恢复血量上限的10%）
   uint8_t recovery_buff;
-  // 机器人射击热量冷却倍率（直接值，值为5表示5倍冷却；堡垒增益点提供的固定热量冷却增益暂不适用）
-  uint8_t cooling_buff;
+  // 机器人射击热量冷却倍率（直接值，值为x表示热量冷却增加x/s）
+  uint16_t cooling_buff;
   // 机器人防御增益（百分比，值为50表示50%防御增益）
   uint8_t defence_buff;
   // 机器人负防御增益（百分比，值为30表示-30%防御增益）
   uint8_t vulnerability_buff;
   // 机器人攻击增益（百分比，值为50表示50%攻击增益）
   uint16_t attack_buff;
-  // bit 0-4：机器人剩余能量值反馈，以16进制标识机器人剩余能量值比例，
-  //          仅在机器人剩余能量小于50%时反馈，其余默认反馈0x32。
-  // • bit 0：在剩余能量≥50%时为1，其余情况为0
-  // • bit 1：在剩余能量≥30%时为1，其余情况为0
-  // • bit 2：在剩余能量≥15%时为1，其余情况为0
-  // • bit 3：在剩余能量≥5%时为1，其余情况为0
-  // • bit 4：在剩余能量≥1%时为1，其余情况为0
+  // bit 0-6：机器人剩余能量值反馈，以16进制标识机器人剩余能量值比例，
+  //          仅在机器人剩余能量小于50%时反馈，其余默认反馈0x80。
+  //          机器人初始能量视为100%。
+  // • bit 0：在剩余能量≥125%时为1，其余情况为0
+  // • bit 1：在剩余能量≥100%时为1，其余情况为0
+  // • bit 2：在剩余能量≥50%时为1，其余情况为0
+  // • bit 3：在剩余能量≥30%时为1，其余情况为0
+  // • bit 4：在剩余能量≥15%时为1，其余情况为0
+  // • bit 5：在剩余能量≥5%时为1，其余情况为0
+  // • bit 6：在剩余能量≥1%时为1，其余情况为0
   uint8_t remaining_energy;
 } __packed buff_t;
 
@@ -297,7 +306,7 @@ typedef struct {
 // 注：0x0206 的受伤害情况为机器人裁判系统本地判定，即时发送，但实际是否受到对
 //    应伤害受规则条例影响，请以服务器最终判定为准。
 typedef struct {
-  // bit 0-3：当扣血原因为装甲模块被弹丸攻击、受撞击、离线或测速模块离线时，
+  // bit 0-3：当扣血原因为装甲模块被弹丸攻击、受撞击或离线时，
   // 该4 bit组成的数值为装甲模块或测速模块的ID编号；
   // 当其他原因导致扣血时，该数值为0
   uint8_t armor_id : 4;
@@ -315,8 +324,8 @@ typedef struct {
   // • 2：42mm弹丸
   uint8_t bullet_type;
   // 发射机构ID：
-  // • 1：第1个17mm发射机构
-  // • 2：第2个17mm发射机构
+  // • 1：17mm发射机构
+  // • 2：保留位
   // • 3：42mm发射机构
   uint8_t shooter_number;
   // 弹丸射速（单位：Hz）
@@ -325,8 +334,7 @@ typedef struct {
   float initial_speed;
 } __packed shoot_data_t;
 
-// 0x0208 8 允许发弹量，固定10Hz频率发送
-// 服务器→己方英雄、步兵、哨兵、空中机器人
+// 0x0208 8 允许发弹量，固定10Hz频率发送 服务器→己方英雄、步兵、哨兵、空中机器人
 typedef struct {
   // 机器人自身拥有的17mm弹丸允许发弹量
   uint16_t projectile_allowance_17mm;
@@ -339,7 +347,7 @@ typedef struct {
   uint16_t projectile_allowance_fortress;
 } __packed projectile_allowance_t;
 
-// 0x0209 4 机器人RFID模块状态，固定以3Hz频率发送
+// 0x0209 5 机器人RFID模块状态，固定以3Hz频率发送
 // 服务器→己方装有RFID模块的机器人
 typedef struct {
   // bit 位值为1/0的含义：是否已检测到该增益点RFID卡
@@ -362,15 +370,28 @@ typedef struct {
   // • bit 16：对方地形跨越增益点（公路上方）
   // • bit 17：己方堡垒增益点
   // • bit 18：己方前哨站增益点
-  // • bit 19：己方与兑换区不重叠的补给区/RMUL补给区
-  // • bit 20：己方与兑换区重叠的补给区
-  // • bit 21：己方大资源岛增益点
-  // • bit 22：对方大资源岛增益点
+  // • bit 19：己方与资源区不重叠的补给区/RMUL补给区
+  // • bit 20：己方与资源区重叠的补给区
+  // • bit 21：己方装配增益点
+  // • bit 22：对方装配增益点
   // • bit 23：中心增益点（仅 RMUL 适用）
   // • bit 24：对方堡垒增益点
-  // • bit 25-31：保留
-  // 注：所有RFID卡仅在赛内生效。在赛外，即使检测到对应的RFID卡，对应值也为0。
+  // • bit 25：对方前哨站增益点
+  // • bit 26：己方地形跨越增益点（隧道）（靠近己方一侧公路区下方）
+  // • bit 27：己方地形跨越增益点（隧道）（靠近己方一侧公路区中间）
+  // • bit 28：己方地形跨越增益点（隧道）（靠近己方一侧公路区上方）
+  // • bit 29：己方地形跨越增益点（隧道）（靠近己方梯形高地较低处）
+  // • bit 30：己方地形跨越增益点（隧道）（靠近己方梯形高地较中间）
+  // • bit 31：己方地形跨越增益点（隧道）（靠近己方梯形高地较高处）
   uint32_t rfid_status;
+  // • bit 0：对方地形跨越增益点（隧道）（靠近对方公路一侧下方）
+  // • bit 1：对方地形跨越增益点（隧道）（靠近对方公路一侧中间）
+  // • bit 2：对方地形跨越增益点（隧道）（靠近对方公路一侧上方）
+  // • bit 3：对方地形跨越增益点（隧道）（靠近对方梯形高地较低处）
+  // • bit 4：对方地形跨越增益点（隧道）（靠近对方梯形高地较中间）
+  // • bit 5：对方地形跨越增益点（隧道）（靠近对方梯形高地较高处）
+  uint8_t rfid_status_2;
+  // 注：所有RFID卡仅在赛内生效。在赛外，即使检测到对应的RFID卡，对应值也为0。
 } __packed rfid_status_t;
 
 // 0x020A 6 飞镖选手端指令数据，固定以3Hz频率发送 服务器→己方飞镖机器人
@@ -412,15 +433,24 @@ typedef struct {
   float reserved_2;
 } __packed ground_robot_position_t;
 
-// 0x020C 1 雷达标记进度数据，固定以1Hz频率发送 服务器→己方雷达机器人
+// 0x020C 2 雷达标记进度数据，固定以1Hz频率发送 服务器→己方雷达机器人
 typedef struct {
-  // 在对应机器人被标记进度≥100时发送1，被标记进度<100时发送0。
+  // 对方机器人：在对应机器人被标记进度≥100时发送1，被标记进度<100时发送0。
+  // 己方机器人：在对应机器人，被标记进度≥50时发送1，被标记进度<50时发送0。
   // • bit 0：对方1号英雄机器人易伤情况
   // • bit 1：对方2号工程机器人易伤情况
   // • bit 2：对方3号步兵机器人易伤情况
   // • bit 3：对方4号步兵机器人易伤情况
-  // • bit 4：对方哨兵机器人易伤情况
-  uint8_t mark_progress;
+  // • bit 4：对方空中机器人特殊标识情况
+  // • bit 5：对方哨兵机器人易伤情况
+  // • bit 6：己方1号英雄机器人特殊标识情况
+  // • bit 7：己方2号工程机器人特殊标识情况
+  // • bit 8：己方3号步兵机器人特殊标识情况
+  // • bit 9：己方4号步兵机器人特殊标识情况
+  // • bit 10：己方空中机器人特殊标识情况
+  // • bit 11：己方哨兵机器人特殊标识情况
+  // • bit 12-15：保留位
+  uint16_t mark_progress;
 } __packed radar_mark_data_t;
 
 // 0x020D 6 哨兵自主决策信息同步，固定以1Hz频率发送 服务器→己方哨兵机器人
@@ -442,7 +472,9 @@ typedef struct {
   uint32_t sentry_info;
   // bit 0：哨兵当前是否处于脱战状态，处于脱战状态时为1，否则为0。
   // bit 1-11：队伍17mm允许发弹量的剩余可兑换数。
-  // bit 12-15：保留。
+  // bit 12-13：哨兵当前姿态，1为进攻姿态，2为防御姿态，3为移动姿态。
+  // bit 14：己方能量机关是否能够进入正在激活状态，1为当前可激活。
+  // bit 15：保留。
   uint16_t sentry_info_2;
 } __packed sentry_info_t;
 
@@ -453,13 +485,15 @@ typedef struct {
   // bit 2：对方是否正在被触发双倍易伤
   // • 0：对方未被触发双倍易伤
   // • 1：对方正在被触发双倍易伤
-  // bit 3-7：保留
+  // bit 3-4：己方加密等级（即对方干扰波难度等级），开局为1，最高为3
+  // bit 5：当前是否可以修改密钥，1为可修改
+  // bit 6-7：保留位
   uint8_t radar_info;
 } __packed radar_info_t;
 
 // 机器人间交互数据
 
-// 0x0301 127 机器人交互数据，发送方触发发送，频率上限为30Hz
+// 0x0301 118 机器人交互数据，发送方触发发送，频率上限为30Hz
 typedef struct {
   // 需为开放的子内容ID
   uint16_t data_cmd_id;
@@ -501,9 +535,9 @@ typedef enum RobotID {
 typedef enum ClientID {
   RED_HERO_CLIENT = 0x0101,
   RED_ENGINEER_CLIENT = 0x0102,
-  RED_STANDARD3_CLIENT = 0x1003,
-  RED_STANDARD4_CLIENT = 0x1004,
-  RED_STANDARD5_CLIENT = 0x1005,
+  RED_STANDARD3_CLIENT = 0x0103,
+  RED_STANDARD4_CLIENT = 0x0104,
+  RED_STANDARD5_CLIENT = 0x0105,
   RED_AERIAL_CLIENT = 0x0106,
   BLUE_HERO_CLIENT = 0x0165,
   BLUE_ENGINEER_CLIENT = 0x0166,
@@ -515,13 +549,13 @@ typedef enum ClientID {
 
 // UI
 
-// 客户端删除图形
+// 子内容ID：0x0100 客户端删除图形
 typedef struct {
-  uint8_t operate_tpye;
+  uint8_t delete_type;
   uint8_t layer;
 } __packed interaction_layer_delete_t;
 
-// 图形数据
+// 子内容ID：0x0101 图形数据
 typedef struct {
   uint8_t figure_name[3];
   uint32_t operate_type : 3;
@@ -538,26 +572,43 @@ typedef struct {
   uint32_t details_e : 11;
 } __packed interaction_figure_t;
 
-// 客户端绘制二个图形
+// 子内容ID：0x0102 客户端绘制二个图形
 typedef struct {
   interaction_figure_t interaction_figure[2];
 } __packed interaction_figure_2_t;
 
-// 客户端绘制五个图形
+// 子内容ID：0x0103 客户端绘制五个图形
 typedef struct {
   interaction_figure_t interaction_figure[5];
 } __packed interaction_figure_3_t;
 
-// 客户端绘制七个图形
+// 子内容ID：0x0104 客户端绘制七个图形
 typedef struct {
   interaction_figure_t interaction_figure[7];
 } __packed interaction_figure_4_t;
 
-// 客户端绘制字符
+// 子内容ID：0x0110 客户端绘制字符
 typedef struct {
   interaction_figure_t grapic_data_struct;
   uint8_t data[30];
 } __packed client_custom_character_t;
+
+// 子内容ID：0x0120 哨兵自主决策
+typedef struct {
+  uint32_t sentry_cmd;
+} __packed sentry_cmd_t;
+
+// 子内容ID：0x0121 雷达自主决策
+typedef struct {
+  uint8_t radar_cmd;
+  uint8_t password_cmd;
+  uint8_t password_1;
+  uint8_t password_2;
+  uint8_t password_3;
+  uint8_t password_4;
+  uint8_t password_5;
+  uint8_t password_6;
+} __packed radar_cmd_t;
 
 // 0x0302 30 自定义控制器与机器人交互数据，发送方触发发送，频率上限为30Hz
 // 自定义控制器→选手端图传连接的机器人 图传链路
@@ -566,55 +617,20 @@ typedef struct {
   // uint8_t data[x];
 } __packed custom_robot_data_t;
 
-// 0x0303 15 选手端小地图交互数据，选手端触发发送
+// 0x0303 12 选手端小地图交互数据，选手端触发发送
 // 选手端点击→服务器→发送方选择的己方机器人
 typedef struct {
-  // 目标位置x轴坐标，单位m
+  // 目标位置x轴坐标，单位m，当发送目标机器人ID时，该值为0
   float target_position_x;
-  // 目标位置y轴坐标，单位m
+  // 目标位置y轴坐标，单位m，当发送目标机器人ID时，该值为0
   float target_position_y;
-  // 云台手按下的键盘按键通用键值
+  // 云台手按下的键盘按键通用键值，无按键按下，则为0
   uint8_t cmd_keyboard;
-  // 对方机器人ID
+  // 对方机器人ID，当发送坐标数据时，该值为0
   uint8_t target_robot_id;
-  // 信息来源ID
+  // 信息来源ID，信息来源的ID，ID对应关系详见附录
   uint16_t cmd_source;
 } __packed map_command_t;
-
-// 0x0304 12 键鼠遥控数据，固定30Hz频率发送
-// 选手端→选手端图传连接的机器人 图传链路
-typedef struct {
-  // 鼠标x轴移动速度，负值标识向左移动
-  int16_t mouse_x;
-  // 鼠标y轴移动速度，负值标识向下移动
-  int16_t mouse_y;
-  // 鼠标滚轮移动速度，负值标识向后滚动
-  int16_t mouse_z;
-  // 鼠标左键是否按下：0为未按下；1为按下
-  int8_t left_button_down;
-  // 鼠标右键是否按下：0为未按下，1为按下
-  int8_t right_button_down;
-  // 键盘按键信息，每个bit对应一个按键，0为未按下，1为按下：
-  // • bit 0：W键
-  // • bit 1：S 键
-  // • bit 2：A 键
-  // • bit 3：D 键
-  // • bit 4：Shift 键
-  // • bit 5：Ctrl 键
-  // • bit 6：Q 键
-  // • bit 7：E 键
-  // • bit 8：R 键
-  // • bit 9：F 键
-  // • bit 10：G 键
-  // • bit 11：Z 键
-  // • bit 12：X 键
-  // • bit 13：C 键
-  // • bit 14：V 键
-  // • bit 15：B 键
-  uint16_t keyboard_value;
-  // 保留位
-  uint16_t reserved;
-} __packed remote_control_t;
 
 // 0x0305 24 选手端小地图接收雷达数据，频率上限为5Hz 雷达→服务器→己方所有选手端
 typedef struct {
@@ -634,10 +650,10 @@ typedef struct {
   uint16_t infantry_4_position_x;
   // 4号步兵机器人y位置坐标，单位：cm
   uint16_t infantry_4_position_y;
-  // 5号步兵机器人x位置坐标，单位：cm
-  uint16_t infantry_5_position_x;
-  // 5号步兵机器人y位置坐标，单位：cm
-  uint16_t infantry_5_position_y;
+  // 保留位
+  uint16_t reserved_1;
+  // 保留位
+  uint16_t reserved_2;
   // 哨兵机器人x位置坐标，单位：cm
   uint16_t sentry_position_x;
   // 哨兵机器人y位置坐标，单位：cm
@@ -651,7 +667,7 @@ typedef struct {
   // • bit 0-7：按键1键值
   // • bit 8-15：按键2键值
   uint16_t key_value;
-  // 鼠标X轴像素位置
+  // 鼠标X轴像素位置，分辨率1920*1080
   uint16_t x_position : 12;
   // 鼠标左键状态
   uint16_t mouse_left : 4;
@@ -698,5 +714,19 @@ typedef struct {
   // 自定义数据
   // uint8_t data[x];
 } __packed robot_custom_data_t;
+
+// 0x0310 300 机器人发送给自定义客户端的数据，频率上限为50Hz
+// 己方机器人→图传链路→对应操作手选手端连接的自定义客户端
+typedef struct {
+  // 自定义数据
+  // uint8_t data[x];
+} __packed robot_custom_data_2_t;
+
+// 0x0311 30 自定义客户端发送给机器人的自定义指令，频率上限为75Hz
+// 对应操作手选手端连接的自定义客户端→图传链路→己方机器人
+typedef struct {
+  // 自定义客户端发送给机器人的自定义指令
+  // uint8_t data[x];
+} __packed robot_custom_data_3_t;
 
 #endif  // REFEREE_PROTOCOL_H

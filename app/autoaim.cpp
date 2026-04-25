@@ -21,9 +21,6 @@ extern Shoot shoot;
 extern CVComm cv_comm;
 extern RefereeComm referee;
 extern RC rc;
-
-const uint32_t gimbal_cv_delay = 22;  // ms，云台角度反馈与视觉指令的延时
-
 // 自瞄数据处理，电机控制
 void Autoaim::handle(void) {
   // 更新反馈数据
@@ -88,13 +85,12 @@ void Autoaim::handle(void) {
   status_.enemy_id = cv_comm.aim_shoot_pc2board_msg_.enemy_id;
 
   // 记录云台历史角度，处理云台角度与视觉指令的时间同步
-  uint32_t gimbal_rcd_index = HAL_GetTick() % GIMBAL_ANGLE_RECORD_SIZE;
-  gimbal_angle_rcd[gimbal_rcd_index].yaw = gimbal.fdb_.yaw;
-  gimbal_angle_rcd[gimbal_rcd_index].pitch = gimbal.fdb_.pitch;
-
+  gimbal_angle_count = (gimbal_angle_count + 1) % GIMBAL_ANGLE_RECORD_SIZE;
+  gimbal_angle_rcd[gimbal_angle_count].yaw = gimbal.fdb_.yaw;
+  gimbal_angle_rcd[gimbal_angle_count].pitch = gimbal.fdb_.pitch;
   // 根据云台历史角度设置云台当前目标角度
-  gimbal_rcd_index =
-      (HAL_GetTick() - gimbal_cv_delay) % GIMBAL_ANGLE_RECORD_SIZE;
+  uint32_t gimbal_rcd_index =
+        (gimbal_angle_count - gimbal_cv_delay_count+GIMBAL_ANGLE_RECORD_SIZE) % GIMBAL_ANGLE_RECORD_SIZE;
   if (cv_comm.mode_ == CVMode::ENERGY ||
       cv_comm.mode_ == CVMode::ENERGY_DISTURB) {
     status_.absolute_yaw_ref =

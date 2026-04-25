@@ -283,13 +283,12 @@ Motor FRICL(Motor::M3508, -1, Motor::SPEED, PID(), fricl_spid, false);
 Motor FRICR(Motor::M3508, -1, Motor::SPEED, PID(), fricr_spid, false);
 // Stir motor 拨盘电机
 Motor STIR(Motor::LK_MG4005, -10, Motor::POSITION_SPEED,
-           PID(55, 0.7, 1000, 800, 20000, 0.1), PID(0.7, 0, 0, 0, 1000), false);
+           PID(50, 0.7, 1000, 800, 20000, 0.1), PID(0.7, 0, 0, 0, 1000), false);
 // Gimbal motor 云台电机
 Motor GMY(Motor::GM6020_VOLTAGE, -1, Motor::POSITION_SPEED,
           PID(32, 0.31, 65, 15, 480, 0.1), PID(300, 0, 0, 500, 30000), false);
 Motor GMP(Motor::GM6020_VOLTAGE, 1, Motor::POSITION_SPEED,
-          PID(28, 0.8, 370, 8, 1800, 0.1), PID(145, 1.2, 0, 500, 30000), false);
-
+          PID(30, 0.8, 370, 10, 1800, 0.1), PID(145, 1.2, 0, 500, 30000), false);
 // DJI电机ID配置，M3508，M2006可配置范围为1~8，GM6020可配置范围为5~11
 Motor* can1_dji_motor[11] = {
     nullptr,  // id:1
@@ -366,10 +365,10 @@ Motor FRICL(Motor::M3508, -1, Motor::SPEED, PID(), fricl_spid, false);
 Motor FRICR(Motor::M3508, -1, Motor::SPEED, PID(), fricr_spid, false);
 // Stir motor 拨盘电机
 Motor STIR(Motor::LK_MG4005, -10, Motor::POSITION_SPEED,
-           PID(55, 1, 1000, 1000, 20000, 0.1), PID(0.7, 0, 0, 0, 1000), false);
+           PID(48, 1, 1400, 500, 20000, 0.1), PID(0.7, 0, 0, 0, 1000), false);
 // Gimbal motor 云台电机
 Motor GMY(Motor::GM6020_CURRENT, -1, Motor::POSITION_SPEED,
-          PID(30, 0.3, 110, 20, 480, 0.1), PID(180, 0, 0, 500, 30000), false);
+          PID(32, 0.3, 115, 20, 480, 0.1), PID(190, 0, 0, 500, 30000), false);
 Motor GMP(Motor::GM6020_CURRENT, 1, Motor::POSITION_SPEED,
           PID(25, 0.5, 350, 5, 1800, 0.1), PID(120, 1, 0, 500, 30000), false);
 
@@ -413,8 +412,8 @@ Motor* can1_dm_motor[8] = {
     nullptr,  // id:8
 };
 Motor* can2_dm_motor[8] = {
-    &hip_l,  // id:1
-    &knee_l,   // id:2
+    &knee_l,  // id:1
+    &hip_l,   // id:2
     &hip_r,   // id:3
     &knee_r,  // id:4
     nullptr,  // id:5

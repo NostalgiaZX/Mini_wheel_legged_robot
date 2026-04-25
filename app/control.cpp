@@ -62,8 +62,8 @@ const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA15, chassis_joint_offset};
 #elif ROBOT_NATIONAL_BLACK
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
-    51.06f - (-122.475586f), 51.06f - (103.579102f),
-   111.29f - (-27.2021484f), 111.29f - (-73.3007812f)};
+57.86f - (-107.797852f), 57.86f - (109.599609f),
+149.45f - (-115.576172f), 149.45f - (-36.1230469f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA15, chassis_joint_offset};
 #elif ROBOT_LEAGUE_HERO
@@ -74,8 +74,8 @@ const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA12, chassis_joint_offset};
 #elif ROBOT_NATIONAL_GOLD
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
-    47.45f - (-70.6640625f), 47.45f - (-150.776367f),
-   109.45f - (-143.964844f), 109.45f - (-97.2070312f)};
+  57.86f - (-91.625976f), 57.86f - (-153.193359f),
+  149.45f - (-120.893555f), 149.45f - (75.4101562f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA15_GOLD, chassis_joint_offset};
 #endif
@@ -422,20 +422,21 @@ void ChassisTargetCalculation(float vx, float vy, SpinningTop If_spin) {
     }
     // 陀螺平移
     else {
+      //todo:compensation
       float compensation = 0.f;
       if (body_imu.wzWorld() > 300.f) {
-        compensation = -90.f;
+        compensation = -110.f;
       }
       else if (body_imu.wzWorld() < -300.f) {
-        compensation = 90.f;
+        compensation = 110.f;
       }
       chassis_error = 0.f;
       // 90: empirical compensation
       target_velocity = math::limit(
-          desired_velocity * cosf(math::deg2rad(target_chassis_diff + compensation)),
-          -0.5f, 0.5f);
+          desired_velocity * 0.7 * cosf(math::deg2rad(target_chassis_diff + compensation)),
+          -1.2f, 1.2f);
       target_yaw_velocity = math::limit(
-          0.6f * top_velocity, math::deg2rad(body_imu.wzWorld()) - 1.5f,
+          0.55f * top_velocity, math::deg2rad(body_imu.wzWorld()) - 1.5f,
           math::deg2rad(body_imu.wzWorld()) + 1.5f);
     }
   }
@@ -465,8 +466,7 @@ void robotControl(void) {
                              SpinningTop::OFF);
     chassis.SetTarget(
         target_velocity,
-        target_yaw_velocity +
-            math::deg2rad(gimbal.gm_yaw_->realSpeed()),  // 底盘前馈
+        target_yaw_velocity,
         chassis_error);
 #else
     chassis.SetTarget(
@@ -501,7 +501,10 @@ void robotControl(void) {
     ChassisTargetCalculation(r_col * remote::chassis_speed_rate,
                              -r_row * remote::chassis_speed_rate,
                              SpinningTop::OFF);
-    chassis.SetTarget(target_velocity, target_yaw_velocity, chassis_error);
+    chassis.SetTarget(
+        target_velocity,
+        target_yaw_velocity,
+        chassis_error);
 #else
     chassis.SetTarget(
         (float)math::deadBand(rc.channel_.r_col, -10, 10) * remote::x_K, 0.f,
@@ -532,23 +535,17 @@ void robotControl(void) {
     chassis.SetTarget(target_velocity, target_yaw_velocity, chassis_error);
     chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
 #if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_NATIONAL_GOLD
-    // chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP300);
-    // if (rc.channel_.dial_wheel < -200) {
-    //   chassis.JumpStart();
-    // } else if (rc.channel_.dial_wheel > 200) {
-    //   chassis.ForceNormal();
-    // }
+     //chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP300);
+     //if (rc.channel_.dial_wheel < -200) {
+     //  chassis.JumpStart();
+     //} else if (rc.channel_.dial_wheel > 200) {
+     //  chassis.ForceNormal();
+     //}
 #endif
-    /*if (rc.channel_.l_col < -600) {
-      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
-    } else {
-      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
-    }
     if (rc.channel_.l_col > 600) {
       chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::BY_HAND);
-      chassis.JumpStart();
-    }*/ //调试两轮车中
-
+      chassis.JumpStart_Hand();
+    }
     gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
 
     shoot.fricOff();
