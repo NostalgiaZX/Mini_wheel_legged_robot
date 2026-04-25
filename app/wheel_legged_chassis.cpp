@@ -551,7 +551,9 @@ void WheelLeggedChassis::JumpFSM() {
     // if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f
     // &&
     //     step_ready_count_ >= kStepReadyTime) {
-    if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f &&
+    if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f -
+        2.f &&
+        fabs(x_.theta_ll + x_.theta_lr) / 2.f > math::deg2rad(20.f) &&
         step_ready_count_ >= kStepReadyTime) {
       chassis_mode_ = ChassisMode::STEP_ANGLE;
       step_flag_ = true;
@@ -1084,8 +1086,6 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
 
   F_v_l_ -= SpringEquivalentForce(l_.l_l);
   F_v_r_ -= SpringEquivalentForce(l_.l_r);
-  F_v_l_ -= WheelTorqueEquivalentForce(motor_torque_.wheel_left, l_.phi_2_l);
-  F_v_r_ -= WheelTorqueEquivalentForce(motor_torque_.wheel_right, l_.phi_2_r);
 }
 
 void WheelLeggedChassis::VirtualModelControl() {
@@ -1243,13 +1243,13 @@ float WheelLeggedChassis::SimilarPartialThetalWheel() {
 float WheelLeggedChassis::SimilarPartialThetawKnee(float phi_2) {
   const float& A = p_.leg.A;
   const float& B = p_.leg.B;
-  return - cosf(phi_2) / (2 * sqrtf(powf(B / A, 2) - powf(sinf(phi_2), 2)));
+  return cosf(phi_2) / (2 * sqrtf(powf(B / A, 2) - powf(sinf(phi_2), 2)));
 }
 
 float WheelLeggedChassis::SimilarPartialThetawHip(float phi_2) {
   const float& A = p_.leg.A;
   const float& B = p_.leg.B;
-  return cosf(phi_2) / (2 * sqrtf(powf(B / A, 2) - powf(sinf(phi_2), 2)));
+  return -cosf(phi_2) / (2 * sqrtf(powf(B / A, 2) - powf(sinf(phi_2), 2)));
 }
 
 float WheelLeggedChassis::SimilarPartialThetawWheel() {
