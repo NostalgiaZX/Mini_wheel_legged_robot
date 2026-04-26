@@ -536,7 +536,7 @@ void WheelLeggedChassis::JumpFSM() {
   if (slope_mode_ == SlopeMode::ON&&chassis_mode_==ChassisMode::NORMAL && is50mmstepped==false) {
       step_ready_count_++;
       is50mmstepping=Is50mmStepping();
-      if (is50mmstepping&&step_ready_count_>1500) {
+      if (is50mmstepping&&step_ready_count_>kStepReadyTime) {
       chassis_mode_ = ChassisMode::STEP_CROSS_50;
       //step_flag_ = true;
       step_ready_count_ = 0;
