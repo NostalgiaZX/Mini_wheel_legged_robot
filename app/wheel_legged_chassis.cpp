@@ -533,25 +533,25 @@ void WheelLeggedChassis::Observer() {
 }
 
 void WheelLeggedChassis::JumpFSM() {
-  //50mm step demo
-  if (slope_mode_ == SlopeMode::ON&&chassis_mode_==ChassisMode::NORMAL) {
+  if (slope_mode_ == SlopeMode::ON&&chassis_mode_==ChassisMode::NORMAL && is50mmstepped==false) {
       step_ready_count_++;
       is50mmstepping=Is50mmStepping();
-      if (fabs(body_imu_->azWorld())>4.f&&is50mmstepping&&step_ready_count_>1500) {
+      if (is50mmstepping&&step_ready_count_>1500) {
       chassis_mode_ = ChassisMode::STEP_CROSS_50;
       //step_flag_ = true;
       step_ready_count_ = 0;
       step_cross_50_count_ = 0;
     }
   }
-  /*if (chassis_mode_ == ChassisMode::NORMAL) {
+  if (chassis_mode_ == ChassisMode::NORMAL &&
+    !(slope_mode_==SlopeMode::ON && is50mmstepped==true)) {
     if ((fabs(x_.theta_b) > kFullRecoveryAngle && fabs(x_.s_dot) > 2.f) ||
         fabs(l_.psi) > math::deg2rad(7.f)) {
       chassis_mode_ = ChassisMode::CRAWL;
       crawl_count_ = 0;
     }
     return;
-  }*/
+  }
   if (chassis_mode_ == ChassisMode::STEP_READY_200 ||
       chassis_mode_ == ChassisMode::STEP_READY_100) {
     step_ready_count_++;
@@ -607,8 +607,8 @@ void WheelLeggedChassis::JumpFSM() {
   } else if (chassis_mode_ == ChassisMode::STEP_BRAKE_50) {
     step_brake_50_count_++;
     if (step_brake_50_count_ >kStepBrake50Time) {
+      chassis_mode_=ChassisMode::NORMAL;
       is50mmstepped=true;
-      slope_mode_=SlopeMode::OFF;
       step_brake_50_count_ = 0;
     }
   }
@@ -916,8 +916,10 @@ void WheelLeggedChassis::Reference() {
     l = 0.1f;
     // } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
     //   l = 0.3f;
-  } else if (slope_mode_ == SlopeMode::ON) {
+  } else if (slope_mode_ == SlopeMode::ON && is50mmstepped==false) {
     l = 0.25f;
+  } else if (slope_mode_ == SlopeMode::ON && is50mmstepped==true) {
+    l = 0.1f;
   }
   // else if (fly_mode_ == FlyMode::ON) {
   //   l = 0.27f;
@@ -2688,7 +2690,7 @@ bool WheelLeggedChassis::Is50mmStepping() {
     ws.sum_r+=wheel_r_->control_data_.fdb_speed;
   }
   float speed_threshold_50mm=0.3f;
-  return ((ws.diff_l>0.18f||ws.diff_r>0.18f)&&x_.s_dot>speed_threshold_50mm);
+  return (fabs(body_imu_->azWorld())>4.f && (ws.diff_l>0.18f||ws.diff_r>0.18f) && x_.s_dot>speed_threshold_50mm);
 }
 bool WheelLeggedChassis::IsLegPossiblyInterfereWithGimbal() const {
   return x_.theta_ll > math::deg2rad(120) ||

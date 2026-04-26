@@ -483,7 +483,8 @@ void robotControl(void) {
     if (rc.channel_.l_col < -600 && last_rc_channel.l_col>-600) {
       chassis.is50mmstepped=false;
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
-    } else if (chassis.is50mmstepped || rc.channel_.l_col >-200){
+    } else if (rc.channel_.l_col >-200){
+      chassis.is50mmstepped=false;
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
     }
 
@@ -704,15 +705,19 @@ void robotControl(void) {
     // 爬坡模式
     if (IsPressed(KEY_CONFIGURE)) {
     } else {
-      if (IsPressed(KEY_SLOPE) && !IsPressed(KEY_FLY) &&
+      if (IsNewPressed(KEY_SLOPE) && !IsPressed(KEY_FLY) &&
           spinning_mode == SpinningTop::OFF &&
           cv_comm.mode_ == CVMode::AUTOAIM && chassis.IfSlopeReady()) {
         chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
+        chassis.is50mmstepped=false;
         chassis.ForceNormal();
         chassis.SetDisplacementMode(
             WheelLeggedChassis::Displacement::NO_CONTROL);
-      } else {
+      } else if (!IsPressed(KEY_SLOPE) || IsPressed(KEY_FLY) ||
+                 spinning_mode == SpinningTop::ON || cv_comm.mode_ != CVMode::AUTOAIM ||
+                 !chassis.IfSlopeReady()) {
         chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
+        chassis.is50mmstepped=false;
       }
     }
 
