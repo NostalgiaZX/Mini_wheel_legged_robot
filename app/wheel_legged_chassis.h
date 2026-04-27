@@ -244,6 +244,15 @@ class WheelLeggedChassis {
     float wheel_speed_r;
   };
 
+  struct ModelAdapt {
+    float k = 0.3; // TODO 调数值
+    float wheel_speed_actual_l, wheel_speed_actual_r;
+    float delta_speed_l, delta_speed_r;
+    float T_wl_compensate, T_wr_compensate, T_hl_compensate, T_hr_compensate;
+    PID slip_controller_l = PID(k,0.0f,0.0f,0.0f,6.f, 0.1f);
+    PID slip_controller_r = PID(k,0.0f,0.0f,0.0f,6.f, 0.1f);
+  };
+
   enum class ChassisMode {
     NORMAL,  // Normal mode, whole robot model control
 
@@ -364,11 +373,8 @@ class WheelLeggedChassis {
                                    // to reference power limit and estimated
                                    // chassis power
 
-  // Virtual model control: leg Jacobian matrix
-  float SimilarPartialLHip(float);
-  float SimilarPartialLKnee(float);
-  float SimilarPartialThetaHip();
-  float SimilarPartialThetaKnee();
+  // Virtual model control: leg Jacobian is fully unrolled inside
+  // VirtualModelControl(); see docs/vmc_3x3_static_folding_report.md.
 
   float Phi1ToLegLength(float);            // phi_1 to leg length calculator
   float Phi1ToLegLengthDot(float, float);  // phi_1_dot to leg length dot
@@ -420,6 +426,8 @@ class WheelLeggedChassis {
   ChassisKinematics feedback_, reference_;
 
   PredictState predictor_;
+
+  ModelAdapt model_adapt_;
 
   KinematicLimits kinematic_limit_;
 
@@ -549,7 +557,7 @@ class WheelLeggedChassis {
   const float kRollAngleOffset = 0.55f;
   const float kPitchAngleOffset = 1.32f;
 #elif ROBOT_NATIONAL_BLACK
-  const float kRollAngleOffset = 1.0f;
+  const float kRollAngleOffset = 0.8f;
   const float kPitchAngleOffset = 0.f;
 #elif ROBOT_LEAGUE_HERO
   const float kRollAngleOffset = 0.f;
@@ -596,7 +604,7 @@ class WheelLeggedChassis {
   const uint16_t kSquatTime = 10;
 
   float jump_target_distance_;
-  const float kJumpTime = 0.367f;
+  const float kJumpTime = 0.39f;
   const float kStepTime = 0.4f;
 
   JumpTarget jump_target_ = JumpTarget::STEP300;

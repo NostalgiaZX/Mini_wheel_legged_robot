@@ -232,6 +232,8 @@ template class Matrix_f32<4, 10>;
 template class Matrix_f32<4, 1>;
 template class Matrix_f32<2, 2>;
 template class Matrix_f32<2, 1>;
+template class Matrix_f32<3, 3>;
+template class Matrix_f32<3, 1>;
 
 template Matrix_f32<10, 1> Matrix_f32<10, 10>::operator*
     <1>(const Matrix_f32<10, 1>& mat) const;
@@ -241,6 +243,8 @@ template Matrix_f32<4, 1> Matrix_f32<4, 10>::operator*
     <1>(const Matrix_f32<10, 1>& mat) const;
 template Matrix_f32<2, 1> Matrix_f32<2, 2>::operator*
     <1>(const Matrix_f32<2, 1>& mat) const;
+template Matrix_f32<3, 1> Matrix_f32<3, 3>::operator*
+    <1>(const Matrix_f32<3, 1>& mat) const;
 
 // Pay attention to the size of storage space
 arm_status MatrixResize(Matrix* mat, uint16_t nRows, uint16_t nCols) {
