@@ -1022,6 +1022,13 @@ void WheelLeggedChassis::LocomotionController() {
                                    {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
                                    {0, 0, 0, 0, 1, 1, 1, 1, 0, 0}};
       apply(fd);
+    } else if (chassis_mode_ == ChassisMode::STEP_LAND_50) {
+      const float w = 0.7f;
+      const float32_t fd[4][10] = {{0, 0, 0, 0, w, w, w, w, w, w},
+                                   {0, 0, 0, 0, w, w, w, w, w, w},
+                                   {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
+                                   {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}};
+      apply(fd);
     } else {
       const float32_t fd[4][10] = {{f, f, f, f, 1, 1, 1, 1, f, f},
                                    {f, f, f, f, 1, 1, 1, 1, f, f},
