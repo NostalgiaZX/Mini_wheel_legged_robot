@@ -122,6 +122,7 @@ class WheelLeggedChassis {
   void ForceNormal() { chassis_mode_ = ChassisMode::NORMAL; }
   void StepStart() {
     if (chassis_mode_ == ChassisMode::NORMAL) {
+      step_ready_count_=0;
       chassis_mode_ = ChassisMode::STEP_READY_200;
     }
   }
@@ -147,10 +148,7 @@ class WheelLeggedChassis {
   JumpTarget GetJumpTarget() { return jump_target_; }
 
   void SetSlopeMode(SlopeMode mode) {
-    if (mode== SlopeMode::ON&&slope_mode_== SlopeMode::OFF) {
-      step_ready_count_=0;
-    }
-    else if (mode== SlopeMode::OFF) {
+    if (mode!=slope_mode_) {
       step_ready_count_=0;
     }
     slope_mode_ = mode;
