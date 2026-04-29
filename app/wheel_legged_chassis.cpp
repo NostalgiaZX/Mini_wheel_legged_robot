@@ -562,9 +562,8 @@ void WheelLeggedChassis::JumpFSM() {
     // if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f
     // &&
     //     step_ready_count_ >= kStepReadyTime) {
-    if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f -
-        2.f &&
-        fabs(x_.theta_ll + x_.theta_lr) / 2.f > math::deg2rad(20.f) &&
+    if ((fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f ||
+        fabs(x_.theta_ll + x_.theta_lr) / 2.f > math::deg2rad(27.f)) &&
         step_ready_count_ >= kStepReadyTime) {
       chassis_mode_ = ChassisMode::STEP_ANGLE;
       step_flag_ = true;
