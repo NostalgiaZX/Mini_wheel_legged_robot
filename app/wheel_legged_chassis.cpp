@@ -817,7 +817,7 @@ void WheelLeggedChassis::Reference() {
         math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.20f, 0);
 #elif ROBOT_NATIONAL_GOLD
     jump_target_distance_ =
-        math::limitMin(x_.s_dot * kJumpTime - 0.40f, 0);
+        math::limitMin(x_.s_dot * kJumpTime - 0.37f, 0);
 #endif
   }
   // 200mm台阶
