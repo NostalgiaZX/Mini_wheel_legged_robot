@@ -1410,8 +1410,8 @@ void WheelLeggedChassis::WheelTorqueCompensation() {
     model_adapt_.T_hr_compensate = (p_.R_w + math::limitMin((l_.l_r * cosf(x_.theta_lr)),0)) / p_.R_w * model_adapt_.T_wr_compensate;
     u_.T_wl += model_adapt_.T_wl_compensate;
     u_.T_wr += model_adapt_.T_wr_compensate;
-    u_.T_hl += model_adapt_.T_hl_compensate;
-    u_.T_hr += model_adapt_.T_hr_compensate;
+    // u_.T_hl += model_adapt_.T_hl_compensate;
+    // u_.T_hr += model_adapt_.T_hr_compensate;
 }
 
 void WheelLeggedChassis::GroundSupportForce() {
