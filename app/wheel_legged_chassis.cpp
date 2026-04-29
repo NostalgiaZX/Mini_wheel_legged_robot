@@ -732,7 +732,7 @@ void WheelLeggedChassis::Reference() {
       x_.s_dot - kinematic_limit_.acceleration_max,
       x_.s_dot + kinematic_limit_.acceleration_max);
 
-  float w_max = 5.f; // TODO 限制高速转弯防侧倾翻车
+  float w_max = 1.5f; // TODO 限制高速转弯防侧倾翻车
 
   // locomotion
   x_d_.s = (displacement_mode_ == Displacement::CONTROL && slip_factor_ > 0.8f)
