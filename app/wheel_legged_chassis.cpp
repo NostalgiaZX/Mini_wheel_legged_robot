@@ -1079,7 +1079,7 @@ void WheelLeggedChassis::LocomotionController() {
 void WheelLeggedChassis::HipTorqueCompensation() {
   const float torque =
       leg_angle_difference_limit_.calc(0.f, x_.theta_ll - x_.theta_lr) *
-      math::limit((l_.height - 0.3f) * 30.f, 0, 1);
+      math::limit((l_.height - 0.1f) * 30.f, 0, 1);
   u_.T_hl += torque;
   u_.T_hr -= torque;
 }
