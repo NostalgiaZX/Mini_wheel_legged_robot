@@ -126,6 +126,12 @@ class WheelLeggedChassis {
       chassis_mode_ = ChassisMode::STEP_READY_200;
     }
   }
+  void Step50Start() {
+    if (chassis_mode_ == ChassisMode::NORMAL) {
+      step_ready_count_=0;
+      chassis_mode_ = ChassisMode::STEP_READY_50;
+    }
+  }
   void JumpStart() {
     if (chassis_mode_ == ChassisMode::NORMAL) {
       chassis_mode_ = ChassisMode::JUMP_READY;
@@ -256,6 +262,7 @@ class WheelLeggedChassis {
 
     STEP_READY_200,  // Extend legs
     STEP_READY_100,
+    STEP_READY_50,
     STEP_CROSS_50, // 50mm step: shorten the leg length
     STEP_LAND_50,  // 50mm step: after cross,hold long led for drop
     STEP_BRAKE_50, // 50mm step: brake while landing on next step
@@ -297,7 +304,6 @@ class WheelLeggedChassis {
   TallMode GetTallMode() const { return tall_mode_; }
 
   bool is50mmstepping = false;
-  bool is50mmstepped = false;
   bool Is50mmStepping();
   bool IsWideRangeStartupState() const;
   bool IsChassisForceFrontState() const;

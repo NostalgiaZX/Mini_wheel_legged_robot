@@ -480,11 +480,11 @@ void robotControl(void) {
     }
 
     if (rc.channel_.l_col < -600 && last_rc_channel.l_col>-600) {
-      chassis.is50mmstepped=false;
-      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
+      chassis.Step50Start();
+      //chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
     } else if (rc.channel_.l_col >-200){
-      chassis.is50mmstepped=false;
-      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
+      chassis.ForceNormal();
+      //chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
     }
 
     gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
@@ -718,7 +718,6 @@ void robotControl(void) {
           spinning_mode == SpinningTop::OFF &&
           cv_comm.mode_ == CVMode::AUTOAIM && chassis.IfSlopeReady()) {
         chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
-        chassis.is50mmstepped=false;
         chassis.ForceNormal();
         chassis.SetDisplacementMode(
             WheelLeggedChassis::Displacement::NO_CONTROL);
@@ -726,10 +725,21 @@ void robotControl(void) {
                  spinning_mode == SpinningTop::ON || cv_comm.mode_ != CVMode::AUTOAIM ||
                  !chassis.IfSlopeReady()) {
         chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
-        chassis.is50mmstepped=false;
       }
     }
-
+    //挡边模式
+    if (IsPressed(KEY_CONFIGURE)) {
+    }  else {
+        if (IsPressed(KEY_EDGE) && spinning_mode == SpinningTop::OFF
+          && chassis.IfStepReady()) {
+        chassis.Step50Start();
+        chassis.SetDisplacementMode(
+        WheelLeggedChassis::Displacement::NO_CONTROL);
+        } else if (IsPressed(KEY_RESET) || spinning_mode == SpinningTop::ON
+          ||!chassis.IfStepReady()) {
+                chassis.ForceNormal();
+          }
+        }
     // 台阶模式
     if (IsPressed(KEY_CONFIGURE)) {
     } else {
@@ -774,7 +784,7 @@ void robotControl(void) {
     }
 
     // 站高模式
-    if (IsPressed(KEY_CONFIGURE)) {
+    /*if (IsPressed(KEY_CONFIGURE)) {
     } else {
       if (IsPressed(KEY_TALL) && spinning_mode == SpinningTop::OFF &&
           cv_comm.mode_ == CVMode::AUTOAIM && chassis.IfTallReady()) {
@@ -782,7 +792,7 @@ void robotControl(void) {
       } else {
         chassis.tall_mode_ = WheelLeggedChassis::TallMode::OFF;
       }
-    }
+    }*/
 
     // 定心模式
     if (IsPressed(KEY_CONFIGURE)) {
