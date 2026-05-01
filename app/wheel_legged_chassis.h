@@ -81,6 +81,7 @@ class WheelLeggedChassis {
     STEP300,
     STEP200,
     SLOPE,
+    DOUBLE_STEP,
     BY_HAND
   };  // 跳台阶 or 倒飞坡
 
@@ -261,7 +262,7 @@ class WheelLeggedChassis {
     NORMAL,  // Normal mode, whole robot model control
 
     STEP_READY_200,  // Extend legs
-    STEP_READY_100,
+    STEP_READY_150,
     STEP_READY_50,
     STEP_CROSS_50, // 50mm step: shorten the leg length
     STEP_LAND_50,  // 50mm step: after cross,hold long led for drop
@@ -583,6 +584,7 @@ class WheelLeggedChassis {
   bool step_flag_ = false;
   uint16_t step_ready_count_ = 0;
   const uint16_t kStepReadyTime = 500;
+  const uint16_t kStepReadyShorterTime = 300;
   uint16_t step_sample_count_ = 0;
   const uint16_t kStepSampleTime = 100;
   uint16_t step_cross_50_count_ = 0;
