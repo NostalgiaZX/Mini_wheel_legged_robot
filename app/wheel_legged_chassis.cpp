@@ -1143,11 +1143,11 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       F_v_r_ = math::limit(F_l_r, -step_force_max, step_force_max);
     }
       else if (chassis_mode_ == ChassisMode::STEP_CROSS_50) {
-      float step50accel = 2.2f;
+      float step50accel = 1.35f;
       F_v_l_ = F_l_l - step50accel*F_g;
       F_v_r_ = F_l_r - step50accel*F_g;
     } else if (chassis_mode_ == ChassisMode::STEP_LAND_50) {
-      float step50landaccel = 0.6f;
+      float step50landaccel = 0.7f;
       F_v_l_ = F_l_l + step50landaccel*F_g;
       F_v_r_ = F_l_r + step50landaccel*F_g;
     }else if (chassis_mode_ == ChassisMode::STEP_BRAKE_50) {
