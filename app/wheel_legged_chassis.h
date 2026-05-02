@@ -481,6 +481,7 @@ class WheelLeggedChassis {
     float velocity_max_jump_step200 = 2.5f;
     float velocity_max_jump_slope = 2.7f;
     float velocity_max_step = 1.5f;
+    float velocity_max_double_step = 2.0f;
 
     float acceleration_max = 1.6f;
     float acceleration_max_normal = 1.3f;
@@ -491,6 +492,7 @@ class WheelLeggedChassis {
     float acceleration_max_jump_step300 = 1.6f;
     float acceleration_max_jump_step200 = 1.3f;  // TODO:
     float acceleration_max_jump_slope = 1.3f;
+    float acceleration_max_double_step = 1.3f;
 
     float motor_max_speed = 50;  // rad/s
 
@@ -599,6 +601,7 @@ class WheelLeggedChassis {
   const uint16_t kStepLengthTime = 300;
   uint16_t jump_hold_count_ = 0;
   const uint16_t kJumpHoldShorterTime = 220;
+  const uint16_t kJumpDoubleStepHoldTime = 220;
   const uint16_t kJumpHoldTime = 350;
   uint16_t jump_land_count_ = 0;
   const uint16_t kJumpLandTime = 0;
