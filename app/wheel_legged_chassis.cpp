@@ -847,7 +847,7 @@ void WheelLeggedChassis::Reference() {
 #if ROBOT_NATIONAL_SILVER
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.25f, 0);
 #elif ROBOT_NATIONAL_BLACK
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.08f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.06f, 0);
 #elif ROBOT_NATIONAL_GOLD
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.04f, 0);
 #endif
@@ -1131,7 +1131,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       if (jump_target_ == JumpTarget::STEP200) {
         jump_accel = 3.f;
       } else if (jump_target_ == JumpTarget::DOUBLE_STEP) {
-        jump_accel = 3.2f;
+        jump_accel = 3.4f;
       } else if (jump_target_ == JumpTarget::BY_HAND) {
         jump_accel = 3.8f;
       } else if (jump_target_ == JumpTarget::STEP300) {
