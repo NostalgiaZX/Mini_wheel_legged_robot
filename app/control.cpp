@@ -735,8 +735,7 @@ void robotControl(void) {
         chassis.Step50Start();
         chassis.SetDisplacementMode(
         WheelLeggedChassis::Displacement::NO_CONTROL);
-        } else if (IsPressed(KEY_RESET) || spinning_mode == SpinningTop::ON
-          ||!chassis.IfStepReady()) {
+        } else if (IsPressed(KEY_RESET)) {
                 chassis.ForceNormal();
           }
         }
