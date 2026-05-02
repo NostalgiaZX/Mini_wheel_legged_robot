@@ -829,7 +829,7 @@ void WheelLeggedChassis::Reference() {
         math::limitMin(x_.s_dot * kJumpTime - 0.2325 + 0.20f, 0);
 #elif ROBOT_NATIONAL_GOLD
     jump_target_distance_ =
-        math::limitMin(x_.s_dot * kJumpTime - 0.37f, 0);
+        math::limitMin(x_.s_dot * kJumpTime - 0.40f, 0);
 #endif
   }
   // 200mm台阶
@@ -848,6 +848,8 @@ void WheelLeggedChassis::Reference() {
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.25f, 0);
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.08f, 0);
+#elif ROBOT_NATIONAL_GOLD
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.04f, 0);
 #endif
   }
   // 倒飞坡
@@ -857,7 +859,7 @@ void WheelLeggedChassis::Reference() {
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.13f, 0);
 #elif ROBOT_NATIONAL_GOLD
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.15f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.10f, 0);
 #endif
   }
 
