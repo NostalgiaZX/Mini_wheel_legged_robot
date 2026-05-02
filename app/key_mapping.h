@@ -21,9 +21,9 @@
 
 #define KEY_DISPLACE KEY_X  // 定心模式
 
-#define KEY_FLY KEY_R     // 飞坡
+#define KEY_FLY KEY_CTRL     // 飞坡
 #define KEY_SLOPE KEY_SHIFT  // 爬坡
-#define KEY_EDGE KEY_CTRL  // 50挡边
+#define KEY_EDGE KEY_R  // 50挡边
 #define KEY_ENERGY KEY_V  // 打符
 
 //#define KEY_TALL KEY_R  // 站高
