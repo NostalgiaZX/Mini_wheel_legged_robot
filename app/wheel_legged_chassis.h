@@ -585,6 +585,7 @@ class WheelLeggedChassis {
   bool step_flag_ = false;
   uint16_t step_ready_count_ = 0;
   const uint16_t kStepReadyTime = 500;
+  const uint16_t kStep50ReadyTime = 300;
   const uint16_t kStepReadyShorterTime = 300;
   uint16_t step_sample_count_ = 0;
   const uint16_t kStepSampleTime = 100;
