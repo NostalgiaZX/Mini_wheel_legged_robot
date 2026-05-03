@@ -602,14 +602,14 @@ void WheelLeggedChassis::JumpFSM() {
     }
   } else if (chassis_mode_ == ChassisMode::STEP_CROSS_50) {
     step_cross_50_count_++;
-    if (step_cross_50_count_ > kStepCross50Time && (l_.l_l+l_.l_r)/2.f<0.15f) {
+    if (step_cross_50_count_ > kStepCross50Time) {
       chassis_mode_ = ChassisMode::STEP_LAND_50;
       step_cross_50_count_ = 0;
       step_land_50_count_ = 0;
     }
   } else if (chassis_mode_ == ChassisMode::STEP_LAND_50) {
     step_land_50_count_++;
-    if (step_land_50_count_ > kStepland50Time && ground_factor_>0.6f) {
+    if (step_land_50_count_ > kStepland50Time && ground_factor_>0.4f) {
       chassis_mode_ = ChassisMode::NORMAL;
       SetLegLength(LegLengthPreset::LOWEST);
       step_land_50_count_ = 0;
@@ -776,8 +776,8 @@ void WheelLeggedChassis::Reference() {
     x_d_.theta_lr = math::deg2rad(18.f);
     x_d_.theta_ll = math::deg2rad(18.f);
   } else if (chassis_mode_ == ChassisMode::STEP_CROSS_50) {
-    x_d_.theta_lr /= 1.f;
-    x_d_.theta_ll /= 1.f;
+    x_d_.theta_lr = (l_.l_l+l_.l_r)/2<0.18f?math::deg2rad(15.f):0.f;
+    x_d_.theta_ll = (l_.l_l+l_.l_r)/2<0.18f?math::deg2rad(15.f):0.f;
   }
 
   // reference for jumping
@@ -1141,12 +1141,13 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       F_v_l_ = math::limit(F_l_l, -step_force_max, step_force_max);
       F_v_r_ = math::limit(F_l_r, -step_force_max, step_force_max);
     }
-      else if (chassis_mode_ == ChassisMode::STEP_CROSS_50) {
-      float step50accel = 2.f;
-      F_v_l_ = F_l_l - step50accel*F_g;
-      F_v_r_ = F_l_r - step50accel*F_g;
+    else if (chassis_mode_ == ChassisMode::STEP_CROSS_50) {
+      float step50_kpid = (l_.l_l+l_.l_r)/2 < 0.15f ? 1.80f : 1.65f;
+      float step50_kfg = 0.3f;
+      F_v_l_ = step50_kpid * F_l_l - step50_kfg*F_g;
+      F_v_r_ = step50_kpid * F_l_r - step50_kfg*F_g;
     } else if (chassis_mode_ == ChassisMode::STEP_LAND_50) {
-      float step50landaccel = 0.7f;
+      float step50landaccel = 0.3f;
       F_v_l_ = F_l_l + step50landaccel*F_g;
       F_v_r_ = F_l_r + step50landaccel*F_g;
     }else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
