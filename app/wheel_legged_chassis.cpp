@@ -2973,10 +2973,11 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
   // kalman filter
   r_data_.r_calc(tof_kalman_filter_data.center_dis_, theta_b, height,
                  jump_target_);
-  tof_kalman_filter_data.kalman_handle(left_dis, right_dis, s_dot, r_data_.r);
+  tof_kalman_filter_data.kalman_handle(left_dis, right_dis, s_dot, r_data_.r,
+                                       r_data_.r_inst);
   // center distance
   center_dis = tof_kalman_filter_data.center_dis_;
-  closet_dis = center_dis - tof_kalman_filter_data.differ_dis;
+  closet_dis = center_dis - 0.5f*tof_kalman_filter_data.differ_dis;
 }
 
 void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
@@ -2995,17 +2996,17 @@ void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
   tof_kalman_filter_data.left_dis_ = left_dis;
   tof_kalman_filter_data.right_dis_ = right_dis;
   center_dis = (left_dis + right_dis) / 2.f;
-  closet_dis = center_dis - 2.f * error_dis;
+  closet_dis = center_dis - 0.5f * error_dis;
 }
 
 void WheelLeggedChassis::TofData::TofKalmanFilterData::kalman_handle(
-    float left_dis, float right_dis, float s_dot, float r) {
+    float left_dis, float right_dis, float s_dot, float r, float r_inst) {
   left_dis_ -= 0.001f * s_dot;
   right_dis_ -= 0.001f * s_dot;
   p_ += 1;
   r_ = r;
   k_ = p_ / (p_ + r_);
-  if (r > 19999.f) {
+  if (r_inst > 19999.f) {
     k_ = 0.f;
   }
   left_dis_ = left_dis_ + k_ * (left_dis - left_dis_);
@@ -3032,8 +3033,9 @@ void WheelLeggedChassis::TofData::RData::r_calc(float dis, float theta_b,
   }
   theta_0 = (ideal_height - (height + height_bias + theta_b * length)) / dis;
   float delta_theta = theta_b + theta_tof - theta_0;
-  r = math::limitMax(Gain * powf(delta_theta / theta_range, 2) + 10000.f,
-                     20000.f);
+  r_inst = math::limitMax(
+      Gain * powf(delta_theta / theta_range, 2) + 10000.f, 20000.f);
+  r = 0.9f * r + 0.1f * r_inst;
 }
 
 void WheelLeggedChassis::PowerControl::Init() {

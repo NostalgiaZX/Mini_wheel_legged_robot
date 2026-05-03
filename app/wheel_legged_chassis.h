@@ -682,7 +682,7 @@ class WheelLeggedChassis {
       float r_;
       float differ_dis;
       float center_dis_;
-      void kalman_handle(float left_dis, float right_dis, float s_dot, float r);
+      void kalman_handle(float left_dis, float right_dis, float s_dot, float r,float r_inst);
     } tof_kalman_filter_data;
     struct RData {
       float theta_0;
@@ -699,7 +699,8 @@ class WheelLeggedChassis {
       float length = 0.22f;
       float Gain = 200000.f;
 
-      float r;
+      float r = 10000.f;     //计算k
+      float r_inst = 10000.f;//判断阈值
       void r_calc(float dis, float theta_b, float height,
                   JumpTarget jump_target_);
     } r_data_;
