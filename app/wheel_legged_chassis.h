@@ -266,7 +266,6 @@ class WheelLeggedChassis {
     STEP_READY_50,
     STEP_CROSS_50, // 50mm step: shorten the leg length
     STEP_LAND_50,  // 50mm step: after cross,hold long led for drop
-    STEP_BRAKE_50, // 50mm step: brake while landing on next step
     STEP_ANGLE,    // leg lift back
     STEP_LENGTH,   // shorten the leg length
     STEP_RECOVER,  // adjust leg angle
@@ -590,11 +589,9 @@ class WheelLeggedChassis {
   uint16_t step_sample_count_ = 0;
   const uint16_t kStepSampleTime = 100;
   uint16_t step_cross_50_count_ = 0;
-  const uint16_t kStepCross50Time = 90;
+  const uint16_t kStepCross50Time = 40;
   uint16_t step_land_50_count_ = 0;
-  const uint16_t kStepland50Time = 60;
-  uint16_t step_brake_50_count_ = 0;
-  const uint16_t kStepBrake50Time = 0;
+  const uint16_t kStepland50Time = 100;
   uint16_t step_angle_count_ = 0;
   const uint16_t kStepAngleTime = 50;
   uint16_t step_length_count_ = 0;
