@@ -1673,6 +1673,15 @@ void WheelLeggedChassis::StartupFSM() {
       } else {
         startup_state_ = StartupState::ADJUST_LEG_ANGLE;
       }
+      { // reset all modes and parameters to default value
+        target_height_ = 0.17f;
+        displacement_mode_ = Displacement::NO_CONTROL;
+        slope_mode_ = SlopeMode::OFF;
+        fly_mode_ = FlyMode::OFF;
+        tall_mode_ = TallMode::OFF;
+        two_wheels_mode_ = false;
+        chassis_mode_ = ChassisMode::NORMAL;
+      }
     }
 
     if (absolute_pose_.pitch > turn_over_criticality_.pitch_angle) {
