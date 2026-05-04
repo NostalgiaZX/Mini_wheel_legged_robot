@@ -884,10 +884,8 @@ void WheelLeggedChassis::Reference() {
 
   // Leg length
   float l = target_height_;
-  if (startup_state_ != StartupState::STARTUP_FINISHED) {
-    l = 0.f;
-  } else if (chassis_mode_ == ChassisMode::STEP_READY_200 &&
-             fabs(reference_.delta_yaw) < 1.6f) {
+  if (chassis_mode_ == ChassisMode::STEP_READY_200 &&
+      fabs(reference_.delta_yaw) < 1.6f) {
     l = 0.345f;
   } else if (chassis_mode_ == ChassisMode::STEP_READY_150 &&
              fabs(reference_.delta_yaw) < 1.6f) {
@@ -950,6 +948,10 @@ void WheelLeggedChassis::Reference() {
       l = math::limitMin(kLimit_.leg_length_min,
                          (l_.l_l + l_.l_r) * 0.5f - 3e-5f);
     }
+  }
+
+  if (startup_state_ != StartupState::STARTUP_FINISHED) {
+    l = 0.f;
   }
 
   // StopController 对应腿长目标值
