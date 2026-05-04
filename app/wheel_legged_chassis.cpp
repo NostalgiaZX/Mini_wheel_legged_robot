@@ -2919,11 +2919,11 @@ void WheelLeggedChassis::StopFSM() {
     if (stop_time_count_ < kStopTime) {
       stop_time_count_++;
     }
+  }
     if (last_work_mode_ == WorkMode::WORKING) {
       stop_state_ = StopState::SQUAT;
       stop_time_count_ = 0;
     }
-  }
 }
 
 void WheelLeggedChassis::CrawlController() {
