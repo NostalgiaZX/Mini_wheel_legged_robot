@@ -41,7 +41,12 @@ class TOFComm {
     uint8_t reserve[4];
   } __packed rx_msg_;
 
- private:
+  // 新一帧 TOF 数据到达标志，由 canRxMsgCallback() 在 CAN ISR 置位，
+  // 由消费者(WheelLeggedChassis::TofData::handle())读取后清零。
+  // 用于在 1kHz 的控制周期里区分"预测步"和"测量修正步"。
+  bool has_new_data_ = false;
+
+private:
   CAN_HandleTypeDef* hcan_;
   CAN_TxHeaderTypeDef can_tx_header_;
   uint8_t can_tx_data_[8];

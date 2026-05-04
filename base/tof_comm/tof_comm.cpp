@@ -45,5 +45,6 @@ void TOFComm::canRxMsgCallback(CAN_HandleTypeDef* hcan,
   // 接收到0表示断连, 不刷新
   if (rx_msg_.tof_distance_left != 0 || rx_msg_.tof_distance_right != 0 ) {
     connect_.refresh();
+    has_new_data_ = true;
   }
 }

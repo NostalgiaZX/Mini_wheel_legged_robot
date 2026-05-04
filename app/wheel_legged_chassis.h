@@ -682,7 +682,10 @@ class WheelLeggedChassis {
       float r_;
       float differ_dis;
       float center_dis_;
-      void kalman_handle(float left_dis, float right_dis, float s_dot, float r,float r_inst);
+      // new_measurement=false 时只做预测步(用 s_dot 推算 distance)，
+      // new_measurement=true  时再用 TOF 实测值做修正步。
+      void kalman_handle(float left_dis, float right_dis, float s_dot, float r,
+                         float r_inst, bool new_measurement);
     } tof_kalman_filter_data;
     struct RData {
       float theta_0;

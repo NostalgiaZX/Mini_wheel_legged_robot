@@ -2956,43 +2956,53 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
                                          TOFComm* tof_comm, float height,
                                          float theta_b,
                                          JumpTarget jump_target_) {
-  uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
-           raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
-  float max_angle_change =
-      (math::radps2dps(fabs(phi_dot)) + 3.f) * 0.001f * tolerate_k;
-  float max_dis_change = fabs(s_dot) * 0.001f * tolerate_k;
-
-  // when one tof disconnected, let its data equals to another.
-  if (raw_dis_left == 0) {
-    raw_dis_left = raw_dis_right;
-    tof_left_working_flag = false;
-  } else {
-    tof_left_working_flag = true;
-  }
-  if (raw_dis_right == 0) {
-    raw_dis_right = raw_dis_left;
-    tof_right_working_flag = false;
-  } else {
-    tof_right_working_flag = true;
+  // TOF 实测约 30Hz，本函数运行在 1kHz。无新数据时只做"预测步"(用 s_dot 推算
+  // distance)，CAN ISR 置位 has_new_data_ 后再做一次"修正步"。
+  bool new_measurement = tof_comm->has_new_data_;
+  if (new_measurement) {
+    tof_comm->has_new_data_ = false;
   }
 
-  // left and right distance
-  left_dis = raw_dis_left * 0.001f + tof_offset + left_offset;
-  right_dis = raw_dis_right * 0.001f + tof_offset + right_offset;
-  // error distance
-  error_dis = left_dis - right_dis;
-  // angle
-  angle = math::limit(
-      math::limit(math::rad2deg(atanf(error_dis / tof_spacing)), -45.f, 45.f),
-      angle - max_angle_change, angle + max_angle_change);
-  // kalman filter
+  if (new_measurement) {
+    uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
+        raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
+
+    // when one tof disconnected, let its data equals to another.
+    if (raw_dis_left == 0) {
+      raw_dis_left = raw_dis_right;
+      tof_left_working_flag = false;
+    } else {
+      tof_left_working_flag = true;
+    }
+    if (raw_dis_right == 0) {
+      raw_dis_right = raw_dis_left;
+      tof_right_working_flag = false;
+    } else {
+      tof_right_working_flag = true;
+    }
+
+    // left and right distance (raw measurements, only refresh on new frame)
+    left_dis = raw_dis_left * 0.001f + tof_offset + left_offset;
+    right_dis = raw_dis_right * 0.001f + tof_offset + right_offset;
+    // error distance
+    error_dis = left_dis - right_dis;
+    // angle —— 两帧 TOF 间隔约 33ms，按此估算最大允许变化量
+    float max_angle_change =
+        (math::radps2dps(fabs(phi_dot)) + 3.f) * 0.033f * tolerate_k;
+    angle = math::limit(
+        math::limit(math::rad2deg(atanf(error_dis / tof_spacing)), -45.f, 45.f),
+        angle - max_angle_change, angle + max_angle_change);
+  }
+
+  // kalman filter: 1kHz 跑预测步, 仅在 new_measurement=true 时用 left_dis /
+  // right_dis 做修正步
   r_data_.r_calc(tof_kalman_filter_data.center_dis_, theta_b, height,
                  jump_target_);
   tof_kalman_filter_data.kalman_handle(left_dis, right_dis, s_dot, r_data_.r,
-                                       r_data_.r_inst);
+                                       r_data_.r_inst, new_measurement);
   // center distance
   center_dis = tof_kalman_filter_data.center_dis_;
-  closet_dis = center_dis - 0.5f*tof_kalman_filter_data.differ_dis;
+  closet_dis = center_dis - 0.5f * tof_kalman_filter_data.differ_dis;
 }
 
 void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
@@ -3015,18 +3025,26 @@ void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
 }
 
 void WheelLeggedChassis::TofData::TofKalmanFilterData::kalman_handle(
-    float left_dis, float right_dis, float s_dot, float r, float r_inst) {
+    float left_dis, float right_dis, float s_dot, float r, float r_inst,
+    bool new_measurement) {
+  // 预测步: 1kHz 运行, 用 s_dot 推算 distance 在 1ms 内的变化
+  // (s_dot > 0 表示底盘前进, 与障碍物距离减小)
   left_dis_ -= 0.001f * s_dot;
   right_dis_ -= 0.001f * s_dot;
   p_ += 1;
-  r_ = r;
-  k_ = p_ / (p_ + r_);
-  if (r_inst > 19999.f) {
-    k_ = 0.f;
+
+  // 修正步: 仅当 TOF 有新 Rx 数据(约 30Hz)时, 用实测值修正预测
+  if (new_measurement) {
+    r_ = r;
+    k_ = p_ / (p_ + r_);
+    if (r_inst > 19999.f) {
+      k_ = 0.f;
+    }
+    left_dis_ = left_dis_ + k_ * (left_dis - left_dis_);
+    right_dis_ = right_dis_ + k_ * (right_dis - right_dis_);
+    p_ *= (1.f - k_);
   }
-  left_dis_ = left_dis_ + k_ * (left_dis - left_dis_);
-  right_dis_ = right_dis_ + k_ * (right_dis - right_dis_);
-  p_ *= (1.f - k_);
+
   differ_dis = fabs(left_dis_ - right_dis_);
   center_dis_ = (left_dis_ + right_dis_) / 2.f;
 }
