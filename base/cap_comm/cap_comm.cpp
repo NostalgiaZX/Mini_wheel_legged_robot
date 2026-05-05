@@ -28,6 +28,7 @@ void CapComm::canTxMsg(void) {
   can_tx_header_.RTR = CAN_RTR_DATA;
   can_tx_header_.DLC = 8;
   can_tx_header_.StdId = board_id_;
+  tx_msg_.is_wireless = wireless_type_==WirelessType::ON?0x01:0x00;
   memcpy(can_tx_data_, &tx_msg_, 8);
   // transmit
   HAL_CAN_AddTxMessage(hcan_, &can_tx_header_, can_tx_data_, &can_tx_mail_box_);
