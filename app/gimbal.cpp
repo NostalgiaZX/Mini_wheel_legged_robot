@@ -215,10 +215,15 @@ void Gimbal::handle(void) {
   }
 
   // 设置电机控制目标角度 & 角速度前馈 & 力矩前馈(补偿)
+# if ROBOT_NATIONAL_GOLD
+  gm_yaw_->setAngleSpeed(
+    ref_.yaw, ref_.yaw_speed,0.f );
+#else
   gm_yaw_->setAngleSpeed(
       ref_.yaw, ref_.yaw_speed,
       -15.f * math::deadBand(body_imu.wzSensor(), -2.f, 2.f) +
           YawFrictionCompensate(fdb_.yaw_speed));
+#endif
   gm_pitch_->setAngleSpeed(ref_.pitch, ref_.pitch_speed,
                            PitchCompensate(fdb_.pitch));
 }
