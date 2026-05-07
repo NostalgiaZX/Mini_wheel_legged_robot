@@ -570,6 +570,7 @@ void robotControl(void) {
       shoot.shootOneBullet();
     } else if (rc.channel_.r_col >= 630 && last_rc_channel.r_col < 630) {
       shoot.shootOneBullet();
+      // STIR.setAngle(STIR.control_data_.target_angle - 1.f);
     }
 
     if (rc.channel_.dial_wheel > 600 && last_rc_channel.dial_wheel < 600) {

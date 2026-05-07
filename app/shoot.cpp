@@ -27,7 +27,8 @@ float stir_zero_ecd = -1.544f;
 #elif ROBOT_LEAGUE_HERO
 float stir_zero_ecd = 7.5f;
 #elif ROBOT_NATIONAL_GOLD
-float stir_zero_ecd = 25.f;
+// + 3.f 为经验值
+float stir_zero_ecd = 24.f + 3.f;
 #endif
 
 const float heat_17mm_bullet = 10;
