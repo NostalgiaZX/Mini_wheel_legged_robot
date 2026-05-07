@@ -66,6 +66,8 @@ class BoardBuzzer {
 
   void init(void);
   void SetBuzzer(uint8_t times, uint16_t note);
+  void SetMusicNote(uint16_t note);
+  void Mute();
 
   void Handle();
 

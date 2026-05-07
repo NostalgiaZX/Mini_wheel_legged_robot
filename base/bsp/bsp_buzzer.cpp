@@ -37,8 +37,26 @@ void BoardBuzzer::SetBuzzer(uint8_t times, uint16_t note) {
   }
 }
 
+void BoardBuzzer::SetMusicNote(uint16_t note) {
+  times_ = 9;
+  note_ = note;
+}
+
+void BoardBuzzer::Mute() {
+  times_ = 10;
+}
+
+
 void BoardBuzzer::Handle() {
   uint32_t current_tick = HAL_GetTick();
+  if (times_ == 9) {
+    __HAL_TIM_SET_AUTORELOAD(htim_, 1e6 / note_);
+    __HAL_TIM_SET_COMPARE(htim_, ch_, 1e5 / note_);
+    return;
+  }
+  if (times_ == 10) {
+    __HAL_TIM_SET_AUTORELOAD(htim_, 0);
+  }
   if (current_tick > period_start_tick + 1000) {
     period_start_tick = current_tick;
   } else if (current_tick > period_start_tick + times_ * 125) {
