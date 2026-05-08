@@ -72,8 +72,8 @@ void canTxMonitor(void) {
 #elif ROBOT_NATIONAL_GOLD || ROBOT_NATIONAL_BLACK
   if (HAL_GetTick() % 2 == 0) {
     lk_motor_driver[0].canTxMsg();  // can1, id: 0x146
-    if (HAL_GetTick() % 16 == 0) {
-        ultra_cap.canTxMsg();           // can1, id: 0x302
+    if (HAL_GetTick() % 32 == 0) {
+      ultra_cap.canTxMsg();  // can1, id: 0x302
     }
   }
   else {
