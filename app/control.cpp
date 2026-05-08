@@ -1110,12 +1110,8 @@ void boardBuzzerHandle() {
     return;
   }
 #elif ROBOT_NATIONAL_BLACK
-  if (HAL_GetTick() - board_comm.connect_.connect_tick_ < 1000) {
-    buzzer.SetBuzzer(8, M3);
-    buzzer.Handle();
-    return;
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_ < 2000) {
-    buzzer.SetBuzzer(8, M3);
+  if (HAL_GetTick() - board_comm.connect_.connect_tick_ < 6500) {
+    playStartUpMusic();
     buzzer.Handle();
     return;
   }
