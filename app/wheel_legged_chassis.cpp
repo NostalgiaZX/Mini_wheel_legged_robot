@@ -2995,9 +2995,8 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
         angle - max_angle_change, angle + max_angle_change);
 
     // check if data is available to use
-    for (int i = 0;i < 2;i++) {
-      latest_distances[i+1] = latest_distances[i];
-    }
+    latest_distances[2] = latest_distances[1];
+    latest_distances[1] = latest_distances[0];
     latest_distances[0] = std::min(left_dis, right_dis);
 
       if (abs(std::min(std::min(latest_distances[0], latest_distances[1]),latest_distances[2])
