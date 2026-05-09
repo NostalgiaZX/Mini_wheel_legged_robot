@@ -647,7 +647,7 @@ void WheelLeggedChassis::JumpFSM() {
     }else if (jump_target_ == JumpTarget::DOUBLE_STEP){
       jump_speed_threshold = 1.5f;
     } else if (jump_target_ == JumpTarget::SLOPE) {
-      jump_speed_threshold = 1.5f;
+      jump_speed_threshold = 2.f;
     }
     // TOF数据重置后, 进行跳跃判断
     if (!tof_data_.reset_flag && tof_comm_->connect_.check() &&
