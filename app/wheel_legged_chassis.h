@@ -670,8 +670,8 @@ class WheelLeggedChassis {
     // tof测量的距离加offset等于底盘中心的距离
     // 单位 m
     const float tof_offset = 0.225f;    // tof离车中心的距离(靠前)
-    const float left_offset = -0.025f;    // 左tof偏小
-    const float right_offset = -0.005f;  // 右tof偏小
+    const float left_offset = 0.01f;    // 左tof偏小
+    const float right_offset = 0.01f;  // 右tof偏小
 #endif
 
     struct TofKalmanFilterData {
