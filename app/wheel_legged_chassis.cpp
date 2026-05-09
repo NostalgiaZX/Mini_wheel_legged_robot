@@ -796,9 +796,9 @@ void WheelLeggedChassis::Reference() {
     }
 #elif ROBOT_NATIONAL_BLACK
     if (jump_target_ == JumpTarget::SLOPE) {
-      x_d_.theta_b = math::deg2rad(0.f) - k * delta_theta_b;
+      x_d_.theta_b = math::deg2rad(4.f) - k * delta_theta_b;
     } else {
-      x_d_.theta_b = math::deg2rad(0.f) - k * delta_theta_b;
+      x_d_.theta_b = math::deg2rad(3.f) - k * delta_theta_b;
     }
 #elif ROBOT_NATIONAL_GOLD
     if (jump_target_ == JumpTarget::SLOPE) {
