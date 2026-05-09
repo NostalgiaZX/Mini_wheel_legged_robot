@@ -478,7 +478,7 @@ class WheelLeggedChassis {
     float velocity_max_slope = 2.1f;
     float velocity_max_jump_step300 = 3.f;
     float velocity_max_jump_step200 = 2.5f;
-    float velocity_max_jump_slope = 2.7f;
+    float velocity_max_jump_slope = 1.8f;
     float velocity_max_step = 1.5f;
     float velocity_max_double_step = 2.0f;
 
@@ -623,12 +623,14 @@ class WheelLeggedChassis {
     bool reset_flag = false;
     bool tof_left_working_flag = true;
     bool tof_right_working_flag = true;
+    bool data_available_flag = false;
     // 单位 m
     float left_dis;    // 左侧tof测距
     float right_dis;   // 右侧tof测距
     float error_dis;   // 左右tof测距差值
     float center_dis;  // 底盘中心距离
     float closet_dis;
+    float latest_distances[3];
     // filter
     LowPassFilter closest_dis_filter{0.88};
     float tolerate_k = 1.1f;  // 变化率系数
@@ -692,9 +694,9 @@ class WheelLeggedChassis {
 #if ROBOT_NATIONAL_SILVER
       float theta_tof = math::deg2rad(0.5f);
 #elif ROBOT_NATIONAL_BLACK
-      float theta_tof = math::deg2rad(0.5f);
+      float theta_tof = math::deg2rad(0.f);
 #elif ROBOT_NATIONAL_GOLD
-      float theta_tof = math::deg2rad(0.5f);
+      float theta_tof = math::deg2rad(0.f);
 #endif
 
       float theta_range;

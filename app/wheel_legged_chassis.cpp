@@ -647,11 +647,12 @@ void WheelLeggedChassis::JumpFSM() {
     }else if (jump_target_ == JumpTarget::DOUBLE_STEP){
       jump_speed_threshold = 1.5f;
     } else if (jump_target_ == JumpTarget::SLOPE) {
-      jump_speed_threshold = 2.4f;
+      jump_speed_threshold = 1.5f;
     }
     // TOF数据重置后, 进行跳跃判断
     if (!tof_data_.reset_flag && tof_comm_->connect_.check() &&
-        l_.height < 0.18f && x_.s_dot > jump_speed_threshold) {
+        l_.height < 0.18f && x_.s_dot > jump_speed_threshold
+        && tof_data_.data_available_flag) {
       //      if (jump_target_ == JumpTarget::STEP200 &&
       //          tof_data_.closet_dis < jump_target_distance_ + 0.06f) {
       //        chassis_mode_ = ChassisMode::JUMP_JUMP;
@@ -795,9 +796,9 @@ void WheelLeggedChassis::Reference() {
     }
 #elif ROBOT_NATIONAL_BLACK
     if (jump_target_ == JumpTarget::SLOPE) {
-      x_d_.theta_b = math::deg2rad(5.f) - k * delta_theta_b;
+      x_d_.theta_b = math::deg2rad(0.f) - k * delta_theta_b;
     } else {
-      x_d_.theta_b = math::deg2rad(3.f) - k * delta_theta_b;
+      x_d_.theta_b = math::deg2rad(0.f) - k * delta_theta_b;
     }
 #elif ROBOT_NATIONAL_GOLD
     if (jump_target_ == JumpTarget::SLOPE) {
@@ -2992,6 +2993,21 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
     angle = math::limit(
         math::limit(math::rad2deg(atanf(error_dis / tof_spacing)), -45.f, 45.f),
         angle - max_angle_change, angle + max_angle_change);
+
+    // check if data is available to use
+    for (int i = 0;i < 2;i++) {
+      latest_distances[i+1] = latest_distances[i];
+    }
+    latest_distances[0] = std::min(left_dis, right_dis);
+
+      if (abs(std::min(std::min(latest_distances[0], latest_distances[1]),latest_distances[2])
+        - std::max(std::max(latest_distances[0],latest_distances[1]),latest_distances[2])) < 0.3f) {
+        data_available_flag = true;
+      }
+
+    if (std::min(left_dis, right_dis) < 0.4f) {
+      data_available_flag = false;
+    }
   }
 
   // kalman filter: 1kHz 跑预测步, 仅在 new_measurement=true 时用 left_dis /
