@@ -62,8 +62,8 @@ const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA15, chassis_joint_offset};
 #elif ROBOT_NATIONAL_BLACK
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
-  57.86f - (65.2587891f), 57.86f - (-98.3056641f),
-  149.45f - (175.869141f), 149.45f - (12.3046875f)};
+  57.86f - (62.7978516f), 57.86f - (-97.4267578f),
+  149.45f - (175.429688f), 149.45f - (11.7333984f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA15, chassis_joint_offset};
 #elif ROBOT_LEAGUE_HERO
@@ -480,11 +480,11 @@ void robotControl(void) {
     }
 
     if (rc.channel_.l_col < -600 && last_rc_channel.l_col>-600) {
-      chassis.Step50Start();
-      //chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
+      //chassis.Step50Start();
+      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
     } else if (rc.channel_.l_col >-200){
-      chassis.ForceNormal();
-      //chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
+      //chassis.ForceNormal();
+      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
     }
 
     gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
