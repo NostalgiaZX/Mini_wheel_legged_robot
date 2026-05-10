@@ -3012,7 +3012,7 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
 
   // kalman filter: 1kHz 跑预测步, 仅在 new_measurement=true 时用 left_dis /
   // right_dis 做修正步
-  if (!data_available_flag) {
+  if (data_available_flag) {
     r_data_.r_calc(tof_kalman_filter_data.center_dis_, theta_b, height,
                    jump_target_);
     tof_kalman_filter_data.kalman_handle(left_dis, right_dis, s_dot, r_data_.r,
