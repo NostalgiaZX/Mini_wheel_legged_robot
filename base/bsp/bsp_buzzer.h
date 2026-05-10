@@ -53,6 +53,11 @@
 #define H6U 1865
 #define H7 1976
 
+#define HH1 2093
+#define HH2 2349
+#define HH3 2636
+#define HH4 2794
+
 typedef struct MusicNote {
   uint16_t note;
   uint32_t time;

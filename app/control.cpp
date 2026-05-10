@@ -1024,7 +1024,7 @@ void playStartUpMusic() {
     buzzer.SetMusicNote(M7);
   }
 #elif ROBOT_NATIONAL_BLACK
-  uint16_t beat_time = 625; // 4/4 96 bpm
+  uint16_t beat_time = 500; // 4/4 96 bpm
   if (HAL_GetTick() - board_comm.connect_.connect_tick_< 0.8 * beat_time) {
     buzzer.SetMusicNote(H6);
   } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 1 * beat_time) {
@@ -1035,19 +1035,43 @@ void playStartUpMusic() {
     buzzer.Mute();
   } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 3 * beat_time) {
     buzzer.SetMusicNote(H6);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 3.75 * beat_time) {
+  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 3.7 * beat_time) {
     buzzer.SetMusicNote(H4);
   } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 4 * beat_time) {
-    buzzer.SetMusicNote(2093);
+    buzzer.SetMusicNote(HH1);
   } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 5 * beat_time) {
     buzzer.SetMusicNote(H6);
   } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 5.7 * beat_time) {
     buzzer.SetMusicNote(H4);
   } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 6 * beat_time) {
-    buzzer.SetMusicNote(2093);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 8 * beat_time) {
+    buzzer.SetMusicNote(HH1);
+  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 7.5 * beat_time) {
     buzzer.SetMusicNote(H6);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 10 * beat_time) {
+  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 8.5 * beat_time) {
+    buzzer.Mute();
+  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 9.3 * beat_time) {
+    buzzer.SetMusicNote(HH3);
+  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 9.5 * beat_time) {
+    buzzer.Mute();
+  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 10.3 * beat_time) {
+    buzzer.SetMusicNote(HH3);
+  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 10.5 * beat_time) {
+    buzzer.Mute();
+  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 11.5 * beat_time) {
+    buzzer.SetMusicNote(HH3);
+  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 12.2 * beat_time) {
+    buzzer.SetMusicNote(HH4);
+  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 12.5 * beat_time) {
+    buzzer.SetMusicNote(HH1);
+  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 13.5 * beat_time) {
+    buzzer.SetMusicNote(H6);
+  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 14.2 * beat_time) {
+    buzzer.SetMusicNote(H4);
+  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 14.5 * beat_time) {
+    buzzer.SetMusicNote(HH1);
+  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 16 * beat_time) {
+    buzzer.SetMusicNote(H6);
+  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 17 * beat_time) {
     buzzer.Mute();
   }
 #elif ROBOT_NATIONAL_SILVER
@@ -1075,19 +1099,19 @@ void playStartUpMusic() {
   } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 7.5 * beat_time) {
     buzzer.SetMusicNote(H6U);
   } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 8 * beat_time) {
-    buzzer.SetMusicNote(2093);
+    buzzer.SetMusicNote(HH1);
   } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 9.3 * beat_time) {
-    buzzer.SetMusicNote(2349);
+    buzzer.SetMusicNote(HH2);
   } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 9.5 * beat_time) {
     buzzer.Mute();
   } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 10 * beat_time) {
-    buzzer.SetMusicNote(2349);
+    buzzer.SetMusicNote(HH2);
   } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 10.8 * beat_time) {
-    buzzer.SetMusicNote(2093);
+    buzzer.SetMusicNote(HH1);
   } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 11 * beat_time) {
     buzzer.Mute();
   } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 12 * beat_time) {
-    buzzer.SetMusicNote(2093);
+    buzzer.SetMusicNote(HH1);
   } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 16 * beat_time) {
     buzzer.SetMusicNote(H6);
   } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 32 * beat_time) {
@@ -1110,7 +1134,7 @@ void boardBuzzerHandle() {
     return;
   }
 #elif ROBOT_NATIONAL_BLACK
-  if (HAL_GetTick() - board_comm.connect_.connect_tick_ < 6500) {
+  if (HAL_GetTick() - board_comm.connect_.connect_tick_ < 8800) {
     playStartUpMusic();
     buzzer.Handle();
     return;
