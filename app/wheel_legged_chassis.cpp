@@ -3049,7 +3049,7 @@ void WheelLeggedChassis::TofData::TofKalmanFilterData::kalman_handle(
   // (s_dot > 0 表示底盘前进, 与障碍物距离减小)
   left_dis_ -= 0.001f * s_dot;
   right_dis_ -= 0.001f * s_dot;
-  p_ += 1;
+  p_ += 2;
 
   // 修正步: 仅当 TOF 有新 Rx 数据(约 30Hz)时, 用实测值修正预测
   if (new_measurement) {
