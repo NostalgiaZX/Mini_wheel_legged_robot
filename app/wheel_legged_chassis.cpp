@@ -3005,7 +3005,7 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
         data_available_flag = true;
       }
 
-    if (std::min(left_dis, right_dis) < 0.6f || std::max(left_dis,right_dis)>1.5f+tof_offset) {
+    if (std::min(left_dis, right_dis) < 0.6f || std::max(left_dis,right_dis)>1.38f+tof_offset) {
       data_available_flag = false;
     }
   }
