@@ -3005,7 +3005,7 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
         data_available_flag = true;
       }
 
-    if (std::min(left_dis, right_dis) < 0.6f || std::max(left_dis,right_dis)>1.38f+tof_offset) {
+    if (std::min(left_dis, right_dis) < 0.6f || std::max(left_dis,right_dis)>tof_distance_maximum+tof_offset) {
       data_available_flag = false;
     }
   }
@@ -3028,8 +3028,10 @@ void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
                  raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
 
   // reset left and right distance
-  left_dis = raw_dis_left * 0.001f + tof_offset + left_offset;
-  right_dis = raw_dis_right * 0.001f + tof_offset + right_offset;
+  //left_dis = raw_dis_left * 0.001f + tof_offset + left_offset;
+  //right_dis = raw_dis_right * 0.001f + tof_offset + right_offset;
+  left_dis = tof_distance_maximum + tof_offset;
+  right_dis = tof_distance_maximum + tof_offset;
   // reset error distance
   error_dis = fabs(left_dis - right_dis);
   // reset angle

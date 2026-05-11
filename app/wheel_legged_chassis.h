@@ -634,6 +634,7 @@ class WheelLeggedChassis {
     // filter
     LowPassFilter closest_dis_filter{0.88};
     float tolerate_k = 1.1f;  // 变化率系数
+    float tof_distance_maximum = 1.38f;  // tof测距最大值，超过这个值认为tof失效
     // 单位 度
     float angle;  // 台阶法向与底盘前进方向的夹角
 
