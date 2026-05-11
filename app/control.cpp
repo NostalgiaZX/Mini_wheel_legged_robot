@@ -598,21 +598,17 @@ void robotControl(void) {
       cv_comm.mode_ = CVMode::ENERGY;
     }
 
-    if (cv_comm.mode_ == CVMode::AUTOAIM) {
-      if (rc.channel_.r_col <= -630) {
-        autoaim.setState(true, true);
-      } else if (rc.channel_.r_col >= 630 && last_rc_channel.r_col < 630) {
-        autoaim.setState(true, true);
-      } else {
-        autoaim.setState(true, false);
-      }
-    } else {
+    if (rc.channel_.r_col <= -630) {
       autoaim.setState(true, true);
-      if (rc.channel_.r_col > 300) {
-        autoaim.is_big_energy_ = 1;
-      } else if (rc.channel_.r_col < -300) {
-        autoaim.is_big_energy_ = 0;
-      }
+    } else if (rc.channel_.r_col >= 630 && last_rc_channel.r_col < 630) {
+      autoaim.setState(true, true);
+    } else {
+      autoaim.setState(true, false);
+    }
+    if (rc.channel_.r_row > 300) {
+      autoaim.is_big_energy_ = 1;
+    } else if (rc.channel_.r_row < -300) {
+      autoaim.is_big_energy_ = 0;
     }
   }
   // 遥控器挡位左下右中(键鼠)
