@@ -241,14 +241,14 @@ void DrawJumping() {
   // 静态文字
   // j01: 跳跃目标
   // j02: 跳跃ON / OFF
-  uint16_t x[3] = {900, 850, 860};
+  uint16_t x[3] = {900, 870, 860};
   uint16_t y[3] = {180, 120, 60};
   if (HAL_GetTick() % 5000) {
     ui.add((new Str("jt1", 4, ORANGE, 20, 5, 4, 900, 180, "SLOPE"))
                ->setPriority(2)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
-    ui.add((new Str("jt2", 4, ORANGE, 20, 7, 4, 850, 120, "DOUBLE STEP"))
+    ui.add((new Str("jt2", 4, ORANGE, 20, 7, 4, 870, 120, "HIGHLAND"))
                ->setPriority(2)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
@@ -273,7 +273,7 @@ void DrawJumping() {
   if (jump_target == WheelLeggedChassis::JumpTarget::SLOPE) {
     x_ = x[0] - 40;
     y_ = y[0] - 10;
-  } else if (jump_target == WheelLeggedChassis::JumpTarget::DOUBLE_STEP) {
+  } else if (jump_target == WheelLeggedChassis::JumpTarget::HIGHLAND) {
     x_ = x[1] - 40;
     y_ = y[1] - 10;
   } else if (jump_target == WheelLeggedChassis::JumpTarget::STEP200) {

@@ -82,6 +82,7 @@ class WheelLeggedChassis {
     STEP200,
     SLOPE,
     DOUBLE_STEP,
+    HIGHLAND,
     BY_HAND
   };  // 跳台阶 or 倒飞坡
 

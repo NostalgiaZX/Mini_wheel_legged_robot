@@ -648,6 +648,8 @@ void WheelLeggedChassis::JumpFSM() {
       jump_speed_threshold = 1.5f;
     } else if (jump_target_ == JumpTarget::SLOPE) {
       jump_speed_threshold = 2.f;
+    } else if (jump_target_ == JumpTarget::HIGHLAND) {
+      jump_speed_threshold = 1.5f;
     }
     // TOF数据重置后, 进行跳跃判断
     if (!tof_data_.reset_flag && tof_comm_->connect_.check() &&
@@ -685,6 +687,7 @@ void WheelLeggedChassis::JumpFSM() {
       jump_hold_time = kJumpHoldShorterTime;
     } else if (jump_target_ == JumpTarget::SLOPE ||
                jump_target_ == JumpTarget::STEP300 ||
+               jump_target_ == JumpTarget::HIGHLAND ||
                jump_target_ == JumpTarget::BY_HAND) {
       jump_hold_time = kJumpHoldTime;
     } else if (jump_target_ == JumpTarget::DOUBLE_STEP) {
@@ -848,6 +851,16 @@ void WheelLeggedChassis::Reference() {
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.20f, 0);
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.13f, 0);
+#elif ROBOT_NATIONAL_GOLD
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.10f, 0);
+#endif
+  }
+  // 高地
+  else if (jump_target_ == JumpTarget::HIGHLAND) {
+#if ROBOT_NATIONAL_SILVER
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.20f, 0);
+#elif ROBOT_NATIONAL_BLACK
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime +0.13f, 0);
 #elif ROBOT_NATIONAL_GOLD
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.10f, 0);
 #endif
@@ -1129,6 +1142,8 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       } else if (jump_target_ == JumpTarget::STEP300) {
         jump_accel = 5.5f;
       } else if (jump_target_ == JumpTarget::SLOPE) {
+        jump_accel = 4.2f;
+      } else if (jump_target_ == JumpTarget::HIGHLAND) {
         jump_accel = 4.2f;
       }
       F_v_l_ = -F_psi + F_g * jump_accel;
@@ -2846,7 +2861,7 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
     } else if (jump_target_ == JumpTarget::DOUBLE_STEP) {
       limit.velocity_max = kLimit_.velocity_max_double_step;
       limit.acceleration_max = kLimit_.acceleration_max_double_step;
-    } else if (jump_target_ == JumpTarget::SLOPE) {
+    } else if (jump_target_ == JumpTarget::SLOPE || jump_target_ == JumpTarget::HIGHLAND) {
       limit.velocity_max = kLimit_.velocity_max_jump_slope;
       limit.acceleration_max = kLimit_.acceleration_max_jump_slope;
     }
