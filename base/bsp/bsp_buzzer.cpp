@@ -56,6 +56,7 @@ void BoardBuzzer::Handle() {
   }
   if (times_ == 10) {
     __HAL_TIM_SET_AUTORELOAD(htim_, 0);
+    return;
   }
   if (current_tick > period_start_tick + 1000) {
     period_start_tick = current_tick;
