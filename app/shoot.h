@@ -97,7 +97,7 @@ class Shoot {
   void BulletSpeedHandle();
   uint8_t record_count_ = 0;
   float speed_record_[5];
-  float adaptation_target_ = 23.0f;
+  float adaptation_target_ = 22.0f;
   const float accelerate_kp_ = 500.0f;
   const float decelerate_kp_ = 800.0f;
   float fric_speed_offset_ = 0.0f;
