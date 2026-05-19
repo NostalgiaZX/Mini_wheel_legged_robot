@@ -3014,8 +3014,9 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
     latest_distances[1] = latest_distances[0];
     latest_distances[0] = std::min(left_dis, right_dis);
     float distance_variation = latest_distances[2] - latest_distances[0];
-    if (distance_variation < s_dot * 0.066f+0.10f
-      && distance_variation > s_dot * 0.066f-0.10f) {
+    float period=tof_comm->connect_.freq()!=0? 1.f/tof_comm->connect_.freq() : 0.033f;
+    if (distance_variation < 2.f * s_dot * period + 0.10f
+      && distance_variation > 2.f * s_dot * period - 0.10f) {
       data_available_flag = true;
     }
     // else {
