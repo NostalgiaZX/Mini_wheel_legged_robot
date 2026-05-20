@@ -34,7 +34,7 @@ else ()
     add_compile_options(-Og -g)
 endif ()
 
-project(Wheel-Legged-Robot-2025 C CXX ASM)
+project(Wheel-Legged-Robot-2026 C CXX ASM)
 
 # select board type
 set(mcu "stm32f407")
