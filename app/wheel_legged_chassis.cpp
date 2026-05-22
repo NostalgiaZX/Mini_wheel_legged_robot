@@ -89,7 +89,6 @@ void WheelLeggedChassis::Initialize() {
   leg_length_controller_r_.reset();
   roll_position_controller_.reset();
   roll_velocity_controller_.reset();
-  wheel_slip_controller_.reset();
   leg_angle_difference_limit_.reset();
 
   crawl_wheel_left_controller_.reset();
@@ -503,31 +502,6 @@ void WheelLeggedChassis::Observer() {
                    0.01f * (x_.theta_lr_dot - last_theta_lr_dot) * 1e3f;
   s_ddot_ = 0.99f * s_ddot_ + 0.01f * (x_.s_dot - last_s_dot) * 1e3f;
 
-  // x-axis acceleration calculated from the wheel motor encoder feedback
-  a_x_wheel_ =
-      0.99f * a_x_wheel_ +
-      0.01f * (s_ddot_ -
-               (BodyAcceleration(l_.l_l, l_.l_l_dot, l_.l_l_ddot, x_.theta_ll,
-                                 x_.theta_ll_dot, theta_ll_ddot_) +
-                BodyAcceleration(l_.l_r, l_.l_r_dot, l_.l_r_ddot, x_.theta_lr,
-                                 x_.theta_lr_dot, theta_lr_ddot_)) /
-                   2);
-  // x-axis acceleration calculated from the body IMU feedback
-  a_x_imu_ =
-      0.99f * a_x_imu_ +
-      0.01f * (-body_imu_->axWorld() * cosf(math::deg2rad(body_imu_->yaw())) -
-               body_imu_->ayWorld() *
-                   cosf(PI / 2 - math::deg2rad(body_imu_->yaw())));
-
-  slip_factor_ = 1.f - math::limitMax(fabs(a_x_imu_ - a_x_wheel_) / 20.f, 1.f);
-
-  // Power mode Schmitt trigger
-  // if (cap_comm_->rx_msg_.cap_voltage < 18000) {
-  //   power_mode_ = PowerMode::ECONOMY;
-  // } else if (cap_comm_->rx_msg_.cap_voltage > 20000) {
-  //   power_mode_ = PowerMode::NORMAL;
-  // }
-
   // 获取功率控制所需数据
   power_control_.Observe(*this);
 
@@ -746,7 +720,7 @@ void WheelLeggedChassis::Reference() {
   float w_max = 1.5f; // TODO 限制高速转弯防侧倾翻车
 
   // locomotion
-  x_d_.s = (displacement_mode_ == Displacement::CONTROL && slip_factor_ > 0.8f)
+  x_d_.s = (displacement_mode_ == Displacement::CONTROL)
                ? x_d_.s + target_velocity * 1e-3f
                : x_.s;
   x_d_.s_dot = target_velocity;
@@ -1020,10 +994,6 @@ void WheelLeggedChassis::LocomotionController() {
           [i] * ll;
     }
   }
-
-  // The robot will focus on keeping the legs straight when slipping to recover
-  // more quickly.
-  float f = 1.f; //slip_factor_ * 0.5f + 0.5f;
   {
     float32_t* const pK = &K.at(0);
     const auto apply = [pK](const float32_t f_row[4][10]) {
@@ -1061,8 +1031,8 @@ void WheelLeggedChassis::LocomotionController() {
                                    {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}};
       apply(fd);
     } else {
-      const float32_t fd[4][10] = {{f, f, f, f, 1, 1, 1, 1, f, f},
-                                   {f, f, f, f, 1, 1, 1, 1, f, f},
+      const float32_t fd[4][10] = {{1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+                                   {1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
                                    {1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
                                    {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}};
       apply(fd);

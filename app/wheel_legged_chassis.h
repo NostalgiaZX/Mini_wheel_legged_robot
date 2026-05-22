@@ -457,7 +457,6 @@ class WheelLeggedChassis {
   float ground_factor_;   // Ground factor
   float ground_factor_l_;
   float ground_factor_r_;
-  float slip_factor_;  // Slip factor
 
   const Parameter p_;  // Robot parameters
 
@@ -572,7 +571,6 @@ class WheelLeggedChassis {
   const float kRollAngleOffset = 1.03f;
   const float kPitchAngleOffset = 0.f;
 #endif
-  PID wheel_slip_controller_ = PID(0.12f, 0.f, 0.f, 0.f, 4.f, 0.1f);  // TODO
 
   // Joint motor encoder zero position offset
   // Unit: Degree
