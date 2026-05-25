@@ -347,7 +347,9 @@ void WheelLeggedChassis::MotorOffset() {
 }
 
 void WheelLeggedChassis::ZeroCalibrate() {
-#if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_NATIONAL_GOLD
+//#if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_NATIONAL_GOLD
+#if ROBOT_NATIONAL_SILVER ||  ROBOT_NATIONAL_GOLD
+  //取消差比，减速比为1，直接用机械角度计算腿角
   joint_motor_zero_calibration_.hip_l = joint_motor_offset_.hip_l;
   joint_motor_zero_calibration_.hip_r = joint_motor_offset_.hip_r;
   joint_motor_zero_calibration_.knee_l = joint_motor_offset_.knee_l;
@@ -355,18 +357,15 @@ void WheelLeggedChassis::ZeroCalibrate() {
   zero_calibrated = true;
   return;
 #endif
-
   // 若已完成调零或有电机断连，不执行调零程序
-  if (zero_calibrated || !hip_r_->connect_.check() ||
-      !hip_l_->connect_.check() || !knee_r_->connect_.check() ||
-      !knee_l_->connect_.check()) {
+  if (zero_calibrated || !hip_l_->connect_.check() ||
+      !hip_r_->connect_.check() || !knee_l_->connect_.check() ||
+      !knee_r_->connect_.check()) {
     return;
   }
-#if ROBOT_NATIONAL_BLACK
-  float phi2max = 33.f;
-#else
-  float phi2max = 31.f;
-#endif
+  constexpr float phi2max = 45.795f; //虚拟摆杆和大腿连杆夹角
+  constexpr float Speedthres = 3.f;
+  constexpr uint16_t CyclesRequired = 500;
   float normalize_hip_l = math::loopLimit(
       hip_l_->motor_data_.angle + joint_motor_offset_.hip_l + phi2max,
       -180 / fabs(hip_l_->ratio_), 180 / fabs(hip_l_->ratio_));
@@ -395,10 +394,12 @@ void WheelLeggedChassis::ZeroCalibrate() {
   c_l = circle_l;
   c_r = circle_r;
   // 若调零结果不接近整数或电机运动速度不接近零，认为调零结果不可信
-  if (fabs(hip_l_->motor_data_.rotate_speed) > 3.f ||
-      fabs(hip_r_->motor_data_.rotate_speed) > 3.f ||
-      fabs(knee_r_->motor_data_.rotate_speed) > 3.f ||
-      fabs(knee_l_->motor_data_.rotate_speed) > 3.f) {
+  const bool motors_quiet =
+    fabs(hip_l_->motor_data_.rotate_speed) < Speedthres &&
+    fabs(hip_r_->motor_data_.rotate_speed) < Speedthres &&
+    fabs(knee_l_->motor_data_.rotate_speed) < Speedthres &&
+    fabs(knee_r_->motor_data_.rotate_speed) < Speedthres;
+  if (!motors_quiet) {
     zero_calibrated_count = 0;
     return;
   }
@@ -413,7 +414,7 @@ void WheelLeggedChassis::ZeroCalibrate() {
   joint_motor_zero_calibration_.knee_r =
       circle_r * 360.0f / fabs(knee_r_->ratio_) + delta_knee_r;
   // 调零至少持续一秒
-  if (zero_calibrated_count >= 500) {
+  if (zero_calibrated_count >= CyclesRequired) {
     zero_calibrated_count = 0;
     zero_calibrated = true;
   }
