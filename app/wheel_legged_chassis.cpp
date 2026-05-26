@@ -919,7 +919,8 @@ void WheelLeggedChassis::Reference() {
   else if (tall_mode_ == TallMode::ON) {
     l = 0.35f;
   } else if (chassis_mode_ == ChassisMode::CRAWL) {
-    l = kLimit_.leg_length_min;
+    l = math::limitMin(kLimit_.leg_length_min,
+                       (l_.l_l + l_.l_r) * 0.5f - 3e-5f);  // 缓降
   } else if (chassis_mode_ == ChassisMode::SQUAT) {
     OscillationSquat(1.2f, 0.2f, 0.065f);
   }
@@ -2911,7 +2912,7 @@ void WheelLeggedChassis::StopFSM() {
 
 void WheelLeggedChassis::CrawlController() {
   // 轮速度 spid 控制
-  float follow_speed = (x_d_.phi - x_.phi) * 0.3f;
+  float follow_speed = (x_d_.phi - x_.phi) * 1.f;  // ppid
   u_.T_wl = crawl_wheel_left_controller_.calc(
       (-x_d_.s_dot + follow_speed + x_d_.phi_dot * p_.R_l) / p_.R_w,
       math::dps2radps(wheel_l_->realSpeed()));
