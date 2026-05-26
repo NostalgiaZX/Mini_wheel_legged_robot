@@ -458,7 +458,6 @@ void robotControl(void) {
   // 遥控器挡位左上右上
   if (rc.switch_.l == RC::UP && rc.switch_.r == RC::UP) {
     gimbalChassisStartup();
-    chassis.two_wheels_mode_ = false;
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
 #ifndef NO_GIMBAL
     ChassisTargetCalculation(r_col * remote::chassis_speed_rate,
@@ -497,7 +496,6 @@ void robotControl(void) {
   // 遥控器挡位左中右上
   else if (rc.switch_.l == RC::MID && rc.switch_.r == RC::UP) {
     gimbalChassisStartup();
-    chassis.two_wheels_mode_ = false;
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::CONTROL);
 #ifndef NO_GIMBAL
     ChassisTargetCalculation(r_col * remote::chassis_speed_rate,
@@ -520,6 +518,12 @@ void robotControl(void) {
     chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
     chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
 
+    if (rc.channel_.l_col < -600 && last_rc_channel.l_col > -600) {
+      chassis.CrawlStart();
+    } else if (rc.channel_.l_col > -200 && last_rc_channel.l_col < -200) {
+      chassis.ForceNormal();
+    }
+
     gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
 
     shoot.fricOff();
@@ -529,7 +533,6 @@ void robotControl(void) {
   // 遥控器挡位左下右上
   else if (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::UP) {
     gimbalChassisStartup();
-    chassis.two_wheels_mode_ = false;
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
     ChassisTargetCalculation(
         r_col * remote::chassis_speed_rate, -r_row * remote::chassis_speed_rate,
@@ -625,7 +628,6 @@ void robotControl(void) {
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
       chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::SLOPE);
       chassis.ForceNormal();
-      chassis.two_wheels_mode_ = false;
       cv_comm.mode_ = CVMode::AUTOAIM;
     }
 
@@ -667,16 +669,15 @@ void robotControl(void) {
     } else {
       if (IsPressed(KEY_ENERGY)) {
         cv_comm.mode_ = CVMode::ENERGY;
-        chassis.two_wheels_mode_ = true;
+        chassis.CrawlStart();
         // chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
         // chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
-        chassis.ForceNormal();
+        // chassis.ForceNormal();
         // chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::LOWEST);
         // chassis.SetDisplacementMode(
         // WheelLeggedChassis::Displacement::NO_CONTROL);
       } else if (/*IsPressed(KEY_DISTURB)*/ false) {
         cv_comm.mode_ = CVMode::ENERGY_DISTURB;
-        chassis.two_wheels_mode_ = false;
         // chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
         // chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
         chassis.ForceNormal();
@@ -688,7 +689,6 @@ void robotControl(void) {
                  IsPressed(KEY_TOP_FIXED) || IsPressed(KEY_STEP) ||
                  IsPressed(KEY_JUMP)) {
         cv_comm.mode_ = CVMode::AUTOAIM;
-        chassis.two_wheels_mode_ = false;
       }
     }
 
