@@ -1017,7 +1017,7 @@ void WheelLeggedChassis::LocomotionController() {
     } else if (chassis_mode_ == ChassisMode::STEP_RECOVER ||
                chassis_mode_ == ChassisMode::STEP_ANGLE ||
                chassis_mode_ == ChassisMode::STEP_LENGTH) {
-      const float r = 0.5f;
+      const float r = 0.0f;
       const float32_t fd[4][10] = {{0, 0, 0, 0, r, r, r, r, 0, 0},
                                    {0, 0, 0, 0, r, r, r, r, 0, 0},
                                    {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
