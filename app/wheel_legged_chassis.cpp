@@ -511,9 +511,11 @@ void WheelLeggedChassis::Observer() {
 
 void WheelLeggedChassis::JumpFSM() {
   if (chassis_mode_ == ChassisMode::NORMAL) {
-    if ((fabs(x_.theta_b) > kFullRecoveryAngle - math::deg2rad(6.f) && fabs(x_.s_dot) > 2.f) ||
-        fabs(l_.psi) > math::deg2rad(7.f)) {
+    if ((fabs(x_.theta_b) > kFullRecoveryAngle - math::deg2rad(6.f) &&
+         fabs(x_.s_dot) > 2.f) ||
+        fabs(l_.psi) > math::deg2rad(7.f) || power_control_.two_wheels_mode) {
       chassis_mode_ = ChassisMode::CRAWL;
+      auto_crawl_ = true;
       crawl_count_ = 0;
     }
     return;
@@ -688,10 +690,13 @@ void WheelLeggedChassis::JumpFSM() {
     }
   } else if (chassis_mode_ == ChassisMode::CRAWL) {
     crawl_count_++;
-    if (crawl_count_ > kCrawlTime ||
-        (fabs(x_.theta_b) < math::deg2rad(5.f) && fabs(x_.s_dot) < 1.f)) {
-      chassis_mode_ = ChassisMode::NORMAL;
-      SetLegLength(LegLengthPreset::DEFAULT);
+    if (auto_crawl_) {
+      if (crawl_count_ > kCrawlTime || fabs(x_.theta_b) < math::deg2rad(8.f) ||
+          fabs(x_.s_dot) < 1.f) {
+        auto_crawl_ = false;
+        chassis_mode_ = ChassisMode::NORMAL;
+        SetLegLength(LegLengthPreset::DEFAULT);
+      }
     }
   } else if (chassis_mode_ == ChassisMode::SQUAT) {
     squat_count_++;
@@ -929,12 +934,6 @@ void WheelLeggedChassis::Reference() {
                          (kFullRecoveryAngle - kStartRecoveryAngle),
                      0.f, 1.f) *
          (target_height_ - kLimit_.leg_length_min);
-
-    // 缓冲能量15J以下放弃平衡
-    if (power_control_.two_wheels_mode || two_wheels_mode_) {
-      l = math::limitMin(kLimit_.leg_length_min,
-                         (l_.l_l + l_.l_r) * 0.5f - 3e-5f);
-    }
   }
 
   if (startup_state_ != StartupState::STARTUP_FINISHED) {
@@ -960,9 +959,9 @@ void WheelLeggedChassis::Reference() {
 }
 
 void WheelLeggedChassis::Controller() {
-  if (power_control_.two_wheels_mode || two_wheels_mode_) {
+  if (chassis_mode_ == ChassisMode::CRAWL) {
     CrawlController();
-    SupportForce(SupportForceMode::STARTUP);
+    SupportForce(SupportForceMode::NORMAL);
   } else {
     LocomotionController();
     SupportForce(SupportForceMode::NORMAL);
@@ -1664,7 +1663,6 @@ void WheelLeggedChassis::StartupFSM() {
         slope_mode_ = SlopeMode::OFF;
         fly_mode_ = FlyMode::OFF;
         tall_mode_ = TallMode::OFF;
-        two_wheels_mode_ = false;
         chassis_mode_ = ChassisMode::NORMAL;
       }
     }
@@ -3138,7 +3136,6 @@ void WheelLeggedChassis::PowerControl::Observe(
       chassis.slope_mode_ == SlopeMode::ON) {
     two_wheels_mode = false;
   }
-  // two_wheels_mode = true;
 }
 
 // 超电电压闭环 + 缓冲能量闭环

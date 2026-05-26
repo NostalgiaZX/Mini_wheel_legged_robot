@@ -146,6 +146,12 @@ class WheelLeggedChassis {
     }
   }
 
+  void CrawlStart() {
+    if (chassis_mode_ == ChassisMode::NORMAL) {
+      chassis_mode_ = ChassisMode::CRAWL;
+    }
+  }
+
   void SquatStart() {
     if (chassis_mode_ == ChassisMode::NORMAL) {
       chassis_mode_ = ChassisMode::SQUAT;
@@ -276,7 +282,7 @@ class WheelLeggedChassis {
     JUMP_LAND,     // Extend its leg to
     JUMP_BRAKE,
     JUMP_READY_HAND,  // jump by hand
-    CRAWL,
+    CRAWL,  // Two Wheels Mode (keep stable, save energy or quickly recover)
     SQUAT,
   };
 
@@ -528,10 +534,6 @@ class WheelLeggedChassis {
  private:
   IMU* body_imu_;
 
-  const uint16_t kStopTime = 800;
-  uint16_t stop_time_count_ = 0;
-  uint16_t extend_start_tick_ = 0;
-  float extend_start_leg_length_ = 0;
 
   // ******************** Initialization ********************
   // BATTERY SIDE ON THE GROUND
@@ -555,6 +557,18 @@ class WheelLeggedChassis {
 
   const float kStartupThreshold = 5.0f;
   // ******************** Startup ********************
+
+  // ******************** Crawl **********************
+  // manual or auto
+  bool auto_crawl_ = false;
+  // ******************** Crawl *********************
+
+  // ******************** Stop ***********************
+  const uint16_t kStopTime = 800;
+  uint16_t stop_time_count_ = 0;
+  uint16_t extend_start_tick_ = 0;
+  float extend_start_leg_length_ = 0;
+  // ******************** Stop ***********************
 
   // The leg will fully recover when the angle of the body is above this value
   const float kStartRecoveryAngle = math::deg2rad(7.f);
@@ -802,8 +816,6 @@ class WheelLeggedChassis {
     LowPassFilter velocity_max_filter{0.05, 2.7},
         yaw_velocity_max_filter{0.05, 5 * PI};
   } power_control_;
-
-  bool two_wheels_mode_ = false;
 
   // 限制轮子转速
   PID speed_limit_controller_ = PID(0.4, 0, 0.1, 0, 4, 0.1);
