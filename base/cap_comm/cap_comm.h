@@ -47,7 +47,7 @@ class CapComm {
     ON,
     OFF,
   };
-  WirelessType wireless_type_=WirelessType::ON;
+  WirelessType wireless_type_=WirelessType::OFF;
   // capacity to board
   struct RxMsg {
     uint16_t input_voltage;  // 电管chassis通道电压(mV)
