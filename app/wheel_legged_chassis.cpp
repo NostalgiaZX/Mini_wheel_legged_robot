@@ -3015,10 +3015,11 @@ void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
                  raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
 
   // reset left and right distance
-  //left_dis = raw_dis_left * 0.001f + tof_offset + left_offset;
-  //right_dis = raw_dis_right * 0.001f + tof_offset + right_offset;
-  left_dis = tof_distance_maximum + tof_offset;
-  right_dis = tof_distance_maximum + tof_offset;
+  left_dis = raw_dis_left * 0.001f + tof_offset + left_offset;
+  right_dis = raw_dis_right * 0.001f + tof_offset + right_offset;
+
+  left_dis = left_dis < tof_distance_maximum + tof_offset + left_offset ? left_dis : tof_distance_maximum + tof_offset + left_offset;
+  right_dis = right_dis < tof_distance_maximum + tof_offset + right_offset ? right_dis : tof_distance_maximum + tof_offset + right_offset;
   // reset error distance
   error_dis = fabs(left_dis - right_dis);
   // reset angle
