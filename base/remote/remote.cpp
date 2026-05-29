@@ -10,8 +10,9 @@
  */
 
 #include "base/remote/remote.h"
+#include "base/custom_comm/custom_comm.h"
 #include <string.h>
-
+extern CustomComm custom_comm;
 // max time to wait for connect(ms)
 const uint32_t rc_connect_timeout = 100;
 
@@ -19,6 +20,46 @@ const int16_t rc_ch_offset = 1024;
 const int16_t rc_ch_min = 364;   // -660
 const int16_t rc_ch_max = 1684;  // 660
 
+static RCKey ConvertCustomKeyToRCKey(uint16_t custom_key) {
+  RCKey key = 0;
+
+  if (custom_key & (1u << 0))  key |= KEY_W;
+  if (custom_key & (1u << 1))  key |= KEY_S;
+  if (custom_key & (1u << 2))  key |= KEY_A;
+  if (custom_key & (1u << 3))  key |= KEY_D;
+  if (custom_key & (1u << 4))  key |= KEY_SHIFT;
+  if (custom_key & (1u << 5))  key |= KEY_CTRL;
+  if (custom_key & (1u << 6))  key |= KEY_Q;
+  if (custom_key & (1u << 7))  key |= KEY_E;
+  if (custom_key & (1u << 8))  key |= KEY_R;
+  if (custom_key & (1u << 9))  key |= KEY_F;
+  if (custom_key & (1u << 10)) key |= KEY_G;
+  if (custom_key & (1u << 11)) key |= KEY_Z;
+  if (custom_key & (1u << 12)) key |= KEY_X;
+  if (custom_key & (1u << 13)) key |= KEY_C;
+  if (custom_key & (1u << 14)) key |= KEY_V;
+  if (custom_key & (1u << 15)) key |= KEY_B;
+
+  return key;
+}
+void RC::handleCustomKeyboardMouse(void) {
+  mouse_.x = custom_comm.rx_msg_.mouse_x;
+  mouse_.y = custom_comm.rx_msg_.mouse_y;
+  mouse_.z = custom_comm.rx_msg_.mouse_z;
+
+  mouse_.press_l = custom_comm.rx_msg_.mouse_l;
+  mouse_.press_r = custom_comm.rx_msg_.mouse_r;
+
+  key_ = ConvertCustomKeyToRCKey(custom_comm.rx_msg_.key);
+
+  // 让 control.cpp 进入原来的键鼠档：左下右中
+
+
+  // 图传键鼠没有摇杆/拨轮，清零避免旧遥控器残留
+
+
+  connect_.refresh();
+}
 RC::RC(UART_HandleTypeDef* huart)
     : huart_(huart), connect_(rc_connect_timeout) {
   rx_len_ = 0;
@@ -62,6 +103,7 @@ void RC::reset(void) {
 // Unpack data. 数据解包
 void RC::handle(void) {
   // Check connection
+
   if (!connect_.check()) {
     reset();
     return;
@@ -75,12 +117,18 @@ void RC::handle(void) {
   rc_raw_.ch[3] = (rx_data_[4] >> 1 | rx_data_[5] << 7) & 0x07ff;  // Channel 3
   rc_raw_.s[0] = (rx_data_[5] >> 4 & 0x0003);        // Switch left
   rc_raw_.s[1] = (rx_data_[5] >> 4 & 0x000C) >> 2;   // Switch right
-  mouse_.x = rx_data_[6] | rx_data_[7] << 8;         // Mouse X axis
-  mouse_.y = rx_data_[8] | rx_data_[9] << 8;         // Mouse Y axis
-  mouse_.z = rx_data_[10] | rx_data_[11] << 8;       // Mouse Z axis
-  mouse_.press_l = (rx_data_[12] != 0);              // Mouse left pressed
-  mouse_.press_r = (rx_data_[13] != 0);              // Mouse right pressed
-  key_ = rx_data_[14] | rx_data_[15] << 8;           // Keyboard
+
+  if (custom_comm.connect_.check()) {
+    handleCustomKeyboardMouse();
+  }
+  else {
+    mouse_.x = rx_data_[6] | rx_data_[7] << 8;         // Mouse X axis
+    mouse_.y = rx_data_[8] | rx_data_[9] << 8;         // Mouse Y axis
+    mouse_.z = rx_data_[10] | rx_data_[11] << 8;       // Mouse Z axis
+    mouse_.press_l = (rx_data_[12] != 0);              // Mouse left pressed
+    mouse_.press_r = (rx_data_[13] != 0);              // Mouse right pressed
+    key_ = rx_data_[14] | rx_data_[15] << 8; // Keyboard
+  }
   rc_raw_.ch[4] = rx_data_[16] | rx_data_[17] << 8;  // Dial wheel
 
   channel_.r_row = rc_raw_.ch[0] - rc_ch_offset;
