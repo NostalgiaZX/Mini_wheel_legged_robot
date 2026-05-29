@@ -1037,6 +1037,21 @@
           </Files>
         </Group>
         <Group>
+          <GroupName>base/custom_comm</GroupName>
+          <Files>
+            <File>
+              <FileName>custom_comm.cpp</FileName>
+              <FileType>8</FileType>
+              <FilePath>..\..\..\base\custom_comm\custom_comm.cpp</FilePath>
+            </File>
+            <File>
+              <FileName>custom_comm.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\..\base\custom_comm\custom_comm.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
           <GroupName>::CMSIS</GroupName>
         </Group>
         <Group>
