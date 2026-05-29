@@ -26,6 +26,7 @@
 #include "base/remote/remote.h"
 #include "base/remote/wfly.h"
 #include "base/tof_comm/tof_comm.h"
+#include "base/custom_comm/custom_comm.h"
 
 #ifdef RF206S
 extern WFLY rc;
@@ -39,7 +40,7 @@ extern CapComm ultra_cap;
 extern BoardComm board_comm;
 extern ImuComm imu_comm;
 extern TOFComm tof_comm;
-
+extern CustomComm custom_comm;
 // CAN receive callback
 // CAN接收回调
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef* hcan) {
@@ -59,6 +60,9 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef* hcan) {
   }
   if (tof_comm.canRxMsgCheck(hcan, rx_header)) {
     tof_comm.canRxMsgCallback(hcan, rx_header, rx_data);
+  }
+  if (custom_comm.canRxMsgCheck(hcan, rx_header)) {
+    custom_comm.canRxMsgCallback(hcan, rx_header, rx_data);
   }
 }
 

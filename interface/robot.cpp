@@ -31,7 +31,7 @@
 #include "base/remote/wfly.h"
 #include "base/servo/servo.h"
 #include "base/tof_comm/tof_comm.h"
-
+#include "base/custom_comm/custom_comm.h"
 // 调试 上场建议关掉
 CmsisView cmsis_view;
 SeggerRtt rtt_view(false);
@@ -75,7 +75,7 @@ CapComm ultra_cap(&hcan1);
 BoardComm board_comm(&hcan1);
 ImuComm imu_comm(&hcan2);
 TOFComm tof_comm(&hcan2);
-
+CustomComm custom_comm(&hcan1);
 // 重载new/delete
 void* operator new(size_t size) {
   return pvPortMalloc(size);
