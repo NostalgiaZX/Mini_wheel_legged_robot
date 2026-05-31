@@ -140,6 +140,9 @@ float math::degNormalize180(const float& angle) {
   return math::loopLimit(angle, -180.f, 180.f);
 }
 
+float math::degNormalize180withratio(const float& angle,const float& ratio) {
+  return math::loopLimit(angle, -180.f/fabs(ratio), 180.f/fabs(ratio));
+}
 // 检查float是否为NaN或Inf
 // ref: "Armv7-M Architecture Reference Manual", version: E.e, page: A2-40.
 //

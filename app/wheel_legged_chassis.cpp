@@ -366,18 +366,18 @@ void WheelLeggedChassis::ZeroCalibrate() {
   constexpr float phi2max = 45.795f; //虚拟摆杆和大腿连杆夹角
   constexpr float Speedthres = 3.f;
   constexpr uint16_t CyclesRequired = 500;
-  float normalize_hip_l = math::loopLimit(
+  float normalize_hip_l = math::degNormalize180withratio(
       hip_l_->motor_data_.angle + joint_motor_offset_.hip_l + phi2max,
-      -180 / fabs(hip_l_->ratio_), 180 / fabs(hip_l_->ratio_));
-  float normalize_knee_l = math::loopLimit(
+      hip_l_->ratio_);
+  float normalize_knee_l = math::degNormalize180withratio(
       knee_l_->motor_data_.angle + joint_motor_offset_.knee_l - phi2max,
-      -180 / fabs(knee_l_->ratio_), 180 / fabs(knee_l_->ratio_));
-  float normalize_hip_r = math::loopLimit(
+      knee_l_->ratio_);
+  float normalize_hip_r = math::degNormalize180withratio(
       hip_r_->motor_data_.angle + joint_motor_offset_.hip_r + phi2max,
-      -180 / fabs(hip_r_->ratio_), 180 / fabs(hip_r_->ratio_));
-  float normalize_knee_r = math::loopLimit(
+      hip_r_->ratio_);
+  float normalize_knee_r = math::degNormalize180withratio(
       knee_r_->motor_data_.angle + joint_motor_offset_.knee_r - phi2max,
-      -180 / fabs(knee_r_->ratio_), 180 / fabs(knee_r_->ratio_));
+      knee_r_->ratio_);
 
   float delta_hip_l = normalize_hip_l - hip_l_->motor_data_.angle - phi2max;
   float delta_knee_l = normalize_knee_l - knee_l_->motor_data_.angle + phi2max;
@@ -1256,8 +1256,8 @@ void WheelLeggedChassis::SetTarget(float velocity, float yaw_velocity,
 void WheelLeggedChassis::SetMotorTorque() {
   if ((work_mode_ == WorkMode::STOP && stop_state_ == StopState::FINISHED) ||
       !AllMotorsConnected() || !GMY.connect_.check() || !zero_calibrated) {
-    if (!hip_l_->connect_.check() && !hip_r_->connect_.check() &&
-        !knee_l_->connect_.check() && !knee_r_->connect_.check()) {
+    if (!hip_l_->connect_.check() || !hip_r_->connect_.check() ||
+        !knee_l_->connect_.check() || !knee_r_->connect_.check()) {
       zero_calibrated = false;
     }
     all_motor_connection_ = false;

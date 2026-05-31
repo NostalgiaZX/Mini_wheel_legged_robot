@@ -52,6 +52,7 @@ float dps2rpm(const float& w);
 // 角度规范化(rad->[-PI,PI], deg->[-180,180])
 float radNormalizePI(const float& angle);
 float degNormalize180(const float& angle);
+float degNormalize180withratio(const float& angle,const float& ratio);
 
 // 检查float是否为NaN或Inf
 bool isNanOrInf(const float* ptr);
