@@ -70,6 +70,7 @@ class WheelLeggedChassis {
     PITCH_FRONT_AND_LEFT_ON_GROUND_ROTATE_LEG,
     PITCH_FRONT_AND_LEFT_ON_GROUND_TURN_BODY
   };
+  bool motor_reset = false;
   bool zero_calibrated = false;
   uint16_t zero_calibrated_count = 0;
 
@@ -359,6 +360,7 @@ class WheelLeggedChassis {
 
   void MotorOffset();    // Absolute encoder offset
   void ZeroCalibrate();  // Calibrate zero points of joint motors
+  void MotorReset();     // Reset the motor angle before calibration
   void Observer();       // Function converting from sensor feedback to state
   void Reference();      // Calculate x_d vector
   void Controller();     // Function calculating torques of all motors

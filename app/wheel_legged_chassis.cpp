@@ -52,13 +52,14 @@ void WheelLeggedChassis::Initialize() {
   startup_state_ = StartupState::ZERO_CALIBRATION;
   stop_state_ = StopState::FINISHED;
   chassis_mode_ = ChassisMode::NORMAL;
-
   // Initialize modes
   displacement_mode_ = Displacement::NO_CONTROL;
   slope_mode_ = SlopeMode::OFF;
   fly_mode_ = FlyMode::OFF;
   tall_mode_ = TallMode::OFF;
   jump_target_ = JumpTarget::STEP300;
+  zero_calibrated = false;
+  motor_reset = false;
 
   // Initialize leg control
   target_height_ = 0.15f;
@@ -345,6 +346,22 @@ void WheelLeggedChassis::MotorOffset() {
   knee_r_->resetFeedbackAngle(math::degNormalize180(
       knee_r_->motor_data_.angle + joint_motor_zero_calibration_.knee_r));
 }
+void WheelLeggedChassis::MotorReset() {
+  Motor* dm_motors[] = {hip_l_, hip_r_, knee_l_, knee_r_};
+  constexpr float SpeedThres = 3.f;  // dps
+  for (Motor* m : dm_motors) {
+    if (m == nullptr) return;
+    if (!m->connect_.check()) return;
+    if (fabsf(m->motor_data_.rotate_speed) > SpeedThres) return;
+  }
+  for (Motor* m : dm_motors) {
+    float new_angle = math::degNormalize180(m->motor_data_.ecd_angle) / m->ratio_;
+    m->reset();
+    m->motor_data_.angle = new_angle;
+  }
+  motor_reset = true;
+}
+
 
 void WheelLeggedChassis::ZeroCalibrate() {
 //#if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_NATIONAL_GOLD
@@ -1517,7 +1534,12 @@ void WheelLeggedChassis::StartupFSM() {
     startup_state_ = StartupState::ZERO_CALIBRATION;
   }
   if (startup_state_ == StartupState::ZERO_CALIBRATION) {
-    ZeroCalibrate();
+    if (!motor_reset) {
+      MotorReset();
+    }
+    if (motor_reset) {
+      ZeroCalibrate();
+    }
     if (zero_calibrated) {
       startup_state_ = StartupState::ROTATE;
     }
