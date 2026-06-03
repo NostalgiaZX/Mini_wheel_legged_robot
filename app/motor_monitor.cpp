@@ -33,11 +33,21 @@ float TorqueToC620Intensity(const Motor& motor, const float& torque,
 
 float TorqueTo_DM8009_Intensity(const Motor& motor, const float& torque,
                                 const float& speed = 0) {
-  float intensity = torque * 312.68f / fabs(motor.ratio_);
+  //float intensity = torque * 312.68f / fabs(motor.ratio_);
+  //return intensity;
   // 系数计算方式：k = 线性映射系数/转矩系数
   // 其中 线性映射系数 = 控制量最大值/Imax = 10000/41
   // 转矩系数 = 1.5*极对数*磁链*减速比*齿轮系数 = 1.5*21*0.004522*9*1
-  return math::limitAbs(torque * 312.68f / fabs(motor.ratio_), 10000);
+#if ROBOT_NATIONAL_BLACK
+  constexpr float RatioMin = 1.25f;  // hip=1.3333, knee=1.25
+#else
+  constexpr float RatioMin = 1.f;    // 无差比，相同削顶
+#endif
+  constexpr float k = 0.5f;
+  const float r = RatioMin / fabs(motor.ratio_);
+  const float intensity_max =
+      10000.f * (r + k * (1.f - r));
+  return math::limitAbs(torque * 312.68f / fabs(motor.ratio_), intensity_max);
 }
 
 // 电机停转速度上限(dps)
