@@ -81,6 +81,9 @@ class CVComm {
   Connect game_status_connect_;
   cvcomm::gamestatus::PC2Board_t game_status_pc2board_msg_;
   cvcomm::gamestatus::Board2PC_t game_status_board2pc_msg_;
+  
+  // Custom Client： 电控UI由小电脑转发
+  cvcomm::custom_client::Board2PC_t custom_client_board2pc_msg_;
 
  private:
   UART_HandleTypeDef* huart_;

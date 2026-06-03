@@ -23,6 +23,7 @@
 
 #include <stdint.h>
 #include <string.h>
+#include <sys/types.h>
 
 #ifndef __packed
 #define __packed __attribute__((packed))
@@ -232,6 +233,63 @@ typedef struct GameStatusMsg_Board2PC {
   } __packed game_robot_pos;
 } __packed Board2PC_t;
 }  // namespace gamestatus
+
+
+namespace custom_client {
+typedef struct CustomClientMsg_Board2PC {
+  uint16_t cap_voltage;                 // 超电电压，单位mV
+  uint16_t projectile_allowance;        // 剩余允许发弹量
+  uint8_t velocity_max;                 // 底盘速度上限，单位 m/s （该值/10为真值）
+  int8_t barrel_angle;                  // 图传相对底盘+x方向角度, [-180, 180]deg （该值x2为真值）
+  struct {
+    uint8_t left_distance;              // 左tof测距，最大值5000,单位mm（该值x20为真值）
+    uint8_t right_distance;             // 右tof， 同上（该值x20为真值）
+    uint8_t center_distance;            // 滤波计算中心距离，用于跳跃判断（该值x20为真值）
+    uint8_t velocity;                   // 底盘线速度（该值/10为真值）
+  }__packed jump_data;
+  struct {
+    uint8_t length_l;                   // 左腿长度 （cm）
+    uint8_t phi_l;                      // 左腿大腿与髋关节的夹角 （deg）（该值x2为真值）
+    uint8_t theta_l;                    // 左轮与髋关节的夹角 （deg）（该值x2为真值）
+    uint8_t length_r;                   // 右腿长度 （cm）
+    uint8_t phi_r;                      // 右腿大腿与髋关节的夹角 （deg）（该值x2为真值）
+    uint8_t theta_r;                    // 右轮与髋关节的夹角 （deg）（该值x2为真值）
+  } __packed leg_data;
+  // TODO: 小电脑能不能直接读自瞄数据》 
+  struct {
+    uint8_t autoaim_mode: 2;            // 自瞄工作线程： 0-Aim， 1-Energy， 2-Anti
+    uint8_t status: 2;                  // 自瞄状态： 0-CV_OFF, 1-IDLE, 2-AIM, 3-SHOOT
+    uint16_t enemy_distance;            // 自瞄估计敌人距离， 单位mm
+    uint8_t enemy_hp;                   // 敌人血量， （该值x20为真值）
+  } __packed autoaim_data;
+  struct {
+    /* ----------机器人异常情况----------- */
+    bool fric_l_offline: 1;
+    bool fric_r_offline: 1;
+    bool stir_offline: 1;
+    bool ultra_cap_offline: 1;
+    bool cv_offline: 1;
+    bool hip_l_offline: 1;
+    bool hip_r_offline: 1;
+    bool knee_l_offline: 1;
+    bool knee_r_offline: 1;
+    bool wheel_l_offline: 1;
+    bool wheel_r_offline: 1;
+    bool gmy_offline: 1;
+    bool gmp_offline: 1;
+    bool stir_block: 1;
+    bool stir_over_temp: 1;
+    /* ----------对局关键事件----------- */
+    bool enemy_hero_instant_revive: 1;          // 敌方英雄买活
+    bool enemy_hero_in_base: 1;                 // 敌方英雄冲家
+    bool base_under_attack: 1;                  // 基地遭到攻击
+    bool fortress_occupied: 1;                  // 堡垒正被占领
+    /* -------------跳跃目标------------- */
+    bool jump_target: 1;                        // 0-SLOPE, 1-DOUBLE STEP
+  }__packed warnings;
+  
+} __packed Board2PC_t;
+}
 
 }  // namespace cvcomm
 
