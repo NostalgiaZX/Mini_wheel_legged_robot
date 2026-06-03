@@ -401,9 +401,14 @@ void ChassisTargetCalculation(float vx, float vy, SpinningTop If_spin) {
     // 陀螺已停止
     else {
       chassis_error = math::deg2rad(math::degNormalize180(target_chassis_diff));
+#if ROBOT_NATIONAL_GOLD
+      chassis_error = chassis_error;
+#else
       chassis_error = fabsf(chassis_error) > math::deg2rad(100.f)
                           ? math::radNormalizePI(chassis_error + PI)
                           : chassis_error;
+#endif
+
       target_velocity = desired_velocity * cosf(math::deg2rad(target_chassis_diff)) *
                       fabsf(cosf(math::deg2rad(target_chassis_diff)));  // 速度衰减
       target_yaw_velocity = 0.f;
