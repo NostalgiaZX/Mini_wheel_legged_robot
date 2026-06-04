@@ -144,6 +144,7 @@ void refereeCommTask(void const* argument) {
   for (;;) {
     referee.handle();
     ui.handle();
+    custom_comm.SyncUIData();
     osDelay(10);
   }
 }

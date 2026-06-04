@@ -51,8 +51,7 @@ void CVComm::txMonitor(uint32_t* tick) {
   cvcomm::MsgStream_e stream = cvcomm::MsgStream::BOARD2PC;
 
   txMsg(stream, cvcomm::MsgType::GENERAL);
-  osDelayUntil(tick, 5);
-
+  osDelayUntil(tick, 2);
   // 自瞄/打符/反符
   if (mode_ == CVMode::AUTOAIM || mode_ == CVMode::ENERGY ||
       mode_ == CVMode::ENERGY_DISTURB) {
@@ -60,6 +59,9 @@ void CVComm::txMonitor(uint32_t* tick) {
       txMsg(stream, cvcomm::MsgType::AIM_SHOOT);
       osDelayUntil(tick, 5);
     }
+    // Send at 10Hz
+    txMsg(stream, cvcomm::MsgType::CUSTOM_CLIENT);
+    osDelayUntil(tick, 5);
   }
   // 导航
   else if (mode_ == CVMode::NAVIGATION) {
@@ -116,6 +118,8 @@ void CVComm::txMsg(cvcomm::MsgStream_e msg_stream, cvcomm::MsgType_e msg_type) {
       appendTxData(navigation_board2pc_msg_);
     } else if (msg_type == cvcomm::MsgType::GAME_STATUS) {
       appendTxData(game_status_board2pc_msg_);
+    } else if (msg_type == cvcomm::MsgType::CUSTOM_CLIENT) {
+      appendTxData(custom_client_board2pc_msg_);
     }
   }
 

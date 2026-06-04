@@ -69,115 +69,119 @@ void CustomComm::canRxMsgCallback(CAN_HandleTypeDef* hcan,
   has_new_data_ = true;
 }
 
-// 同步自定义客户端UI数据 (Refresh at 100Hz)
+// 同步自定义客户端UI数据 (Refresh at 10Hz)
 void CustomComm::SyncUIData() {
-  auto&& tx_msg = cv_comm.custom_client_board2pc_msg_;
-  tx_msg.cap_voltage = ultra_cap.rx_msg_.cap_voltage;
-  tx_msg.velocity_max = static_cast<uint8_t>(
-      chassis.KinematicLimit().velocity_max * 10);
-  tx_msg.projectile_allowance = static_cast<int16_t>(
-      referee.projectile_allowance_.projectile_allowance_17mm);
-  tx_msg.barrel_angle = static_cast<int8_t>(
-    gimbal.fdb_.yaw / 2);
-  
-  tx_msg.jump_data.left_distance = static_cast<uint16_t>(math::limitMax(
-    chassis.tof_data_.left_dis * 1000, 5000));
-  tx_msg.jump_data.right_distance = static_cast<uint16_t>(math::limitMax(
-    chassis.tof_data_.right_dis * 1000, 5000));
-  tx_msg.jump_data.center_distance = static_cast<uint16_t>(math::limitMax(
-    chassis.tof_data_.center_dis * 1000, 5000));
-  tx_msg.jump_data.velocity = static_cast<uint8_t>(chassis.x().s_dot * 10);
-  
-  tx_msg.leg_data.length_l = static_cast<uint8_t>(chassis.l().l_l * 100);
-  tx_msg.leg_data.length_r = static_cast<uint8_t>(chassis.l().l_r * 100);
-  float phi_2_l = chassis.l().phi_2_l;
-  float theta_l = chassis.x().theta_ll;
-  float phi_2_r = chassis.l().phi_2_r;
-  float theta_r = chassis.x().theta_lr;
-  tx_msg.leg_data.theta_l = static_cast<uint8_t>(
-    math::rad2deg(theta_l - 0.5f * PI) / 2);
-  tx_msg.leg_data.theta_l = static_cast<uint8_t>(
-    math::rad2deg(theta_r - 0.5f * PI) / 2);
-  tx_msg.leg_data.phi_l = static_cast<uint8_t>(
-    math::rad2deg(theta_l - 0.5f * PI - phi_2_l) / 2);
-  tx_msg.leg_data.phi_r = static_cast<uint8_t>(
-    math::rad2deg(theta_r - 0.5f * PI - phi_2_r) / 2);
-  
-  if (cv_comm.mode_ == CVMode::ENERGY) {
-    tx_msg.autoaim_data.autoaim_mode = 1;
-  } else if (cv_comm.mode_ == CVMode::ENERGY_DISTURB) {
-    tx_msg.autoaim_data.autoaim_mode = 2;
-  } else {
-    tx_msg.autoaim_data.autoaim_mode = 0;
-  }
-  if (!cv_comm.aim_shoot_connect_.check()) {
-    tx_msg.autoaim_data.status = 0;
-  } else if (cv_comm.aim_shoot_pc2board_msg_.shoot_flag == 2) {
-    tx_msg.autoaim_data.status = 1;
-  } else if (cv_comm.aim_shoot_pc2board_msg_.shoot_flag == 0) {
-    tx_msg.autoaim_data.status = 2;
-  } else {
-    tx_msg.autoaim_data.status = 3;
-  }
-  
-  static bool last_is_alive = false;
-  static uint32_t revive_tick = 0;
-  bool is_alive = referee.robot_status_.current_HP > 0;
-  if (is_alive && !last_is_alive) {
-    revive_tick = HAL_GetTick();
-  }
-  last_is_alive = is_alive;
-  bool is_alive_5s = is_alive && HAL_GetTick() - revive_tick > 5000;
-  tx_msg.warnings.fric_l_offline = !FRICL.connect_.check() && is_alive_5s;
-  tx_msg.warnings.fric_r_offline = !FRICR.connect_.check() && is_alive_5s;
-  tx_msg.warnings.stir_offline = !STIR.connect_.check() && is_alive_5s;
-  tx_msg.warnings.ultra_cap_offline = !ultra_cap.connect_.check() && is_alive_5s;
-  tx_msg.warnings.cv_offline = !cv_comm.aim_shoot_connect_.check();
-  tx_msg.warnings.hip_l_offline = !hip_l.connect_.check() && is_alive_5s;
-  tx_msg.warnings.hip_r_offline = !hip_r.connect_.check() && is_alive_5s;
-  tx_msg.warnings.knee_l_offline = !knee_l.connect_.check() && is_alive_5s;
-  tx_msg.warnings.knee_r_offline = !knee_r.connect_.check() && is_alive_5s;
-  tx_msg.warnings.wheel_l_offline = !wheel_l.connect_.check() && is_alive_5s;
-  tx_msg.warnings.wheel_r_offline = !wheel_r.connect_.check() && is_alive_5s;
-  tx_msg.warnings.gmy_offline = !GMY.connect_.check() && is_alive_5s;
-  tx_msg.warnings.gmp_offline = !GMP.connect_.check() && is_alive_5s;
-  tx_msg.warnings.stir_block = HAL_GetTick() - shoot.GetBlockTick() < 3000 && shoot.GetBlockTick() != 0;
-  tx_msg.warnings.stir_over_temp = STIR.motor_data_.temp > 99;
-  // TODO: Enemy HP
-  tx_msg.warnings.enemy_hero_instant_revive = false;
-  // 敌方英雄是否在己方基地里
-  const bool is_self_on_red = referee.robot_status_.robot_id < 100;
-  bool enemy_hero_in_base = false;
-  if (referee.map_robot_data_.hero_position_x == 0 &&
-      referee.map_robot_data_.hero_position_y == 0) {
-    enemy_hero_in_base = false;
-  } else if ((is_self_on_red &&
-    referee.map_robot_data_.hero_position_x < 1400 - 600) ||
-    (!is_self_on_red && referee.map_robot_data_.hero_position_x > 1400 + 600)) {
-    enemy_hero_in_base = true;
-  }
-  tx_msg.warnings.enemy_hero_in_base = enemy_hero_in_base;
-  // 己方基地是否被攻击
-  static uint16_t base_hp = 5000;
-  static uint16_t base_last_hp = 5000;
-  static uint32_t base_attacked_tick = 0;
-  base_last_hp = base_hp;
-  base_hp = referee.game_robot_HP_.ally_base_HP;
-  bool base_attacked = base_last_hp > base_hp;  // 血量减少
-  if (base_attacked) {
-    base_attacked_tick = HAL_GetTick();
-  }
-  if (HAL_GetTick() - base_attacked_tick < 3000) {
-    tx_msg.warnings.base_under_attack = true;
-  } else {
-    tx_msg.warnings.base_under_attack = false;
-  }
-  // 己方堡垒正被占领
-  tx_msg.warnings.fortress_occupied = (referee.event_data_.event_data >> 25 & 0x03) == 2;
-  // 跳跃目标
-  if (chassis.GetJumpTarget() == WheelLeggedChassis::JumpTarget::SLOPE) {
-    tx_msg.warnings.jump_target = 0;
-  } else {
-    tx_msg.warnings.jump_target = 1;
+  if (HAL_GetTick() - last_tick > 100) {
+    auto&& tx_msg = cv_comm.custom_client_board2pc_msg_;
+    tx_msg.cap_voltage = ultra_cap.rx_msg_.cap_voltage;
+    tx_msg.velocity_max = static_cast<uint8_t>(
+        chassis.KinematicLimit().velocity_max * 10);
+    tx_msg.projectile_allowance = static_cast<int16_t>(
+        referee.projectile_allowance_.projectile_allowance_17mm);
+    tx_msg.barrel_angle = static_cast<int8_t>(
+      gimbal.fdb_.yaw / 2);
+    
+    tx_msg.jump_data.left_distance = static_cast<uint16_t>(math::limitMax(
+      chassis.tof_data_.left_dis * 1000, 5000));
+    tx_msg.jump_data.right_distance = static_cast<uint16_t>(math::limitMax(
+      chassis.tof_data_.right_dis * 1000, 5000));
+    tx_msg.jump_data.center_distance = static_cast<uint16_t>(math::limitMax(
+      chassis.tof_data_.center_dis * 1000, 5000));
+    tx_msg.jump_data.velocity = static_cast<uint8_t>(chassis.x().s_dot * 10);
+    
+    tx_msg.leg_data.length_l = static_cast<uint8_t>(chassis.l().l_l * 100);
+    tx_msg.leg_data.length_r = static_cast<uint8_t>(chassis.l().l_r * 100);
+    float phi_2_l = chassis.l().phi_2_l;
+    float theta_l = chassis.x().theta_ll;
+    float phi_2_r = chassis.l().phi_2_r;
+    float theta_r = chassis.x().theta_lr;
+    tx_msg.leg_data.theta_l = static_cast<uint8_t>(
+      math::rad2deg(theta_l - 0.5f * PI) / 2);
+    tx_msg.leg_data.theta_l = static_cast<uint8_t>(
+      math::rad2deg(theta_r - 0.5f * PI) / 2);
+    tx_msg.leg_data.phi_l = static_cast<uint8_t>(
+      math::rad2deg(theta_l - 0.5f * PI - phi_2_l) / 2);
+    tx_msg.leg_data.phi_r = static_cast<uint8_t>(
+      math::rad2deg(theta_r - 0.5f * PI - phi_2_r) / 2);
+    
+    if (cv_comm.mode_ == CVMode::ENERGY) {
+      tx_msg.autoaim_data.autoaim_mode = 1;
+    } else if (cv_comm.mode_ == CVMode::ENERGY_DISTURB) {
+      tx_msg.autoaim_data.autoaim_mode = 2;
+    } else {
+      tx_msg.autoaim_data.autoaim_mode = 0;
+    }
+    if (!cv_comm.aim_shoot_connect_.check()) {
+      tx_msg.autoaim_data.status = 0;
+    } else if (cv_comm.aim_shoot_pc2board_msg_.shoot_flag == 2) {
+      tx_msg.autoaim_data.status = 1;
+    } else if (cv_comm.aim_shoot_pc2board_msg_.shoot_flag == 0) {
+      tx_msg.autoaim_data.status = 2;
+    } else {
+      tx_msg.autoaim_data.status = 3;
+    }
+    
+    static bool last_is_alive = false;
+    static uint32_t revive_tick = 0;
+    bool is_alive = referee.robot_status_.current_HP > 0;
+    if (is_alive && !last_is_alive) {
+      revive_tick = HAL_GetTick();
+    }
+    last_is_alive = is_alive;
+    bool is_alive_5s = is_alive && HAL_GetTick() - revive_tick > 5000;
+    tx_msg.warnings.fric_l_offline = !FRICL.connect_.check() && is_alive_5s;
+    tx_msg.warnings.fric_r_offline = !FRICR.connect_.check() && is_alive_5s;
+    tx_msg.warnings.stir_offline = !STIR.connect_.check() && is_alive_5s;
+    tx_msg.warnings.ultra_cap_offline = !ultra_cap.connect_.check() && is_alive_5s;
+    tx_msg.warnings.cv_offline = !cv_comm.aim_shoot_connect_.check();
+    tx_msg.warnings.hip_l_offline = !hip_l.connect_.check() && is_alive_5s;
+    tx_msg.warnings.hip_r_offline = !hip_r.connect_.check() && is_alive_5s;
+    tx_msg.warnings.knee_l_offline = !knee_l.connect_.check() && is_alive_5s;
+    tx_msg.warnings.knee_r_offline = !knee_r.connect_.check() && is_alive_5s;
+    tx_msg.warnings.wheel_l_offline = !wheel_l.connect_.check() && is_alive_5s;
+    tx_msg.warnings.wheel_r_offline = !wheel_r.connect_.check() && is_alive_5s;
+    tx_msg.warnings.gmy_offline = !GMY.connect_.check() && is_alive_5s;
+    tx_msg.warnings.gmp_offline = !GMP.connect_.check() && is_alive_5s;
+    tx_msg.warnings.stir_block = HAL_GetTick() - shoot.GetBlockTick() < 3000 && shoot.GetBlockTick() != 0;
+    tx_msg.warnings.stir_over_temp = STIR.motor_data_.temp > 99;
+    // TODO: Enemy HP
+    tx_msg.warnings.enemy_hero_instant_revive = false;
+    // 敌方英雄是否在己方基地里
+    const bool is_self_on_red = referee.robot_status_.robot_id < 100;
+    bool enemy_hero_in_base = false;
+    if (referee.map_robot_data_.hero_position_x == 0 &&
+        referee.map_robot_data_.hero_position_y == 0) {
+      enemy_hero_in_base = false;
+        } else if ((is_self_on_red &&
+          referee.map_robot_data_.hero_position_x < 1400 - 600) ||
+          (!is_self_on_red && referee.map_robot_data_.hero_position_x > 1400 + 600)) {
+          enemy_hero_in_base = true;
+          }
+    tx_msg.warnings.enemy_hero_in_base = enemy_hero_in_base;
+    // 己方基地是否被攻击
+    static uint16_t base_hp = 5000;
+    static uint16_t base_last_hp = 5000;
+    static uint32_t base_attacked_tick = 0;
+    base_last_hp = base_hp;
+    base_hp = referee.game_robot_HP_.ally_base_HP;
+    bool base_attacked = base_last_hp > base_hp;  // 血量减少
+    if (base_attacked) {
+      base_attacked_tick = HAL_GetTick();
+    }
+    if (HAL_GetTick() - base_attacked_tick < 3000) {
+      tx_msg.warnings.base_under_attack = true;
+    } else {
+      tx_msg.warnings.base_under_attack = false;
+    }
+    // 己方堡垒正被占领
+    tx_msg.warnings.fortress_occupied = (referee.event_data_.event_data >> 25 & 0x03) == 2;
+    // 跳跃目标
+    if (chassis.GetJumpTarget() == WheelLeggedChassis::JumpTarget::SLOPE) {
+      tx_msg.warnings.jump_target = 0;
+    } else {
+      tx_msg.warnings.jump_target = 1;
+    }
+    
+    last_tick = HAL_GetTick();
   }
 }

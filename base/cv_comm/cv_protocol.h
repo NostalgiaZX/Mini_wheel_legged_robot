@@ -104,6 +104,7 @@ typedef enum MsgType {
   AIM_SHOOT = 0x01,    // 云台+发射数据包
   NAVIGATION = 0x02,   // 导航数据包
   GAME_STATUS = 0x03,  // 比赛信息数据包(用于决策)
+  CUSTOM_CLIENT = 0x04,// 自定义客户端数据包
   // todo: 工程相关(机械臂等)
 } MsgType_e;
 
@@ -236,6 +237,7 @@ typedef struct GameStatusMsg_Board2PC {
 
 
 namespace custom_client {
+// 自定义客户端数据包(电控->视觉) id-0x14
 typedef struct CustomClientMsg_Board2PC {
   uint16_t cap_voltage;                 // 超电电压，单位mV
   uint16_t projectile_allowance;        // 剩余允许发弹量
