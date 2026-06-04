@@ -17,6 +17,7 @@ public:
 
   void canRxMsgCallback(CAN_HandleTypeDef* hcan, CAN_RxHeaderTypeDef rx_header,
                         uint8_t rx_data[8]);
+  static void SyncUIData();
 
 public:
   // connect state 自定义客户端/图传键鼠连接状态
