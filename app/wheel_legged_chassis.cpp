@@ -62,7 +62,7 @@ void WheelLeggedChassis::Initialize() {
   motor_reset = false;
 
   // Initialize leg control
-  target_height_ = 0.15f;
+  target_height_ = 0.14f;
 
   // Initialize motor control
   wheel_l_->targetTorque() = 0.f;
@@ -786,7 +786,7 @@ void WheelLeggedChassis::Reference() {
   if (chassis_mode_ == ChassisMode::JUMP_READY) {
     float delta_theta_b =
         x_.theta_b + tof_data_.r_data_.theta_tof - tof_data_.r_data_.theta_0;
-    float k = 0.3f;
+    float k = 0.f;
 #if ROBOT_NATIONAL_SILVER
     if (jump_target_ == JumpTarget::SLOPE) {
       x_d_.theta_b = math::deg2rad(5.f) - k * delta_theta_b;
@@ -795,7 +795,7 @@ void WheelLeggedChassis::Reference() {
     }
 #elif ROBOT_NATIONAL_BLACK
     if (jump_target_ == JumpTarget::SLOPE) {
-      x_d_.theta_b = math::deg2rad(4.f) - k * delta_theta_b;
+      x_d_.theta_b = math::deg2rad(1.f) - k * delta_theta_b;
     } else {
       x_d_.theta_b = math::deg2rad(3.f) - k * delta_theta_b;
     }
@@ -869,8 +869,9 @@ void WheelLeggedChassis::Reference() {
     x_d_.theta_ll /= 2.5f;
     x_d_.theta_lr /= 2.5f;
 #elif ROBOT_NATIONAL_BLACK
-    x_d_.theta_ll /= 1.f;
-    x_d_.theta_lr /= 1.f;
+    x_d_.theta_ll = math::deg2rad(1.f);
+    x_d_.theta_lr = math::deg2rad(1.f);
+    x_d_.theta_b = math::deg2rad(-10.f);
 #elif ROBOT_NATIONAL_GOLD
     x_d_.theta_ll /= 1.f;
     x_d_.theta_lr /= 1.f;
@@ -878,19 +879,30 @@ void WheelLeggedChassis::Reference() {
   }
   // 调整落地姿态
   else if (chassis_mode_ == ChassisMode::JUMP_HOLD ||
-           chassis_mode_ == ChassisMode::JUMP_BRAKE ||
            chassis_mode_ == ChassisMode::JUMP_LAND) {
 #if ROBOT_NATIONAL_SILVER
     x_d_.theta_ll = math::deg2rad(8.0f);
     x_d_.theta_lr = math::deg2rad(8.0f);
 #elif ROBOT_NATIONAL_BLACK
-    x_d_.theta_ll = math::deg2rad(0.0f);
-    x_d_.theta_lr = math::deg2rad(0.0f);
+    x_d_.theta_ll = math::deg2rad(2.0f);
+    x_d_.theta_lr = math::deg2rad(2.0f);
 #elif ROBOT_NATIONAL_GOLD
     x_d_.theta_ll = math::deg2rad(0.0f);
     x_d_.theta_lr = math::deg2rad(0.0f);
 #endif
-  }
+    }
+  else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
+#if ROBOT_NATIONAL_SILVER
+    x_d_.theta_ll = math::deg2rad(8.0f);
+    x_d_.theta_lr = math::deg2rad(8.0f);
+#elif ROBOT_NATIONAL_BLACK
+    x_d_.theta_ll = math::deg2rad(4.0f);
+    x_d_.theta_lr = math::deg2rad(4.0f);
+#elif ROBOT_NATIONAL_GOLD
+    x_d_.theta_ll = math::deg2rad(0.0f);
+    x_d_.theta_lr = math::deg2rad(0.0f);
+#endif
+                    }
 
   // Leg length
   float l = target_height_;
@@ -1129,7 +1141,12 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       } else if (jump_target_ == JumpTarget::STEP300) {
         jump_accel = 5.5f;
       } else if (jump_target_ == JumpTarget::SLOPE) {
-        jump_accel = 4.2f;
+#ifdef ROBOT_NATIONAL_BLACK
+        jump_accel = 4.5f;
+#else
+        jump_accel = 4.1f;
+#endif
+
       } else if (jump_target_ == JumpTarget::HIGHLAND) {
         jump_accel = 4.2f;
       }
@@ -1501,7 +1518,7 @@ float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
          9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.2817f;
 #elif ROBOT_NATIONAL_BLACK
   return -10.825f * powf(leg_length, 4) + 16.196f * powf(leg_length, 3) -
-         9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.2910f;
+         9.2976 * powf(leg_length, 2) + 2.4441f * leg_length - 0.2700f;
 #elif ROBOT_LEAGUE_HERO
   return 0.f;  // todo
 #elif ROBOT_NATIONAL_GOLD
@@ -2907,7 +2924,7 @@ void WheelLeggedChassis::StopFSM() {
 
   if (stop_state_ == StopState::SQUAT) {
     stop_time_count_++;
-    if (l_.height < 0.12f) {
+    if (l_.height < 0.13f) {
       stop_state_ = StopState::ROTATE;
     }
   } else if (stop_state_ == StopState::ROTATE) {

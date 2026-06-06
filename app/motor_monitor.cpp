@@ -43,7 +43,7 @@ float TorqueTo_DM8009_Intensity(const Motor& motor, const float& torque,
 #else
   constexpr float RatioMin = 1.f;    // 无差比，相同削顶
 #endif
-  constexpr float k = 0.5f;
+  constexpr float k = 0.1f;
   const float r = RatioMin / fabs(motor.ratio_);
   const float intensity_max =
       10000.f * (r + k * (1.f - r));
@@ -278,9 +278,9 @@ Motor wheel_l(Motor::M3508, 16.3f, Motor::TORQUE, PID(), PID(), false,
 Motor wheel_r(Motor::M3508, -16.3f, Motor::TORQUE, PID(), PID(), false,
               wheel_kf_param, TorqueToC620Intensity);
 // Chassis joint motor 底盘关节电机
-Motor hip_l(Motor::DM8009, -1.3333f, Motor::TORQUE, PID(), PID(), false,
+Motor hip_l(Motor::DM8009, -1.333333333333f, Motor::TORQUE, PID(), PID(), false,
             joint_kf_param, TorqueTo_DM8009_Intensity);
-Motor hip_r(Motor::DM8009, 1.3333f, Motor::TORQUE, PID(), PID(), false,
+Motor hip_r(Motor::DM8009, 1.333333333333f, Motor::TORQUE, PID(), PID(), false,
             joint_kf_param, TorqueTo_DM8009_Intensity);
 Motor knee_l(Motor::DM8009, -1.25f, Motor::TORQUE, PID(), PID(), false,
              joint_kf_param, TorqueTo_DM8009_Intensity);
