@@ -175,6 +175,30 @@ void CustomComm::SyncUIData() {
     }
     // 己方堡垒正被占领
     tx_msg.warnings.fortress_occupied = (referee.event_data_.event_data >> 25 & 0x03) == 2;
+    // TODO: 测试
+    // 黄牌判断
+    static uint32_t video_cut_end_tick = 0;
+    static referee_warning_t referee_last_warning = referee.referee_warning_;
+    // 数据改变 -> 己方受到判罚
+    if (memcmp(&referee_last_warning, &referee.referee_warning_, sizeof(referee_last_warning)) != 0) {
+      // 双方黄牌 或 己方非当前机器人黄牌 -> 遮挡2s
+      // 己方当前机器人黄牌 -> 遮挡5s
+      uint16_t cutoff_duration;
+      if (referee.referee_warning_.offending_robot_id == referee.robot_status_.robot_id) {
+        cutoff_duration = 5000;
+      } else {
+        cutoff_duration = 2000;
+      }
+      // 遮挡时间可叠加
+      if (HAL_GetTick() > video_cut_end_tick) {
+        video_cut_end_tick = HAL_GetTick() + cutoff_duration;
+      } else {
+        video_cut_end_tick += cutoff_duration;
+      }
+    }
+    referee_last_warning = referee.referee_warning_;
+    tx_msg.warnings.video_cutoff = (HAL_GetTick() < video_cut_end_tick);
+
     // 跳跃目标
     if (chassis.GetJumpTarget() == WheelLeggedChassis::JumpTarget::SLOPE) {
       tx_msg.warnings.jump_target = 0;
