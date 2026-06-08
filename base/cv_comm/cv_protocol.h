@@ -238,9 +238,9 @@ typedef struct GameStatusMsg_Board2PC {
 
 namespace custom_client {
 // 自定义客户端数据包(电控->视觉) id-0x14
+// TODO: 测试、确定协议，目前包体为 18Byte
 typedef struct CustomClientMsg_Board2PC {
   uint16_t cap_voltage;                 // 超电电压，单位mV
-  uint16_t projectile_allowance;        // 剩余允许发弹量
   uint8_t velocity_max;                 // 底盘速度上限，单位 m/s （该值/10为真值）
   int8_t barrel_angle;                  // 图传相对底盘+x方向角度, [-180, 180]deg （该值x2为真值）
   struct {
@@ -257,12 +257,11 @@ typedef struct CustomClientMsg_Board2PC {
     uint8_t phi_r;                      // 右腿大腿与髋关节的夹角 （deg）（该值x2为真值）
     uint8_t theta_r;                    // 右轮与髋关节的夹角 （deg）（该值x2为真值）
   } __packed leg_data;
-  // TODO: 小电脑能不能直接读自瞄数据》 
   struct {
     uint8_t autoaim_mode: 2;            // 自瞄工作线程： 0-Aim， 1-Energy， 2-Anti
     uint8_t status: 2;                  // 自瞄状态： 0-CV_OFF, 1-IDLE, 2-AIM, 3-SHOOT
-    uint16_t enemy_distance;            // 自瞄估计敌人距离， 单位mm
-    uint8_t enemy_hp;                   // 敌人血量， （该值x20为真值）
+    //uint16_t enemy_distance;            // 自瞄估计敌人距离， 单位mm
+    //uint8_t enemy_hp;                   // 敌人血量， （该值x20为真值）
   } __packed autoaim_data;
   struct {
     /* ----------机器人异常情况----------- */
@@ -286,6 +285,7 @@ typedef struct CustomClientMsg_Board2PC {
     bool enemy_hero_in_base: 1;                 // 敌方英雄冲家
     bool base_under_attack: 1;                  // 基地遭到攻击
     bool fortress_occupied: 1;                  // 堡垒正被占领
+    bool video_cutoff: 1;                       // 图传黄牌切断
     /* -------------跳跃目标------------- */
     bool jump_target: 1;                        // 0-SLOPE, 1-DOUBLE STEP
   }__packed warnings;

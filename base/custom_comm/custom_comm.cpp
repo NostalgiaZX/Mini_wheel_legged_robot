@@ -76,8 +76,8 @@ void CustomComm::SyncUIData() {
     tx_msg.cap_voltage = ultra_cap.rx_msg_.cap_voltage;
     tx_msg.velocity_max = static_cast<uint8_t>(
         chassis.KinematicLimit().velocity_max * 10);
-    tx_msg.projectile_allowance = static_cast<int16_t>(
-        referee.projectile_allowance_.projectile_allowance_17mm);
+    // tx_msg.projectile_allowance = static_cast<int16_t>(
+    //     referee.projectile_allowance_.projectile_allowance_17mm);
     tx_msg.barrel_angle = static_cast<int8_t>(
       gimbal.fdb_.yaw / 2);
     
@@ -120,7 +120,7 @@ void CustomComm::SyncUIData() {
     } else {
       tx_msg.autoaim_data.status = 3;
     }
-    
+    // 机器人电控异常
     static bool last_is_alive = false;
     static uint32_t revive_tick = 0;
     bool is_alive = referee.robot_status_.current_HP > 0;
