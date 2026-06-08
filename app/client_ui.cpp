@@ -188,7 +188,7 @@ void DrawError() {
                               knee_l_offline && knee_r_offline && gmy_offline &&
                               gmp_offline;
   bool stir_block =
-      HAL_GetTick() - shoot.GetBlockTick() < 3000 && shoot.GetBlockTick() != 0;
+      HAL_GetTick() - shoot.GetBlockTick() < 1000 && shoot.GetBlockTick() != 0;
   bool stir_over_temp = STIR.motor_data_.temp > 99;
 
   // Draw UI

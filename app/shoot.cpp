@@ -33,9 +33,9 @@ float stir_zero_ecd = 24.f + 3.f;
 
 const float heat_17mm_bullet = 10;
 
-const float stir_block_current = 900;
+const float stir_block_current = 1800;
 const float stir_block_angle = 8 * stir_step_angle;
-const uint16_t stir_block_time = 200;
+const uint16_t stir_block_time = 400;
 
 Shoot::Shoot(Motor* fric_l, Motor* fric_r, Motor* stir)
     : fric_l_(fric_l),
