@@ -1,6 +1,6 @@
 %% 差比找零算法仿真 (Difference-Ratio Zero Calibration Simulation)
 %
-% 复刻 WheelLeggedChassis::ZeroCalibrate 的算法 (national_black, 15-16-20 链轮组)
+% 复刻 WheelLeggedChassis::ZeroCalibrate 的算法 (national_black, 21-15-14 链轮组)
 % 对应代码: app/wheel_legged_chassis.cpp, base/common/math.cpp
 %
 % 目的:
@@ -14,11 +14,14 @@
 
 clear; clc; close all;
 
-%% ---------------- 机械 / 算法参数 (national_black: 15-16-20) ----------------
-%改减速比时修改这几个参数
-r_hip   =  20/15;          % 髋关节减速比  ratio (= 1.33333)  20齿从动 / 15齿驱动
-r_knee  =  20/16;          % 膝关节减速比  ratio (= 1.25)     20齿从动 / 16齿驱动
-n       =  20;             % 从动链轮齿数  (代码里写死的 20)
+%% ---------------- 机械 / 算法参数 (national_black) ----------------
+% 改减速比时只需调整下面两行 ratio (与 motor_monitor.cpp 保持一致).
+% 通式 circle = round(delta * circle_factor / 360),
+%   circle_factor = r_hip * r_knee / (r_hip - r_knee)
+% 例: 21:15:14 (r_hip=1.4, r_knee=1.5) -> circle_factor = -21
+%     21:14:15 (r_hip=1.5, r_knee=1.4) -> circle_factor = +21
+r_hip   =  1.4;            % 髋关节减速比  (= N_driven / N_hip_drive)
+r_knee  =  1.5;            % 膝关节减速比  (= N_driven / N_knee_drive)
 phi2max =  45.795;         % 最长腿长下, 虚拟摆杆与连杆夹角 (筝形半角), deg
 
 % 机械角度调零偏置 joint_motor_offset (任意常数, 算法应对其透明)
@@ -65,7 +68,7 @@ for i = 1:N
     % --- 3) 运行差比找零算法  ---
     [zc_hip, zc_knee, circ, d_raw] = ChabiZeroCalibrate( ...
         motor_angle_hip(i), motor_angle_knee(i), ...
-        offset_hip, offset_knee, r_hip, r_knee, n, phi2max);
+        offset_hip, offset_knee, r_hip, r_knee, phi2max);
     circle_arr(i) = circ;
     d_raw_arr(i)  = d_raw;
 
@@ -102,7 +105,9 @@ plot(alpha_true, motor_angle_knee, '.', 'MarkerSize',4);
 yline( 180/r_hip ,'--'); yline(-180/r_hip ,'--');
 xlabel('真值摆杆角度 \alpha (deg)'); ylabel('motor.angle (deg)');
 title('电机反馈被折叠到 [-180/r, 180/r] — 整圈信息丢失 (多零点)');
-legend('hip (r=1.333, 周期270°)','knee (r=1.25, 周期288°)','Location','best');
+legend(sprintf('hip (r=%.3f, 周期%.1f°)', r_hip, 360/r_hip), ...
+       sprintf('knee (r=%.3f, 周期%.1f°)', r_knee, 360/r_knee), ...
+       'Location','best');
 subplot(2,1,2); hold on; grid on;
 plot(alpha_true, motor_angle_hip - motor_angle_knee, 'LineWidth',1);
 xlabel('真值摆杆角度 \alpha (deg)'); ylabel('\Delta = norm_{hip} - norm_{knee} (deg)');
@@ -149,7 +154,7 @@ legend('hip 误差','knee 误差','swing 误差','Location','best');
 %% ==================== 算法核心 (逐行对应 C++) ====================
 function [zc_hip, zc_knee, circle, d_raw] = ChabiZeroCalibrate( ...
         motor_angle_hip, motor_angle_knee, ...
-        offset_hip, offset_knee, r_hip, r_knee, n, phi2max)
+        offset_hip, offset_knee, r_hip, r_knee, phi2max)
 % 对应 WheelLeggedChassis::ZeroCalibrate (单条腿)
 
     % 由关节电机初始角度解算虚拟摆杆角度 (hip 加 phi2max, knee 减 phi2max)
@@ -161,9 +166,13 @@ function [zc_hip, zc_knee, circle, d_raw] = ChabiZeroCalibrate( ...
     delta_knee = normalize_knee - motor_angle_knee + phi2max;
 
     % 两关节解算摆杆角度之差 -> 整圈数
-    delta  = normalize_hip - normalize_knee;
-    d_raw  = delta / 360 * n;
-    circle = round_c(d_raw);              % 使用 C++ 自定义 round
+    % 通式: circle = round(delta * circle_factor / 360),
+    %       circle_factor = r_hip * r_knee / (r_hip - r_knee)
+    % 自动适配任意齿数组合 (15:14 -> -21, 14:15 -> +21, ...).
+    delta         = normalize_hip - normalize_knee;
+    circle_factor = abs(r_hip) * abs(r_knee) / (abs(r_hip) - abs(r_knee));
+    d_raw         = delta / 360 * circle_factor;
+    circle        = round_c(d_raw);          % 使用 C++ 自定义 round
 
     % 找零偏置 = 整圈对应角度 + 余数修正
     zc_hip  = circle * 360.0 / abs(r_hip)  + delta_hip;

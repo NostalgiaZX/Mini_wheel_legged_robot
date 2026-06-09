@@ -403,11 +403,16 @@ void WheelLeggedChassis::ZeroCalibrate() {
 
   float delta_l = normalize_hip_l - normalize_knee_l;
   float delta_r = normalize_hip_r - normalize_knee_r;
-  float circle_l = math::round(delta_l / 360 * 20);
-  float circle_r = math::round(delta_r / 360 * 20);
-
-  d_l = delta_l / 360 * 20;
-  d_r = delta_r / 360 * 20;
+  const float ratio_hl = fabsf(hip_l_->ratio_);
+  const float ratio_kl = fabsf(knee_l_->ratio_);
+  const float ratio_hr = fabsf(hip_r_->ratio_);
+  const float ratio_kr = fabsf(knee_r_->ratio_);
+  const float driven_chain_wheel_l = ratio_hl * ratio_kl / (ratio_hl - ratio_kl);
+  const float driven_chain_wheel_r = ratio_hr * ratio_kr / (ratio_hr - ratio_kr);
+  float circle_l = math::round(delta_l / 360.f * driven_chain_wheel_l);
+  float circle_r = math::round(delta_r / 360.f * driven_chain_wheel_r);
+  d_l = delta_l / 360.f * driven_chain_wheel_l;
+  d_r = delta_r / 360.f * driven_chain_wheel_r;
   c_l = circle_l;
   c_r = circle_r;
   // 若调零结果不接近整数或电机运动速度不接近零，认为调零结果不可信

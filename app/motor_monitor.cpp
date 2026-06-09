@@ -39,7 +39,7 @@ float TorqueTo_DM8009_Intensity(const Motor& motor, const float& torque,
   // 其中 线性映射系数 = 控制量最大值/Imax = 10000/41
   // 转矩系数 = 1.5*极对数*磁链*减速比*齿轮系数 = 1.5*21*0.004522*9*1
 #if ROBOT_NATIONAL_BLACK
-  constexpr float RatioMin = 1.25f;  // hip=1.3333, knee=1.25
+  constexpr float RatioMin = 1.4f;  // hip=1.4, knee=1.5
 #else
   constexpr float RatioMin = 1.f;    // 无差比，相同削顶
 #endif
@@ -278,13 +278,13 @@ Motor wheel_l(Motor::M3508, 16.3f, Motor::TORQUE, PID(), PID(), false,
 Motor wheel_r(Motor::M3508, -16.3f, Motor::TORQUE, PID(), PID(), false,
               wheel_kf_param, TorqueToC620Intensity);
 // Chassis joint motor 底盘关节电机
-Motor hip_l(Motor::DM8009, -1.333333333333f, Motor::TORQUE, PID(), PID(), false,
+Motor hip_l(Motor::DM8009, -1.4f, Motor::TORQUE, PID(), PID(), false,
             joint_kf_param, TorqueTo_DM8009_Intensity);
-Motor hip_r(Motor::DM8009, 1.333333333333f, Motor::TORQUE, PID(), PID(), false,
+Motor hip_r(Motor::DM8009, 1.4f, Motor::TORQUE, PID(), PID(), false,
             joint_kf_param, TorqueTo_DM8009_Intensity);
-Motor knee_l(Motor::DM8009, -1.25f, Motor::TORQUE, PID(), PID(), false,
+Motor knee_l(Motor::DM8009, -1.5f, Motor::TORQUE, PID(), PID(), false,
              joint_kf_param, TorqueTo_DM8009_Intensity);
-Motor knee_r(Motor::DM8009, 1.25f, Motor::TORQUE, PID(), PID(), false,
+Motor knee_r(Motor::DM8009, 1.5f, Motor::TORQUE, PID(), PID(), false,
              joint_kf_param, TorqueTo_DM8009_Intensity);
 // Friction wheel motors 摩擦轮电机
 const PID fricl_spid(4, 0, 0, 0, 16384);
