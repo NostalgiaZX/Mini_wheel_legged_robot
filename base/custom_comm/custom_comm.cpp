@@ -97,7 +97,7 @@ void CustomComm::SyncUIData() {
     float theta_r = chassis.x().theta_lr;
     tx_msg.leg_data.theta_l = static_cast<uint8_t>(
       math::rad2deg(theta_l - 0.5f * PI) / 2);
-    tx_msg.leg_data.theta_l = static_cast<uint8_t>(
+    tx_msg.leg_data.theta_r = static_cast<uint8_t>(
       math::rad2deg(theta_r - 0.5f * PI) / 2);
     tx_msg.leg_data.phi_l = static_cast<uint8_t>(
       math::rad2deg(theta_l - 0.5f * PI - phi_2_l) / 2);
