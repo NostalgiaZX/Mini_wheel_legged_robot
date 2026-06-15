@@ -351,7 +351,7 @@ Motor* can2_dm_motor[8] = {
 };
 
 // LK协议电机ID配置
-LKMotorDriver lk_motor_driver[] = {LKMotorDriver(&STIR, &hcan1, 0x146)};
+LKMotorDriver lk_motor_driver[] = {LKMotorDriver(&STIR, &hcan1, 0x141)};
 
 #elif ROBOT_NATIONAL_GOLD
 // Chassis wheel motor 底盘轮电机
