@@ -170,7 +170,8 @@ function [zc_hip, zc_knee, circle, d_raw] = ChabiZeroCalibrate( ...
     %       circle_factor = r_hip * r_knee / (r_hip - r_knee)
     % 自动适配任意齿数组合 (15:14 -> -21, 14:15 -> +21, ...).
     delta         = normalize_hip - normalize_knee;
-    circle_factor = abs(r_hip) * abs(r_knee) / (abs(r_hip) - abs(r_knee));
+    %circle_factor = abs(r_hip) * abs(r_knee) / (abs(r_hip) - abs(r_knee));
+    circle_factor = -21;
     d_raw         = delta / 360 * circle_factor;
     circle        = round_c(d_raw);          % 使用 C++ 自定义 round
 

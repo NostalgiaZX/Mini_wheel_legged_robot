@@ -403,12 +403,17 @@ void WheelLeggedChassis::ZeroCalibrate() {
 
   float delta_l = normalize_hip_l - normalize_knee_l;
   float delta_r = normalize_hip_r - normalize_knee_r;
+  /*
   const float ratio_hl = fabsf(hip_l_->ratio_);
   const float ratio_kl = fabsf(knee_l_->ratio_);
   const float ratio_hr = fabsf(hip_r_->ratio_);
   const float ratio_kr = fabsf(knee_r_->ratio_);
-  const float driven_chain_wheel_l = ratio_hl * ratio_kl / (ratio_hl - ratio_kl);
-  const float driven_chain_wheel_r = ratio_hr * ratio_kr / (ratio_hr - ratio_kr);
+  const float driven_chain_wheel_l = ratio_hl * ratio_kl / (ratio_hl -
+  ratio_kl); const float driven_chain_wheel_r = ratio_hr * ratio_kr / (ratio_hr
+  - ratio_kr);
+  */
+  constexpr float driven_chain_wheel_l = -21;//从动轮的齿数为21
+  constexpr float driven_chain_wheel_r = -21;//hip减速比比knee小，加负号修正调零算法
   float circle_l = math::round(delta_l / 360.f * driven_chain_wheel_l);
   float circle_r = math::round(delta_r / 360.f * driven_chain_wheel_r);
   d_l = delta_l / 360.f * driven_chain_wheel_l;
@@ -1295,8 +1300,8 @@ void WheelLeggedChassis::SetTarget(float velocity, float yaw_velocity,
 void WheelLeggedChassis::SetMotorTorque() {
   if ((work_mode_ == WorkMode::STOP && stop_state_ == StopState::FINISHED) ||
       !AllMotorsConnected() || !GMY.connect_.check() || !zero_calibrated) {
-    if (!hip_l_->connect_.check() || !hip_r_->connect_.check() ||
-        !knee_l_->connect_.check() || !knee_r_->connect_.check()) {
+    if (!hip_l_->connect_.check() && !hip_r_->connect_.check() &&
+        !knee_l_->connect_.check() && !knee_r_->connect_.check()) {
       zero_calibrated = false;
     }
     all_motor_connection_ = false;
