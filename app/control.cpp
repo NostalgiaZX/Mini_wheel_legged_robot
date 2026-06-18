@@ -1175,8 +1175,8 @@ void boardBuzzerHandle() {
     buzzer.SetBuzzer(1, L1);
   } else if (!GMP.connect_.check()) {
     buzzer.SetBuzzer(2, L1);
-  } else if (!STIR.connect_.check()) {
-    buzzer.SetBuzzer(3, L1);
+  //} else if (!STIR.connect_.check()) {
+  //  buzzer.SetBuzzer(3, L1);
   } else if (!FRICL.connect_.check()) {
     buzzer.SetBuzzer(4, L1);
   } else if (!FRICR.connect_.check()) {
@@ -1185,8 +1185,8 @@ void boardBuzzerHandle() {
     buzzer.SetBuzzer(1, H7);
   } else if (!tof_comm.connect_.check()) {
     buzzer.SetBuzzer(3, H7);
-  } else if (!cv_comm.aim_shoot_connect_.check()) {
-    buzzer.SetBuzzer(2, H7);
+  //} else if (!cv_comm.aim_shoot_connect_.check()) {
+  //  buzzer.SetBuzzer(2, H7);
   } else {
     buzzer.SetBuzzer(0, 0);
   }
