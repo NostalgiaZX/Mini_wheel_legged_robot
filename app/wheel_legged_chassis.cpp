@@ -481,9 +481,18 @@ void WheelLeggedChassis::Observer() {
   float last_theta_ll_dot = x_.theta_ll_dot;
   float last_theta_lr_dot = x_.theta_lr_dot;
   float last_s_dot = x_.s_dot;
-
+  a_x_imu_ = -body_imu_->axWorld() * cosf(math::deg2rad(body_imu_->yaw())) -
+             body_imu_->ayWorld() *
+                 cosf(PI / 2 - math::deg2rad(body_imu_->yaw()));
+  a_x_wheel_ = a_x_imu_ -
+               (BodyAcceleration(l_.l_l, l_.l_l_dot, l_.l_l_ddot, x_.theta_ll,
+                                 x_.theta_ll_dot, theta_ll_ddot_) +
+                BodyAcceleration(l_.l_r, l_.l_r_dot, l_.l_r_ddot, x_.theta_lr,
+                                 x_.theta_lr_dot, theta_lr_ddot_)) /
+                   2;
   x_.s = -p_.R_w / 2 * (wheel_l_rad + wheel_r_rad);
-  x_.s_dot = 0.9f * x_.s_dot - 0.1f * p_.R_w / 2 * (wheel_l_radps + wheel_r_radps);
+  x_.s_dot = data_fusion_observer_.calc_s_dot(
+      -p_.R_w / 2 * (wheel_l_radps + wheel_r_radps), a_x_wheel_, 0.f);
   x_.phi = math::deg2rad(body_imu_->yaw());
   x_.phi_dot = math::deg2rad(body_imu_->wzSensor());
   x_.theta_b = math::deg2rad(body_imu_->pitch());
@@ -535,6 +544,16 @@ void WheelLeggedChassis::Observer() {
   // tof data process
   tof_data_.handle(x_.s_dot, x_.phi_dot, tof_comm_, l_.height, x_.theta_b,
                    jump_target_);
+}
+
+float WheelLeggedChassis::DataFusionObserver::calc_s_dot(float velocity,
+                                                         float accel,
+                                                         float force) {
+  float x[2];
+  float u[1] = {force};
+  float z[2] = {velocity, accel};
+  kf.updateOffline(x, u, z, K, 2, 1, 2);
+  return x[0];
 }
 
 void WheelLeggedChassis::JumpFSM() {

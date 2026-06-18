@@ -257,6 +257,18 @@ class WheelLeggedChassis {
     float wheel_speed_r;
   };
 
+  struct DataFusionObserver {
+    float F[4] = {1.f, 1e-3, 0.f, 1.f};
+    float B[2] = {0};
+    float H[4] = {1, 0, 0, 1};
+    float Q[4] = {1.f, 0, 0, 1.f};
+    float R[4] = {1e2, 0, 0, 1};
+    float K[4] = {0.0100, 0.0010, 0, 0.6180};
+    float x0[2] = {0, 0};
+    KalmanFilter kf = KalmanFilter(2, 1, 2, F, B, H, Q, R, x0);
+    float calc_s_dot(float velocity, float accel, float force);
+  };
+
   struct ModelAdapt {
     float k = 0.3; // TODO 调数值
     float wheel_speed_actual_l, wheel_speed_actual_r;
@@ -435,6 +447,8 @@ class WheelLeggedChassis {
   Displacement displacement_mode_;
 
   FlyMode fly_mode_;
+
+  DataFusionObserver data_fusion_observer_;
 
   ChassisKinematics feedback_, reference_;
 
