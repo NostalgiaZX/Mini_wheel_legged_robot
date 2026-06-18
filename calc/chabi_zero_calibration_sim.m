@@ -30,10 +30,15 @@ offset_hip  =  57.86 - 9.45922852;       % deg
 offset_knee = 149.45 - 112.253906;        % deg
 mechanical_hip = 57.86;
 mechanical_knee = 149.45;
+
+% 编码器噪声: 模拟电机反馈的微小测量误差 (高斯分布)
+% sigma=0.15 -> 3sigma≈0.45 deg, 99.7% 样本落在 ±0.5 deg 以内
+encoder_noise_sigma = 0.15;     % deg
+rng(0);                          % 固定随机种子, 结果可复现
 %% ---------------- 真值: 腿在不同旋转位置上电 ----------------
 % alpha_true: 虚拟摆杆相对"机械零点"的绝对角度 (真值)。
 % 让它扫过 +-720 度 (4 整圈), 模拟腿/机器人翻转跨越多个编码器零点的各种上电位姿。
-alpha_true = (-720 : 1 : 720)';      % deg, 列向量
+alpha_true = (-1440 : 1 : 1440)';      % deg, 列向量
 
 N = numel(alpha_true);
 
@@ -62,8 +67,11 @@ for i = 1:N
 
     % --- 2) 模拟电机上电反馈: ZeroMotor 把编码器读数折叠到 [-180/r, 180/r] ---
     %     motor.angle = (连杆相对编码器零点角度) mod (360/r), 整圈信息丢失 -> 多零点歧义。
-    motor_angle_hip(i)  = degNormalize180withratio(H_true - offset_hip,  r_hip);
-    motor_angle_knee(i) = degNormalize180withratio(K_true - offset_knee, r_knee);
+    %     叠加高斯噪声模拟编码器测量误差 (sigma 约 0.15°, 大部分在 ±0.5° 以内)。
+    noise_hip  = encoder_noise_sigma * randn();
+    noise_knee = encoder_noise_sigma * randn();
+    motor_angle_hip(i)  = degNormalize180withratio(H_true - offset_hip  + noise_hip,  r_hip);
+    motor_angle_knee(i) = degNormalize180withratio(K_true - offset_knee + noise_knee, r_knee);
 
     % --- 3) 运行差比找零算法  ---
     [zc_hip, zc_knee, circ, d_raw] = ChabiZeroCalibrate( ...
