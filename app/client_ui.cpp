@@ -107,15 +107,15 @@ void DrawCap() {
   // 5.4F max 26V 1825.2J
   const float ui_cap_voltage_min = 20.f;                            // 18V
   const float cap_voltage_max = 26.5f;                              // 26V
-  const float cap_voltage = ultra_cap.rx_msg_.cap_voltage * 1e-3f;  // V
+  const float cap_voltage = static_cast<float>(ultra_cap.rx_msg_.cap_voltage & 0x7FFF) * 1e-3f;  // V
   const float cap_energy = 0.5f * 5.4f * powf(cap_voltage, 2);      // J
   const float energy_percent = cap_energy / 1825.2f;
-
-  const Color color =
+  CapComm::VoltageType voltage_type= ultra_cap.voltage_type_;
+  Color color =
       cap_voltage > ui_cap_voltage_min && cap_voltage < cap_voltage_max
           ? GREEN
           : PURPLE;
-
+  color = voltage_type == CapComm::VoltageType::CAP_VOLTAGE ? color : YELLOW;
   // 电容条
   ui.add((new Rect("rc0", 2, TEAM_COLOR, 8, 700, 800 - 15, 700 + 500, 800 + 15))
              ->setPriority(3)
@@ -127,7 +127,7 @@ void DrawCap() {
                ->setPriorityCalcFunc(defaultPriRule));
   // 电压显示
   ui.add((new FloatNum("rc2", 2, color, 4, 35, 4, 540, 830,
-                       (ultra_cap.rx_msg_.cap_voltage / 100) / 10.f))
+                       ((ultra_cap.rx_msg_.cap_voltage & 0x7FFF) / 100) / 10.f))
              ->setPriority(2)
              ->setPriorityCalcFunc(defaultPriRule));
   // 速度上限

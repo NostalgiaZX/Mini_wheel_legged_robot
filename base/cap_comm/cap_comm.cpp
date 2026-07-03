@@ -46,5 +46,11 @@ void CapComm::canRxMsgCallback(CAN_HandleTypeDef* hcan,
                                CAN_RxHeaderTypeDef rx_header,
                                uint8_t rx_data[8]) {
   memcpy(&rx_msg_, rx_data, 8);
+  if (rx_msg_.cap_voltage & (0x01<<15)) {
+    voltage_type_ = VoltageType::CAP_VOLTAGE;
+  }
+  else {
+    voltage_type_ = VoltageType::WPT_VOLTAGE;
+  }
   connect_.refresh();
 }
