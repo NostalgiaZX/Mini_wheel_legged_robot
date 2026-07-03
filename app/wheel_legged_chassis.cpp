@@ -100,6 +100,8 @@ void WheelLeggedChassis::Initialize() {
   theta_ll_ddot_ = theta_lr_ddot_ = 0.f;
   s_ddot_ = 0.f;
   a_x_imu_ = a_x_wheel_ = 0.f;
+  // Initialize counters
+  zero_calibrated_count = 0;
 }
 
 void WheelLeggedChassis::StartupController() {
@@ -408,9 +410,8 @@ void WheelLeggedChassis::ZeroCalibrate() {
   const float ratio_kl = fabsf(knee_l_->ratio_);
   const float ratio_hr = fabsf(hip_r_->ratio_);
   const float ratio_kr = fabsf(knee_r_->ratio_);
-  const float driven_chain_wheel_l = ratio_hl * ratio_kl / (ratio_hl -
-  ratio_kl); const float driven_chain_wheel_r = ratio_hr * ratio_kr / (ratio_hr
-  - ratio_kr);
+  const float driven_chain_wheel_l = ratio_hl * ratio_kl / (ratio_hl -ratio_kl);
+  const float driven_chain_wheel_r = ratio_hr * ratio_kr / (ratio_hr- ratio_kr);
   */
   constexpr float driven_chain_wheel_l = -21;//从动轮的齿数为21
   constexpr float driven_chain_wheel_r = -21;//hip减速比比knee小，加负号修正调零算法
@@ -1589,8 +1590,7 @@ void WheelLeggedChassis::StartupFSM() {
     if (zero_calibrated) {
       startup_state_ = StartupState::ROTATE;
     }
-  }
-  if (startup_state_ == StartupState::ROTATE) {
+  } else if (startup_state_ == StartupState::ROTATE) {
     if (!IfRotateNeeded() && fabs(x_.theta_ll_dot) < 0.1f &&
         fabs(x_.theta_lr_dot) < 0.1f) {
       startup_state_ = StartupState::ADJUST_LEG_ANGLE;
