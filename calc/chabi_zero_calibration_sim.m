@@ -26,8 +26,8 @@ phi2max =  45.795;         % 最长腿长下, 虚拟摆杆与连杆夹角 (筝�
 
 % 机械角度调零偏置 joint_motor_offset (任意常数, 算法应对其透明)
 % 这里取非零值, 以证明算法对偏置不敏感。
-offset_hip  =  57.86 - 9.45922852;       % deg
-offset_knee = 149.45 - 112.253906;        % deg
+offset_hip  =  57.86 - (-104.150391);       % deg
+offset_knee = 149.45 - (-113.671875);        % deg
 mechanical_hip = 57.86;
 mechanical_knee = 149.45;
 
@@ -53,6 +53,8 @@ recover_swing     = zeros(N,1);   % 由恢复角度反推的虚拟摆杆角度
 true_hip          = zeros(N,1);   % 髋连杆角度 (机械零点系)
 true_knee         = zeros(N,1);   % 膝连杆角度 (机械零点系)
 true_swing        = zeros(N,1);   % 虚拟摆杆角度 (机械零点系)
+zc_hip_arr        = zeros(N,1);   % 找零偏置 zc_hip
+zc_knee_arr       = zeros(N,1);   % 找零偏置 zc_knee
 
 for i = 1:N
     a = alpha_true(i);
@@ -79,6 +81,8 @@ for i = 1:N
         offset_hip, offset_knee, r_hip, r_knee, phi2max);
     circle_arr(i) = circ;
     d_raw_arr(i)  = d_raw;
+    zc_hip_arr(i)  = zc_hip;
+    zc_knee_arr(i) = zc_knee;
 
     % --- 4) MotorOffset: 恢复关节真实角度 = degNormalize180(motor.angle + zero_calib) ---
     recover_hip(i)  = degNormalize180(motor_angle_hip(i)  + zc_hip);
@@ -136,17 +140,23 @@ title('delta/360*n 与最近整数之差 (反映解算"接近整数"程度)');
 
 % 图3: 找零恢复的关节角度 vs 真值 (应完全重合, mod 360)
 figure('Name','3. 找零恢复 vs 真值','Color','w');
-subplot(2,1,1); hold on; grid on;
+subplot(3,1,1); hold on; grid on;
 plot(alpha_true, true_hip_wrapped, 'LineWidth',2);
 plot(alpha_true, recover_hip, '--', 'LineWidth',1);
 xlabel('真值摆杆角度 \alpha (deg)'); ylabel('髋关节角度 (deg)');
 title('髋关节: 真值 (实) vs 找零恢复 (虚) —— 重合即正确');
 legend('真值','恢复','Location','best');
-subplot(2,1,2); hold on; grid on;
+subplot(3,1,2); hold on; grid on;
 plot(alpha_true, true_knee_wrapped, 'LineWidth',2);
 plot(alpha_true, recover_knee, '--', 'LineWidth',1);
 xlabel('真值摆杆角度 \alpha (deg)'); ylabel('膝关节角度 (deg)');
 title('膝关节: 真值 (实) vs 找零恢复 (虚)');
+legend('真值','恢复','Location','best');
+subplot(3,1,3); hold on; grid on;
+plot(alpha_true, true_swing_wrapped, 'LineWidth',2);
+plot(alpha_true, recover_swing, '--', 'LineWidth',1);
+xlabel('真值摆杆角度 \alpha (deg)'); ylabel('虚拟摆杆角度 (deg)');
+title('虚拟摆杆: 真值 (实) vs 找零恢复 (虚)');
 legend('真值','恢复','Location','best');
 
 % 图4: 恢复误差
@@ -158,6 +168,17 @@ xlabel('真值摆杆角度 \alpha (deg)'); ylabel('误差 (deg)');
 title('找零恢复误差 (考虑 ±360 等价) —— 全程接近 0 证明算法正确');
 legend('hip 误差','knee 误差','swing 误差','Location','best');
 
+
+% 图5: 找零偏置 zc_hip / zc_knee 关于真值摆杆角度 alpha 的分布
+figure('Name','5. 找零偏置 zc_hip & zc_knee','Color','w');
+subplot(2,1,1); hold on; grid on;
+plot(alpha_true, zc_hip_arr,  '.', 'MarkerSize',4);
+xlabel('真值摆杆角度 \alpha (deg)'); ylabel('zc\_hip (deg)');
+title('髋关节找零偏置 zc\_hip 随上电位姿 \alpha 的分布 (各区间应收敛到常数)');
+subplot(2,1,2); hold on; grid on;
+plot(alpha_true, zc_knee_arr, '.', 'MarkerSize',4, 'Color',[0.85 0.33 0.10]);
+xlabel('真值摆杆角度 \alpha (deg)'); ylabel('zc\_knee (deg)');
+title('膝关节找零偏置 zc\_knee 随上电位姿 \alpha 的分布');
 
 %% ==================== 算法核心 (逐行对应 C++) ====================
 function [zc_hip, zc_knee, circle, d_raw] = ChabiZeroCalibrate( ...
