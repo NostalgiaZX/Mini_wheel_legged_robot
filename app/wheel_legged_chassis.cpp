@@ -89,6 +89,7 @@ void WheelLeggedChassis::Initialize() {
   leg_length_controller_.reset();
   leg_length_controller_l_.reset();
   leg_length_controller_r_.reset();
+  leg_length_controller_balanced_.reset();
   roll_position_controller_.reset();
   roll_velocity_controller_.reset();
   leg_angle_difference_limit_.reset();
@@ -1099,6 +1100,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
   float F_psi = roll_velocity_controller_.calc(
       roll_position_controller_.calc(l_d_.psi, l_.psi), l_.psi_dot);
   float F_l = leg_length_controller_.calc(l_d_.height, (l_.l_l + l_.l_r) / 2.f);
+  float F_l_balanced = leg_length_controller_balanced_.calc(l_d_.height, (l_.l_l + l_.l_r) / 2.f);
   float F_l_l = leg_length_controller_l_.calc(l_d_.l_l, l_.l_l);
   float F_l_r = leg_length_controller_r_.calc(l_d_.l_r, l_.l_r);
 
@@ -1146,6 +1148,9 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
     } else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
       F_v_l_ = -F_psi + F_l + F_g * 1.6f;
       F_v_r_ = F_psi + F_l + F_g * 1.6f;
+    } else if (chassis_mode_ == ChassisMode::BALANCED_50) {
+      F_v_l_ = -F_psi + F_l_balanced + F_g - F_I;
+      F_v_r_ = F_psi + F_l_balanced + F_g + F_I;
     } else {
       F_v_l_ = -F_psi + F_l + F_g - F_I;
       F_v_r_ = F_psi + F_l + F_g + F_I;
