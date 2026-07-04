@@ -489,11 +489,11 @@ void robotControl(void) {
     }
 
     if (rc.channel_.l_col < -600 && last_rc_channel.l_col>-600) {
-      //chassis.Step50Start();
-      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
-    } else if (rc.channel_.l_col >-200){
-      //chassis.ForceNormal();
-      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
+      chassis.Step50Start();
+      //chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
+    } else if (rc.channel_.l_col >500){
+      chassis.ForceNormal();
+      //chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
     }
 
     gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
