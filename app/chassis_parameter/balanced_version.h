@@ -4,7 +4,7 @@
 #include "app/wheel_legged_chassis.h"
 #include "base/common/matrix.h"
 
-namespace chassis_param {
+namespace chassis_param_balanced {
 WheelLeggedChassis::Parameter parameter = {
     9.8,
 
@@ -20,7 +20,7 @@ WheelLeggedChassis::Parameter parameter = {
     (210. - 17.1844672395) / 1000, 148. / 1000}};
 }
 
-namespace chassis_fit {
+namespace chassis_fit_balanced {
 const float32_t K00_data[4][10] = {
     {1.071e+00f, 2.756e+00f, 5.027e+00f, 1.164e+00f, -5.415e+00f, -5.512e-01f, -2.134e+00f, -1.574e-01f, -2.442e+01f, -3.242e+00f},
     {1.071e+00f, 2.756e+00f, -5.027e+00f, -1.164e+00f, -2.134e+00f, -1.574e-01f, -5.415e+00f, -5.512e-01f, -2.442e+01f, -3.242e+00f},
@@ -219,6 +219,6 @@ const float32_t B20_data[10][4] = {
     {-1.535e+01f, 9.070e-02f, 7.040e+00f, -4.982e-03f}};
 const Matrix_f32<10, 4> B20(B20_data);
 
-}  // namespace chassis_fit
+}  // namespace chassis_fit_balanced
 
 #endif // PARAMETER_BALANCED_VERSION_H

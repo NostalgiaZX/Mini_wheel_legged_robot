@@ -131,8 +131,7 @@ class WheelLeggedChassis {
   }
   void Step50Start() {
     if (chassis_mode_ == ChassisMode::NORMAL) {
-      step_ready_count_=0;
-      chassis_mode_ = ChassisMode::STEP_READY_50;
+      chassis_mode_ = ChassisMode::BALANCED_50;
     }
   }
   void JumpStart() {
@@ -280,9 +279,7 @@ class WheelLeggedChassis {
 
     STEP_READY_200,  // Extend legs
     STEP_READY_150,
-    STEP_READY_50,
-    STEP_CROSS_50, // 50mm step: shorten the leg length
-    STEP_LAND_50,  // 50mm step: after cross,hold long led for drop
+    BALANCED_50,   // 50mm , LQR 切换为 balanced_version 参数
     STEP_ANGLE,    // leg lift back
     STEP_LENGTH,   // shorten the leg length
     STEP_RECOVER,  // adjust leg angle
@@ -320,8 +317,6 @@ class WheelLeggedChassis {
   SlopeMode GetSlopeMode() const { return slope_mode_; }
   TallMode GetTallMode() const { return tall_mode_; }
 
-  bool is50mmstepping = false;
-  bool Is50mmStepping();
   bool IsWideRangeStartupState() const;
   bool IsChassisForceFrontState() const;
   bool IsLeftLegInterfereState() const;
@@ -611,14 +606,9 @@ class WheelLeggedChassis {
   bool step_flag_ = false;
   uint16_t step_ready_count_ = 0;
   const uint16_t kStepReadyTime = 500;
-  const uint16_t kStep50ReadyTime = 300;
   const uint16_t kStepReadyShorterTime = 300;
   uint16_t step_sample_count_ = 0;
   const uint16_t kStepSampleTime = 100;
-  uint16_t step_cross_50_count_ = 0;
-   const uint16_t kStepCross50Time = 180;
-  uint16_t step_land_50_count_ = 0;
-  const uint16_t kStepland50Time = 40;
   uint16_t step_angle_count_ = 0;
   const uint16_t kStepAngleTime = 50;
   uint16_t step_length_count_ = 0;
@@ -741,17 +731,6 @@ class WheelLeggedChassis {
                 JumpTarget jump_target_);  // 处理tof数据, called in Observer()
     void reset(TOFComm* tof_comm);  // 重置tof数据, called when prepare for jump
   } tof_data_;
-
-  struct WheelSpeedDetecting {
-    float current_speed_l=2147483647.f;
-    float current_speed_r=2147483647.f;
-    float last_speed_l=2147483647.f;
-    float last_speed_r=2147483647.f;
-    float diff_l=0;
-    float diff_r=0;
-    float sum_l=0;
-    float sum_r=0;
-  }wheel_speed_data;
 
   struct PowerControl {
     void Init();
