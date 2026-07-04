@@ -2664,6 +2664,10 @@ bool WheelLeggedChassis::IsChassisForceFrontState() const {
          fly_mode_ == FlyMode::ON;
 }
 
+bool WheelLeggedChassis::IsChassisForceBackState() const {
+  return chassis_mode_ == ChassisMode::BALANCED_50;
+}
+
 // Unused
 bool WheelLeggedChassis::IsLeftLegInterfereState() const {
   return startup_state_ ==

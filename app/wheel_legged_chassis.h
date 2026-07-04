@@ -319,6 +319,7 @@ class WheelLeggedChassis {
 
   bool IsWideRangeStartupState() const;
   bool IsChassisForceFrontState() const;
+  bool IsChassisForceBackState() const;
   bool IsLeftLegInterfereState() const;
   bool IsRightLegInterfereState() const;
   bool IsLegPossiblyInterfereWithGimbal() const;
