@@ -528,8 +528,9 @@ class WheelLeggedChassis {
   TOFComm* tof_comm_;
 
   // The results of these PIDs contribute to the support force
+  //PID leg_length_controller_balanced_= PID(0.7e3, 0, 1.6e5, 0, 100, 0.2);
+  PID leg_length_controller_balanced_= PID(2.5e3, 0, 2.5e5, 0, 150, 0.05);
   PID leg_length_controller_ = PID(2.5e3, 0, 2.5e5, 0, 150, 0.05);
-  PID leg_length_controller_balanced_= PID(1.0e3, 0, 1.5e5, 0, 100, 0.05);
   PID leg_length_controller_l_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
   PID leg_length_controller_r_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
   PID roll_position_controller_ = PID(40, 0, 50, 0, 10, 0.1);

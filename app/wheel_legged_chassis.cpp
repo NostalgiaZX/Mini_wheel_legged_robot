@@ -927,6 +927,8 @@ void WheelLeggedChassis::Reference() {
     }
     // } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
     //   l = 0.3f;
+  } else if (chassis_mode_ == ChassisMode::BALANCED_50) {
+    l = l > 0.17f ? 0.17f : l;
   } else if (slope_mode_ == SlopeMode::ON) {
     l = 0.25f;
   }
@@ -944,7 +946,7 @@ void WheelLeggedChassis::Reference() {
 
   // Recover the leg as the angle of the body gets larger
   // Linear recovery between kStartRecoveryAngle and kFullRecoveryAngle
-  if (chassis_mode_ == ChassisMode::NORMAL || chassis_mode_ == ChassisMode::BALANCED_50) {
+  if (chassis_mode_ == ChassisMode::NORMAL) {
     // Recover the leg only when the robot is on the ground
     // When the robot is in the air, legs need to be extended to prepare for
     // landing
