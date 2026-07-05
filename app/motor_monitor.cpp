@@ -278,13 +278,13 @@ Motor wheel_l(Motor::M3508, 16.3f, Motor::TORQUE, PID(), PID(), false,
 Motor wheel_r(Motor::M3508, -16.3f, Motor::TORQUE, PID(), PID(), false,
               wheel_kf_param, TorqueToC620Intensity);
 // Chassis joint motor 底盘关节电机
-Motor hip_l(Motor::DM8009, -1.4f, Motor::TORQUE, PID(), PID(), false,
+Motor hip_l(Motor::DM8009, -1.f, Motor::TORQUE, PID(), PID(), false,
             joint_kf_param, TorqueTo_DM8009_Intensity);
-Motor hip_r(Motor::DM8009, 1.4f, Motor::TORQUE, PID(), PID(), false,
+Motor hip_r(Motor::DM8009, 1.f, Motor::TORQUE, PID(), PID(), false,
             joint_kf_param, TorqueTo_DM8009_Intensity);
-Motor knee_l(Motor::DM8009, -1.5f, Motor::TORQUE, PID(), PID(), false,
+Motor knee_l(Motor::DM8009, -1.f, Motor::TORQUE, PID(), PID(), false,
              joint_kf_param, TorqueTo_DM8009_Intensity);
-Motor knee_r(Motor::DM8009, 1.5f, Motor::TORQUE, PID(), PID(), false,
+Motor knee_r(Motor::DM8009, 1.f, Motor::TORQUE, PID(), PID(), false,
              joint_kf_param, TorqueTo_DM8009_Intensity);
 // Friction wheel motors 摩擦轮电机
 const PID fricl_spid(4, 0, 0, 0, 16384);
@@ -339,11 +339,10 @@ Motor* can1_dm_motor[8] = {
     nullptr,  // id:8
 };
 Motor* can2_dm_motor[8] = {
-    // 重新装车- 左膝 -> 右髋 | 左髋 -> 右膝 | 右髋 -> 左髋 | 右膝 -> 左膝
-    &knee_r,  // id:1 knee_r
-    &hip_r,   // id:2 hip_r
-    &knee_l,   // id:3 hip_l
-    &hip_l,  // id:4 knee_l
+    &hip_r,  // id:1 hip_r
+    &knee_r,   // id:2 knee_r
+    &knee_l,   // id:3 knee_l
+    &hip_l,  // id:4 hip_l
     nullptr,  // id:5
     nullptr,  // id:6
     nullptr,  // id:7

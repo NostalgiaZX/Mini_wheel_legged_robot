@@ -366,8 +366,7 @@ void WheelLeggedChassis::MotorReset() {
 
 
 void WheelLeggedChassis::ZeroCalibrate() {
-//#if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_NATIONAL_GOLD
-#if ROBOT_NATIONAL_SILVER ||  ROBOT_NATIONAL_GOLD
+#if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_NATIONAL_GOLD
   //取消差比，减速比为1，直接用机械角度计算腿角
   joint_motor_zero_calibration_.hip_l = joint_motor_offset_.hip_l;
   joint_motor_zero_calibration_.hip_r = joint_motor_offset_.hip_r;
@@ -405,14 +404,6 @@ void WheelLeggedChassis::ZeroCalibrate() {
 
   float delta_l = normalize_hip_l - normalize_knee_l;
   float delta_r = normalize_hip_r - normalize_knee_r;
-  /*
-  const float ratio_hl = fabsf(hip_l_->ratio_);
-  const float ratio_kl = fabsf(knee_l_->ratio_);
-  const float ratio_hr = fabsf(hip_r_->ratio_);
-  const float ratio_kr = fabsf(knee_r_->ratio_);
-  const float driven_chain_wheel_l = ratio_hl * ratio_kl / (ratio_hl -ratio_kl);
-  const float driven_chain_wheel_r = ratio_hr * ratio_kr / (ratio_hr- ratio_kr);
-  */
   constexpr float driven_chain_wheel_l = -21;//从动轮的齿数为21
   constexpr float driven_chain_wheel_r = -21;//hip减速比比knee小，加负号修正调零算法
   float circle_l = math::round(delta_l / 360.f * driven_chain_wheel_l);
