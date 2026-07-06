@@ -33,7 +33,7 @@ float stir_zero_ecd = 24.f + 3.f;
 
 const float heat_17mm_bullet = 10;
 
-const float stir_block_current = 1800;
+const float stir_block_current = 800;
 const float stir_block_angle = 8 * stir_step_angle;
 const uint16_t stir_block_time = 400;
 
