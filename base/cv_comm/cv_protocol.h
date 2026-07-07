@@ -23,7 +23,6 @@
 
 #include <stdint.h>
 #include <string.h>
-#include <sys/types.h>
 
 #ifndef __packed
 #define __packed __attribute__((packed))
