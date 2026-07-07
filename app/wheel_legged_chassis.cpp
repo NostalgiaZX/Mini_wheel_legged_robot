@@ -807,7 +807,7 @@ void WheelLeggedChassis::Reference() {
   if (chassis_mode_ == ChassisMode::JUMP_READY) {
     float delta_theta_b =
         x_.theta_b + tof_data_.r_data_.theta_tof - tof_data_.r_data_.theta_0;
-    float k = 0.f;
+    float k = 0.3f;
 #if ROBOT_NATIONAL_SILVER
     if (jump_target_ == JumpTarget::SLOPE) {
       x_d_.theta_b = math::deg2rad(5.f) - k * delta_theta_b;
@@ -816,7 +816,7 @@ void WheelLeggedChassis::Reference() {
     }
 #elif ROBOT_NATIONAL_BLACK
     if (jump_target_ == JumpTarget::SLOPE) {
-      x_d_.theta_b = math::deg2rad(1.f) - k * delta_theta_b;
+      x_d_.theta_b = math::deg2rad(4.f) - k * delta_theta_b;
     } else {
       x_d_.theta_b = math::deg2rad(3.f) - k * delta_theta_b;
     }
@@ -890,9 +890,8 @@ void WheelLeggedChassis::Reference() {
     x_d_.theta_ll /= 2.5f;
     x_d_.theta_lr /= 2.5f;
 #elif ROBOT_NATIONAL_BLACK
-    x_d_.theta_ll = math::deg2rad(1.f);
-    x_d_.theta_lr = math::deg2rad(1.f);
-    x_d_.theta_b = math::deg2rad(-10.f);
+    x_d_.theta_ll = math::deg2rad(0.f);
+    x_d_.theta_lr = math::deg2rad(0.f);
 #elif ROBOT_NATIONAL_GOLD
     x_d_.theta_ll /= 1.f;
     x_d_.theta_lr /= 1.f;
@@ -905,8 +904,8 @@ void WheelLeggedChassis::Reference() {
     x_d_.theta_ll = math::deg2rad(8.0f);
     x_d_.theta_lr = math::deg2rad(8.0f);
 #elif ROBOT_NATIONAL_BLACK
-    x_d_.theta_ll = math::deg2rad(2.0f);
-    x_d_.theta_lr = math::deg2rad(2.0f);
+    x_d_.theta_ll = math::deg2rad(0.0f);
+    x_d_.theta_lr = math::deg2rad(0.0f);
 #elif ROBOT_NATIONAL_GOLD
     x_d_.theta_ll = math::deg2rad(0.0f);
     x_d_.theta_lr = math::deg2rad(0.0f);
@@ -917,8 +916,8 @@ void WheelLeggedChassis::Reference() {
     x_d_.theta_ll = math::deg2rad(8.0f);
     x_d_.theta_lr = math::deg2rad(8.0f);
 #elif ROBOT_NATIONAL_BLACK
-    x_d_.theta_ll = math::deg2rad(4.0f);
-    x_d_.theta_lr = math::deg2rad(4.0f);
+    x_d_.theta_ll = math::deg2rad(0.0f);
+    x_d_.theta_lr = math::deg2rad(0.0f);
 #elif ROBOT_NATIONAL_GOLD
     x_d_.theta_ll = math::deg2rad(0.0f);
     x_d_.theta_lr = math::deg2rad(0.0f);
@@ -1162,12 +1161,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       } else if (jump_target_ == JumpTarget::STEP300) {
         jump_accel = 5.5f;
       } else if (jump_target_ == JumpTarget::SLOPE) {
-#ifdef ROBOT_NATIONAL_BLACK
-        jump_accel = 4.5f;
-#else
-        jump_accel = 4.1f;
-#endif
-
+        jump_accel = 4.2f;
       } else if (jump_target_ == JumpTarget::HIGHLAND) {
         jump_accel = 4.2f;
       }
