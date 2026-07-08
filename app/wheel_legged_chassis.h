@@ -707,15 +707,13 @@ class WheelLeggedChassis {
     struct TofKalmanFilterData {
       float left_dis_;
       float right_dis_;
-      float p_;
-      float k_;
-      float r_;
       float differ_dis;
       float center_dis_;
-      // new_measurement=false 时只做预测步(用 s_dot 推算 distance)，
-      // new_measurement=true  时再用 TOF 实测值做修正步。
-      void kalman_handle(float left_dis, float right_dis, float s_dot, float r,
-                         float r_inst, bool new_measurement);
+      // 离线卡尔曼滤波权重: TOF 观测值在加权求和中的占比。
+      // 越大越信任 TOF 观测, 越小越信任轮速预测。
+      float meas_weight = 0.5f;
+      void kalman_handle(float left_dis, float right_dis, float s_dot,
+                         bool correction);
     } tof_kalman_filter_data;
     struct RData {
       float theta_0;

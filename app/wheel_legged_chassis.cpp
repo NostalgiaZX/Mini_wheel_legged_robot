@@ -2998,23 +2998,21 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
     uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
         raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
 
-    // when one tof disconnected, let its data equals to another.
-    if (raw_dis_left == 0) {
-      raw_dis_left = raw_dis_right;
+    // left and right distance (raw measurements, only refresh on new frame)
+    left_dis = raw_dis_left * 0.001f + tof_offset + left_offset;
+    right_dis = raw_dis_right * 0.001f + tof_offset + right_offset;
+    if (left_dis > 6.f || raw_dis_left ==  0) {
+      left_dis = right_dis;
       tof_left_working_flag = false;
     } else {
       tof_left_working_flag = true;
     }
-    if (raw_dis_right == 0) {
-      raw_dis_right = raw_dis_left;
+    if (right_dis >6.f || raw_dis_right == 0) {
+      right_dis = left_dis;
       tof_right_working_flag = false;
     } else {
       tof_right_working_flag = true;
     }
-
-    // left and right distance (raw measurements, only refresh on new frame)
-    left_dis = raw_dis_left * 0.001f + tof_offset + left_offset;
-    right_dis = raw_dis_right * 0.001f + tof_offset + right_offset;
     // error distance
     error_dis = left_dis - right_dis;
     // angle —— 两帧 TOF 间隔约 33ms，按此估算最大允许变化量
@@ -3030,30 +3028,27 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
     latest_distances[0] = std::min(left_dis, right_dis);
     float distance_variation = latest_distances[2] - latest_distances[0];
     float period=tof_comm->connect_.freq()!=0? 1.f/tof_comm->connect_.freq() : 0.033f;
-    if (distance_variation < 2.f * s_dot * period + 0.10f
-      && distance_variation > 2.f * s_dot * period - 0.10f) {
+    if (distance_variation < 2.f * s_dot * period + 0.15f
+      && distance_variation > 2.f * s_dot * period - 0.15f
+      && (tof_left_working_flag || tof_right_working_flag)) {
       data_available_flag = true;
     }
-    // else {
-    //   data_available_flag = false;
-    // }
-
-    if (std::min(left_dis, right_dis) < 0.6f || std::max(left_dis,right_dis)>tof_distance_maximum+tof_offset) {
-      data_available_flag = false;
-    }
+    else {
+       data_available_flag = false;
+     }
   }
 
-  // kalman filter: 1kHz 跑预测步, 仅在 new_measurement=true 时用 left_dis /
-  // right_dis 做修正步
+  // 离线kalman filter，预测步无条件运行
+  // 修正步仅在 data_available 成立且有tof新数据时运行。
+  bool correction = data_available_flag && new_measurement;
   if (data_available_flag) {
     r_data_.r_calc(tof_kalman_filter_data.center_dis_, theta_b, height,
                    jump_target_);
-    tof_kalman_filter_data.kalman_handle(left_dis, right_dis, s_dot, r_data_.r,
-                                         r_data_.r_inst, new_measurement);
-    // center distance
-    center_dis = tof_kalman_filter_data.center_dis_;
-    closet_dis = center_dis - 0.5f * tof_kalman_filter_data.differ_dis;
   }
+  tof_kalman_filter_data.kalman_handle(left_dis, right_dis, s_dot, correction);
+  // center distance
+  center_dis = tof_kalman_filter_data.center_dis_;
+  closet_dis = center_dis - 0.5f * tof_kalman_filter_data.differ_dis;
 }
 
 void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
@@ -3079,24 +3074,12 @@ void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
 }
 
 void WheelLeggedChassis::TofData::TofKalmanFilterData::kalman_handle(
-    float left_dis, float right_dis, float s_dot, float r, float r_inst,
-    bool new_measurement) {
-  // 预测步: 1kHz 运行, 用 s_dot 推算 distance 在 1ms 内的变化
-  // (s_dot > 0 表示底盘前进, 与障碍物距离减小)
+    float left_dis, float right_dis, float s_dot, bool correction) {
   left_dis_ -= 0.001f * s_dot;
   right_dis_ -= 0.001f * s_dot;
-  p_ += 2;
-
-  // 修正步: 仅当 TOF 有新 Rx 数据(约 30Hz)时, 用实测值修正预测
-  if (new_measurement) {
-    r_ = r;
-    k_ = p_ / (p_ + r_);
-    if (r_inst > 19999.f) {
-      k_ = 0.f;
-    }
-    left_dis_ = left_dis_ + k_ * (left_dis - left_dis_);
-    right_dis_ = right_dis_ + k_ * (right_dis - right_dis_);
-    p_ *= (1.f - k_);
+  if (correction) {
+    left_dis_ = left_dis_ + meas_weight * (left_dis - left_dis_);
+    right_dis_ = right_dis_ + meas_weight * (right_dis - right_dis_);
   }
 
   differ_dis = fabs(left_dis_ - right_dis_);
