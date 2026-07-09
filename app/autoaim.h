@@ -12,6 +12,7 @@
 #define AUTOAIM_H
 
 #include <stdint.h>
+#include "app/_robot_switch.h"
 
 #define GIMBAL_ANGLE_RECORD_SIZE 64
 
@@ -64,7 +65,12 @@ class Autoaim {
     float pitch;
   } gimbal_angle_rcd[GIMBAL_ANGLE_RECORD_SIZE];
   int gimbal_angle_count=0;
+#if ROBOT_NATIONAL_BLACK
+  const int gimbal_cv_delay_count = 35;
+#elif  ROBOT_NATIONAL_GOLD
   const int gimbal_cv_delay_count = 22;
+#endif
+
 };
 
 #endif  // AUTOAIM_H
