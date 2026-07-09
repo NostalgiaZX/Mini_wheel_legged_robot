@@ -540,7 +540,7 @@ void robotControl(void) {
     chassis.SetTarget(target_velocity, target_yaw_velocity, chassis_error);
     chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
 #if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_NATIONAL_GOLD
-     chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::SLOPE);
+     chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::JUMP_STAIR);
      //if (rc.channel_.dial_wheel < -200) {
      //  chassis.JumpStart();
      //} else if (rc.channel_.dial_wheel > 200) {
@@ -548,7 +548,7 @@ void robotControl(void) {
      //}
 #endif
     if (rc.channel_.l_col > 600) {
-    //  chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::BY_HAND);
+      // chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::JUMP_STAIR);
       chassis.JumpStart();
     }
     else if (rc.channel_.l_col < -600) {
@@ -751,16 +751,16 @@ void robotControl(void) {
     if (IsPressed(KEY_CHANGE_TARGET)) {
       if (!IsLastPressed(KEY_JUMP_SLOPE) && IsPressed(KEY_JUMP_SLOPE)) {
         chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::SLOPE);
-      } else if (!IsLastPressed(KEY_JUMP_HIGHLAND) &&
-                 IsPressed(KEY_JUMP_HIGHLAND)) {
-        chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::HIGHLAND);
+      } else if (!IsLastPressed(KEY_JUMP_STAIR) &&
+                 IsPressed(KEY_JUMP_STAIR)) {
+        chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::JUMP_STAIR);
       }
     } else {
       if (rc.mouse_.z >= 50 && last_mouse_z < 50 &&
           HAL_GetTick() - last_change_time > 250) {
         last_change_time = HAL_GetTick();
         if (chassis.GetJumpTarget() ==
-            WheelLeggedChassis::JumpTarget::HIGHLAND) {
+            WheelLeggedChassis::JumpTarget::JUMP_STAIR) {
           chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::SLOPE);
         }
       }
@@ -768,7 +768,7 @@ void robotControl(void) {
           HAL_GetTick() - last_change_time > 250) {
         last_change_time = HAL_GetTick();
         if (chassis.GetJumpTarget() == WheelLeggedChassis::JumpTarget::SLOPE) {
-          chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::HIGHLAND);
+          chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::JUMP_STAIR);
         }
       }
       if (IsPressed(KEY_JUMP) && spinning_mode == SpinningTop::OFF &&
@@ -815,8 +815,8 @@ void robotControl(void) {
         //            WheelLeggedChassis::JumpTarget::SLOPE) {
         //   chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP200);
         // }
-      } else if (!IsLastPressed(KEY_JUMP_HIGHLAND) &&
-                 IsPressed(KEY_JUMP_HIGHLAND)) {
+      } else if (!IsLastPressed(KEY_JUMP_STAIR) &&
+                 IsPressed(KEY_JUMP_STAIR)) {
         // if (chassis.GetJumpTarget() == WheelLeggedChassis::JumpTarget::SLOPE) {
         //   chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::STEP300);
         // } else if (chassis.GetJumpTarget() ==

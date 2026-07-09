@@ -41,7 +41,7 @@
 
 // 跳跃目标配置
 #define KEY_CHANGE_TARGET KEY_SHIFT
-#define KEY_JUMP_HIGHLAND KEY_A  // 跳高地
+#define KEY_JUMP_STAIR KEY_A  // 跳高地
 #define KEY_JUMP_SLOPE KEY_D    // 倒飞坡
 
 // 手动刷新UI

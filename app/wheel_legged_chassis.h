@@ -82,8 +82,8 @@ class WheelLeggedChassis {
     STEP300,
     STEP200,
     SLOPE,
+    JUMP_STAIR,
     DOUBLE_STEP,
-    HIGHLAND,
     BY_HAND
   };  // 跳台阶 or 倒飞坡
 
@@ -498,6 +498,7 @@ class WheelLeggedChassis {
     float velocity_max_jump_step300 = 3.f;
     float velocity_max_jump_step200 = 2.5f;
     float velocity_max_jump_slope = 2.4f;
+    float velocity_max_jump_stair = 2.4f;
     float velocity_max_step = 1.5f;
     float velocity_max_double_step = 2.0f;
 
@@ -506,10 +507,11 @@ class WheelLeggedChassis {
     float acceleration_max_economy = 0.8f;
     float acceleration_max_displacement = 0.8f;
     float acceleration_max_fly = 1.3f;
-    float acceleration_max_slope = 1.3f;
+    float acceleration_max_slope = 1.0f;
     float acceleration_max_jump_step300 = 1.6f;
     float acceleration_max_jump_step200 = 1.3f;  // TODO:
-    float acceleration_max_jump_slope = 1.f;
+    float acceleration_max_jump_slope = 1.4f;
+    float acceleration_max_jump_stair = 2.f;
     float acceleration_max_double_step = 1.3f;
 
     float motor_max_speed = 50;  // rad/s
@@ -626,13 +628,14 @@ class WheelLeggedChassis {
   uint16_t jump_hold_count_ = 0;
   const uint16_t kJumpHoldShorterTime = 220;
   const uint16_t kJumpDoubleStepHoldTime = 220;
-  const uint16_t kJumpHoldTime = 350;
+  const uint16_t kJumpStairHoldTime = 320;
+  const uint16_t kJumpHoldTime = 200;
   uint16_t jump_land_count_ = 0;
   const uint16_t kJumpLandTime = 0;
   uint16_t jump_brake_count_ = 0;
-  const uint16_t kJumpBrakeTime = 150;
+  const uint16_t kJumpBrakeTime = 200;
   uint16_t crawl_count_ = 0;
-  const uint16_t kCrawlTime = 2000;
+  const uint16_t kCrawlTime = 300;
   uint16_t squat_count_ = 0;
   const uint16_t kSquatTime = 10;
 
