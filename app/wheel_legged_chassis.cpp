@@ -1199,10 +1199,8 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       F_v_l_ = -F_psi + F_l + F_g * 1.6f;
       F_v_r_ = F_psi + F_l + F_g * 1.6f;
     } else {
-      //F_v_l_ = -F_psi + F_l + F_g - F_I;
-      //F_v_r_ = F_psi + F_l + F_g + F_I;
-      F_v_l_ = F_l + F_g;
-      F_v_r_ = F_l + F_g;
+      F_v_l_ = -F_psi + F_l + F_g - F_I;
+      F_v_r_ = F_psi + F_l + F_g + F_I;
     }
   } else if (mode == SupportForceMode::STARTUP) {
     F_v_l_ = math::limit(F_l_l, -startup_force_max, startup_force_max);
