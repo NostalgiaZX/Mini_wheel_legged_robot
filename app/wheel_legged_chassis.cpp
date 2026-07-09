@@ -130,8 +130,9 @@ void WheelLeggedChassis::StartupController() {
   } else if (startup_state_ == StartupState::ADJUST_LEG_ANGLE) {
     SupportForce(SupportForceMode::STARTUP);
     if (l_.l_l < 0.20f && l_.l_r < 0.20f) {
-      u_.T_hl = math::limit(-30.f * x_.theta_ll, -50.f, 50.f);
-      u_.T_hr = math::limit(-30.f * x_.theta_lr, -50.f, 50.f);
+      // PD 控制将腿摆正到 theta=0，力度与原比例控制(-30*theta, ±50)保持一致
+      u_.T_hl = adjust_leg_angle_l_.calc(0.f, x_.theta_ll);
+      u_.T_hr = adjust_leg_angle_r_.calc(0.f, x_.theta_lr);
     }
   } else if (startup_state_ == StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG) {
     // BACK_ROTATE_LEG
@@ -988,7 +989,7 @@ void WheelLeggedChassis::Reference() {
   }
 
   if (startup_state_ != StartupState::STARTUP_FINISHED) {
-    l = 0.f;
+    l = 0.08f;
   }
 
   // StopController 对应腿长目标值
@@ -1121,7 +1122,6 @@ void WheelLeggedChassis::LocomotionController() {
   HipTorqueCompensation();
   WheelTorqueCompensation();
   power_control_.WheelTorqueLimitLqr(*this, K, x_delta);
-
   // 最终发送给轮电机的力矩
   motor_torque_.wheel_left = u_.T_wl;
   motor_torque_.wheel_right = u_.T_wr;
@@ -1196,8 +1196,10 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       F_v_l_ = -F_psi + F_l + F_g * 1.6f;
       F_v_r_ = F_psi + F_l + F_g * 1.6f;
     } else {
-      F_v_l_ = -F_psi + F_l + F_g - F_I;
-      F_v_r_ = F_psi + F_l + F_g + F_I;
+      //F_v_l_ = -F_psi + F_l + F_g - F_I;
+      //F_v_r_ = F_psi + F_l + F_g + F_I;
+      F_v_l_ = F_l + F_g;
+      F_v_r_ = F_l + F_g;
     }
   } else if (mode == SupportForceMode::STARTUP) {
     F_v_l_ = math::limit(F_l_l, -startup_force_max, startup_force_max);
@@ -1570,6 +1572,8 @@ void WheelLeggedChassis::StartupFSM() {
     if (!IfRotateNeeded() && fabs(x_.theta_ll_dot) < 0.1f &&
         fabs(x_.theta_lr_dot) < 0.1f) {
       startup_state_ = StartupState::ADJUST_LEG_ANGLE;
+      adjust_leg_angle_l_.reset();  // 清微分项/上一拍误差，避免进入时首拍尖峰
+      adjust_leg_angle_r_.reset();
     }
 
     if (absolute_pose_.pitch > turn_over_criticality_.pitch_angle) {
@@ -1629,8 +1633,8 @@ void WheelLeggedChassis::StartupFSM() {
     }
 
   } else if (startup_state_ == StartupState::ADJUST_LEG_ANGLE) {
-    if (fabs(x_.theta_ll) < 0.8f && fabs(x_.theta_lr) < 0.8f &&
-        l_.l_l < 0.22f && l_.l_r < 0.22f) {
+    if (fabs(x_.theta_ll) < 0.14f && fabs(x_.theta_lr) < 0.14f &&
+        l_.l_l < 0.22f && l_.l_r < 0.22f && fabs(x_.theta_ll_dot) < 0.2f && fabs(x_.theta_lr_dot) < 0.2f) {
       chassis_start_tick_ = HAL_GetTick();
       startup_state_ = StartupState::STARTUP_FINISHED;
     } else if (IfRotateNeeded()) {
@@ -1702,6 +1706,8 @@ void WheelLeggedChassis::StartupFSM() {
         startup_state_ = StartupState::ROTATE;
       } else {
         startup_state_ = StartupState::ADJUST_LEG_ANGLE;
+        adjust_leg_angle_l_.reset();  // 清微分项/上一拍误差，避免进入时首拍尖峰
+        adjust_leg_angle_r_.reset();
       }
       { // reset all modes and parameters to default value
         target_height_ = 0.17f;
