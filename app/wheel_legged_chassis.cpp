@@ -130,9 +130,12 @@ void WheelLeggedChassis::StartupController() {
   } else if (startup_state_ == StartupState::ADJUST_LEG_ANGLE) {
     SupportForce(SupportForceMode::STARTUP);
     if (l_.l_l < 0.20f && l_.l_r < 0.20f) {
-      // PD 控制将腿摆正到 theta=0，力度与原比例控制(-30*theta, ±50)保持一致
-      u_.T_hl = adjust_leg_angle_l_.calc(0.f, x_.theta_ll);
-      u_.T_hr = adjust_leg_angle_r_.calc(0.f, x_.theta_lr);
+      u_.T_hl = math::limit(adjust_leg_angle_l_.calc(0.f, x_.theta_ll) -
+                                adjustlegangledamp * x_.theta_ll_dot,
+                            -50.f, 50.f);
+      u_.T_hr = math::limit(adjust_leg_angle_r_.calc(0.f, x_.theta_lr) -
+                                adjustlegangledamp * x_.theta_lr_dot,
+                            -50.f, 50.f);
     }
   } else if (startup_state_ == StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG) {
     // BACK_ROTATE_LEG
@@ -989,7 +992,7 @@ void WheelLeggedChassis::Reference() {
   }
 
   if (startup_state_ != StartupState::STARTUP_FINISHED) {
-    l = 0.08f;
+    l = 0.07f;
   }
 
   // StopController 对应腿长目标值
@@ -1572,7 +1575,7 @@ void WheelLeggedChassis::StartupFSM() {
     if (!IfRotateNeeded() && fabs(x_.theta_ll_dot) < 0.1f &&
         fabs(x_.theta_lr_dot) < 0.1f) {
       startup_state_ = StartupState::ADJUST_LEG_ANGLE;
-      adjust_leg_angle_l_.reset();  // 清微分项/上一拍误差，避免进入时首拍尖峰
+      adjust_leg_angle_l_.reset();
       adjust_leg_angle_r_.reset();
     }
 
@@ -1634,7 +1637,8 @@ void WheelLeggedChassis::StartupFSM() {
 
   } else if (startup_state_ == StartupState::ADJUST_LEG_ANGLE) {
     if (fabs(x_.theta_ll) < 0.14f && fabs(x_.theta_lr) < 0.14f &&
-        l_.l_l < 0.22f && l_.l_r < 0.22f && fabs(x_.theta_ll_dot) < 0.2f && fabs(x_.theta_lr_dot) < 0.2f) {
+        l_.l_l < 0.22f && l_.l_r < 0.22f &&
+        fabs(x_.theta_ll_dot) < 0.4f && fabs(x_.theta_lr_dot) < 0.4f) {
       chassis_start_tick_ = HAL_GetTick();
       startup_state_ = StartupState::STARTUP_FINISHED;
     } else if (IfRotateNeeded()) {
@@ -1706,7 +1710,7 @@ void WheelLeggedChassis::StartupFSM() {
         startup_state_ = StartupState::ROTATE;
       } else {
         startup_state_ = StartupState::ADJUST_LEG_ANGLE;
-        adjust_leg_angle_l_.reset();  // 清微分项/上一拍误差，避免进入时首拍尖峰
+        adjust_leg_angle_l_.reset();
         adjust_leg_angle_r_.reset();
       }
       { // reset all modes and parameters to default value
