@@ -718,6 +718,8 @@ void WheelLeggedChassis::JumpFSM() {
     if (jump_land_count_ > kJumpLandTime || (F_N_ > 150) && l_.height < 0.25) {
       if (jump_target_ == JumpTarget::DOUBLE_STEP) {
         chassis_mode_ = ChassisMode::STEP_READY_150;
+      } else if (jump_target_ == JumpTarget::JUMP_STAIR){
+        chassis_mode_ = ChassisMode::NORMAL;
       } else {
         chassis_mode_ = ChassisMode::JUMP_BRAKE;
         jump_brake_count_ = 0;
