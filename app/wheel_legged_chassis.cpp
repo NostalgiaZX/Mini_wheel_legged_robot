@@ -1534,7 +1534,7 @@ float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
   //  return 3.5291f * powf(leg_length, 3) - 3.1888f * powf(leg_length, 2) +
   //         1.0692f * leg_length - 0.2621f;
   return -10.825f * powf(leg_length, 4) + 16.196f * powf(leg_length, 3) -
-         9.2976 * powf(leg_length, 2) + 2.4941f * leg_length - 0.2729f;
+         9.2976 * powf(leg_length, 2) + 2.4941f * leg_length - 0.2849f;
 #endif
 }
 
@@ -2826,10 +2826,10 @@ float WheelLeggedChassis::SpringEquivalentForce(const float l) const {
     spring_force =
         2094.45f * powf(l, 3) - 3091.28f * powf(l, 2) + 1408.375f * l - 80.91f;
   } else if (spring_type_ == SpringType::MPA15_GOLD) {
-    //spring_force = 2094.45f * powf(l, 3) - 3091.28f * powf(l, 2) +
-    //               1408.375f * l - 65.91f - 1000 * powf((l - 0.4f), 3);
-    spring_force = -20066.078691f * powf(l, 3) + 14061.400051f * powf(l, 2) +
-               -3495.589349f * l + 421.909964f;
+    spring_force = 2094.45f * powf(l, 3) - 3091.28f * powf(l, 2) +
+                   1408.375f * l - 65.91f - 1000 * powf((l - 0.4f), 3);
+  } else if (spring_type_ == SpringType::MPA15_NEW_LEG){
+    spring_force = -35119.7579f * powf(l, 3) +24346.4044f * powf(l, 2) -5854.27891f * l +636.986621f;
   }
   return spring_force;
 }

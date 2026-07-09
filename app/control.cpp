@@ -77,7 +77,7 @@ const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
   50.43f - (53.0419922f), 50.43f - (-2.24121094f),
   145.61f - (53.6572266f), 145.61f - (104.765625f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
-    WheelLeggedChassis::SpringType::NO_SPRING, chassis_joint_offset};
+    WheelLeggedChassis::SpringType::MPA15_NEW_LEG, chassis_joint_offset};
 #endif
 
 WheelLeggedChassis chassis(kMechanicalDesign, &wheel_l, &wheel_r, &hip_l,

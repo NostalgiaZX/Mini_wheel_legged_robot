@@ -43,7 +43,7 @@ class WheelLeggedChassis {
       float z;
     } spring;
   };
-  enum class SpringType { NO_SPRING, MPA9, MPA12, MPA15, MPA15_GOLD };
+  enum class SpringType { NO_SPRING, MPA9, MPA12, MPA15, MPA15_GOLD, MPA15_NEW_LEG};
   enum class Displacement { NO_CONTROL, CONTROL };
   enum class SlopeMode { OFF, ON };
   enum class FlyMode { OFF, ON };
