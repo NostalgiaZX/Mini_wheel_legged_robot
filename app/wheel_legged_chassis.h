@@ -844,6 +844,10 @@ class WheelLeggedChassis {
 
   PID leg_angle_difference_limit_ = PID(150.f, 0.f, 10.f, 0.f, 50.f, 0.1f);
 
+  PID adjust_leg_angle_l_ = PID(25.f, 0.f, 10.f, 0.f, 50.f, 0.1f);
+  PID adjust_leg_angle_r_ = PID(25.f, 0.f, 10.f, 0.f, 50.f, 0.1f);
+  const float adjustlegangledamp = 1.2f;
+
   // Check if the main loop is running at 1000Hz
   uint16_t loop_count_ = 0;
   uint32_t loop_count_start_tick_;
