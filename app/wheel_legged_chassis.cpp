@@ -931,10 +931,10 @@ void WheelLeggedChassis::Reference() {
     }
     // } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
     //   l = 0.3f;
-  } else if (chassis_mode_ == ChassisMode::BALANCED_50) {
-    float legangle = (fabsf(x_.theta_ll) + fabsf(x_.theta_lr)) / 2.f;
-    float l_raw = math::limitMin(kLimit_.leg_length_min, 0.25f - 0.08f * legangle);
-    l = balanced_leg_ref_filter_.update(l_raw);
+  //} else if (chassis_mode_ == ChassisMode::BALANCED_50) {
+  //  float legangle = (fabsf(x_.theta_ll) + fabsf(x_.theta_lr)) / 2.f;
+  //  float l_raw = math::limitMin(kLimit_.leg_length_min, 0.25f - 0.f * legangle);
+  //  l = balanced_leg_ref_filter_.update(l_raw);
   } else if (slope_mode_ == SlopeMode::ON) {
     l = 0.25f;
   }
@@ -2829,9 +2829,10 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
       limit.velocity_max = kLimit_.velocity_max_jump_slope;
       limit.acceleration_max = kLimit_.acceleration_max_jump_slope;
     }
-  } else if (chassis_mode_ == ChassisMode::JUMP_READY) {
-    limit.velocity_max = kLimit_.velocity_max_step - 0.5;
-  } // 作者shj也不记得为什么要这么写，但反正碰不到，就留着当彩蛋了
+  } else if (chassis_mode_ == ChassisMode::BALANCED_50) {
+    limit.velocity_max = kLimit_.velocity_max_50mm;
+    limit.acceleration_max = kLimit_.acceleration_max_50mm;
+  }
 
   if (l_.height > 0.3f && (chassis_mode_ == ChassisMode::NORMAL || chassis_mode_ == ChassisMode::BALANCED_50)) {
     limit.velocity_max = math::limitMax(limit.velocity_max, 1.f);
