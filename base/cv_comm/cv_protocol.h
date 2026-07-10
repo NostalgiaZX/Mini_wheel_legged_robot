@@ -101,9 +101,11 @@ typedef enum MsgStream {
 typedef enum MsgType {
   GENERAL = 0x00,      // 通用(模式切换)数据包
   AIM_SHOOT = 0x01,    // 云台+发射数据包
-  NAVIGATION = 0x02,   // 导航数据包
-  GAME_STATUS = 0x03,  // 比赛信息数据包(用于决策)
-  CUSTOM_CLIENT = 0x04,// 自定义客户端数据包
+  NAVIGATION = 0x02,   // NOT USED
+  GAME_STATUS = 0x03,  // NOT USED
+  DECISION = 0X04,     // NOT USED
+  AUX_AUTOAIM = 0X05,  // NOT USED
+  CUSTOM_CLIENT = 0x06,// 自定义客户端数据包
   // todo: 工程相关(机械臂等)
 } MsgType_e;
 
