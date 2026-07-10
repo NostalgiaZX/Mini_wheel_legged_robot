@@ -660,7 +660,10 @@ class WheelLeggedChassis {
     float error_dis;   // 左右tof测距差值
     float center_dis;  // 底盘中心距离
     float closet_dis;
-    float latest_distances[3];
+    float left_distances[3];
+    float right_distances[3];
+    bool left_data_available_flag = false;
+    bool right_data_available_flag = false;
     // filter
     LowPassFilter closest_dis_filter{0.88};
     float tolerate_k = 1.1f;  // 变化率系数
@@ -744,6 +747,8 @@ class WheelLeggedChassis {
                 float theta_b,
                 JumpTarget jump_target_);  // 处理tof数据, called in Observer()
     void reset(TOFComm* tof_comm);  // 重置tof数据, called when prepare for jump
+    bool IsTofAvailable(float* distances, float new_dis, float s_dot,
+                            float period, bool working_flag);
   } tof_data_;
 
   struct WheelSpeedDetecting {

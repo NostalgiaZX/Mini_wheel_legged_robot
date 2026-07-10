@@ -3031,6 +3031,20 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
     } else {
       tof_right_working_flag = true;
     }
+    float period=tof_comm->connect_.freq()!=0? 1.f/tof_comm->connect_.freq() : 0.033f;
+    left_data_available_flag =
+        IsTofAvailable(left_distances, left_dis, s_dot, period,
+                           tof_left_working_flag);
+    right_data_available_flag =
+        IsTofAvailable(right_distances, right_dis, s_dot, period,
+                           tof_right_working_flag);
+    if (!left_data_available_flag && right_data_available_flag) {
+      left_dis = right_dis;
+    } else if (left_data_available_flag && !right_data_available_flag) {
+      right_dis = left_dis;
+    }
+    data_available_flag = left_data_available_flag || right_data_available_flag;
+
     // error distance
     error_dis = left_dis - right_dis;
     // angle —— 两帧 TOF 间隔约 33ms，按此估算最大允许变化量
@@ -3039,21 +3053,6 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
     angle = math::limit(
         math::limit(math::rad2deg(atanf(error_dis / tof_spacing)), -45.f, 45.f),
         angle - max_angle_change, angle + max_angle_change);
-
-    // check if data is available to use
-    latest_distances[2] = latest_distances[1];
-    latest_distances[1] = latest_distances[0];
-    latest_distances[0] = std::min(left_dis, right_dis);
-    float distance_variation = latest_distances[2] - latest_distances[0];
-    float period=tof_comm->connect_.freq()!=0? 1.f/tof_comm->connect_.freq() : 0.033f;
-    if (distance_variation < 2.f * s_dot * period + 0.15f
-      && distance_variation > 2.f * s_dot * period - 0.15f
-      && (tof_left_working_flag || tof_right_working_flag)) {
-      data_available_flag = true;
-    }
-    else {
-       data_available_flag = false;
-     }
   }
 
   // 离线kalman filter，预测步无条件运行
@@ -3067,6 +3066,19 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
   // center distance
   center_dis = tof_kalman_filter_data.center_dis_;
   closet_dis = center_dis - 0.5f * tof_kalman_filter_data.differ_dis;
+}
+
+bool WheelLeggedChassis::TofData::IsTofAvailable(float* distances,
+                                                     float new_dis, float s_dot,
+                                                     float period,
+                                                     bool working_flag) {
+  distances[2] = distances[1];
+  distances[1] = distances[0];
+  distances[0] = new_dis;
+  float distance_variation = distances[2] - distances[0];
+  return distance_variation < 2.f * s_dot * period + 0.15f
+      && distance_variation > 2.f * s_dot * period - 0.15f
+      && working_flag;
 }
 
 void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
