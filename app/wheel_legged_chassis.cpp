@@ -932,7 +932,9 @@ void WheelLeggedChassis::Reference() {
     // } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
     //   l = 0.3f;
   } else if (chassis_mode_ == ChassisMode::BALANCED_50) {
-    l = l > 0.17f ? 0.17f : l;
+    float legangle = (fabsf(x_.theta_ll) + fabsf(x_.theta_lr)) / 2.f;
+    float l_raw = math::limitMin(kLimit_.leg_length_min, 0.25f - 0.08f * legangle);
+    l = balanced_leg_ref_filter_.update(l_raw);
   } else if (slope_mode_ == SlopeMode::ON) {
     l = 0.25f;
   }

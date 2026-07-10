@@ -536,6 +536,9 @@ class WheelLeggedChassis {
   PID roll_position_controller_ = PID(40, 0, 50, 0, 10, 0.1);
   PID roll_velocity_controller_ = PID(40, 0, 0, 0, 150);
 
+  // BALANCED_50 目标腿长(随腿角缩短)低通: 滤掉腿角/IMU抖动, 防止参考值抖动传入腿长PID
+  LowPassFilter balanced_leg_ref_filter_ = LowPassFilter(0.02f);
+
   // TODO: 调参
   PID crawl_wheel_left_controller_ = PID(0.18f, 0, 0, 0, 4, 0.1f);
   PID crawl_wheel_right_controller_ = PID(0.18f, 0, 0, 0, 4, 0.1f);
