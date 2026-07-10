@@ -127,6 +127,7 @@ class WheelLeggedChassis {
     if (chassis_mode_ == ChassisMode::NORMAL) {
       step_ready_count_=0;
       chassis_mode_ = ChassisMode::STEP_READY_200;
+      leg_length_controller_.reset();
     }
   }
   void Step50Start() {
@@ -483,7 +484,7 @@ class WheelLeggedChassis {
   const struct Limit {
 #if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_GOLD || ROBOT_LEAGUE_HERO
     float leg_length_min = 0.11f;
-    float leg_length_max = 0.349f;
+    float leg_length_max = 0.338f;
 #elif ROBOT_NATIONAL_BLACK
     float leg_length_min = 0.12f;
     float leg_length_max = 0.349f;
@@ -534,7 +535,7 @@ class WheelLeggedChassis {
   TOFComm* tof_comm_;
 
   // The results of these PIDs contribute to the support force
-  PID leg_length_controller_ = PID(2.5e3, 0, 2.5e5, 0, 150, 0.05);
+  PID leg_length_controller_ = PID(1.0e3, 0, 1.0e5, 0, 150, 0.2);
   PID leg_length_controller_l_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
   PID leg_length_controller_r_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
   PID roll_position_controller_ = PID(40, 0, 50, 0, 10, 0.1);

@@ -939,15 +939,15 @@ void WheelLeggedChassis::Reference() {
   float l = target_height_;
   if (chassis_mode_ == ChassisMode::STEP_READY_200 &&
       fabs(reference_.delta_yaw) < 1.6f) {
-    l = 0.345f;
+    l = 0.338f;
   } else if (chassis_mode_ == ChassisMode::STEP_READY_150 &&
              fabs(reference_.delta_yaw) < 1.6f) {
-    l = 0.34f;
+    l = 0.338f;
   } else if (chassis_mode_ == ChassisMode::STEP_READY_50 &&
              fabs(reference_.delta_yaw) < 1.6f) {
     l = 0.25f;
   } else if (chassis_mode_ == ChassisMode::STEP_ANGLE) {
-    l = 0.345f;
+    l = 0.338f;
     if ((l_.l_l+l_.l_r)/2<0.3f) {
       l = 0.26f;
     }
@@ -978,7 +978,7 @@ void WheelLeggedChassis::Reference() {
   //   l = 0.27f;
   // }
   else if (tall_mode_ == TallMode::ON) {
-    l = 0.35f;
+    l = 0.338f;
   } else if (chassis_mode_ == ChassisMode::CRAWL) {
     l = math::limitMin(kLimit_.leg_length_min,
                        (l_.l_l + l_.l_r) * 0.5f - 3e-5f);  // 缓降
