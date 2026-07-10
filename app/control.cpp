@@ -329,7 +329,7 @@ bool fixed_speed_mode = false;
 float SpinningSpeed(void) {
   // 根据 能量限制 决定最大转速
   float max_top_speed_use;
-  float cap_voltage = static_cast<float>(ultra_cap.rx_msg_.cap_voltage & 0x7FFF) * 1e-3f;
+  float cap_voltage = ultra_cap.cap_voltage_;
   if (cap_voltage < 18.f) {
     max_top_speed_use = remote::top_speed * 0.7f;
   } else if (referee.robot_status_.chassis_power_limit < 80) {

@@ -3162,7 +3162,7 @@ void WheelLeggedChassis::PowerControl::Observe(
 
   // 超电电压
   if (cap->connect_.check()) {
-    cap_voltage = cap->rx_msg_.cap_voltage & 0x7FFF;
+    cap_voltage = cap->cap_voltage_ * 1000;
   } else {
     cap_voltage = 20000;  // 将超电能量闭环功率置零
   }

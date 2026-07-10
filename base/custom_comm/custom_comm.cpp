@@ -73,7 +73,7 @@ void CustomComm::canRxMsgCallback(CAN_HandleTypeDef* hcan,
 void CustomComm::SyncUIData() {
   if (HAL_GetTick() - last_tick > 100) {
     auto&& tx_msg = cv_comm.custom_client_board2pc_msg_;
-    tx_msg.cap_voltage = ultra_cap.rx_msg_.cap_voltage;
+    tx_msg.cap_voltage = static_cast<uint16_t>(ultra_cap.cap_voltage_);
     tx_msg.velocity_max = static_cast<uint8_t>(
         chassis.KinematicLimit().velocity_max * 10);
     // tx_msg.projectile_allowance = static_cast<int16_t>(

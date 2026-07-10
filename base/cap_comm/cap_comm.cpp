@@ -18,7 +18,6 @@ CapComm::CapComm(CAN_HandleTypeDef* hcan)
 
 void CapComm::handle(void) {
   connect_.check();
-  input_current_ = rx_msg_.chassis_power / (rx_msg_.input_voltage / 1000);
 }
 void CapComm::canTxMsg(void) {
   can_tx_header_.IDE = CAN_ID_STD;
@@ -47,10 +46,13 @@ void CapComm::canRxMsgCallback(CAN_HandleTypeDef* hcan,
                                uint8_t rx_data[8]) {
   memcpy(&rx_msg_, rx_data, 8);
   if (rx_msg_.cap_voltage & (0x01<<15)) {
-    voltage_type_ = VoltageType::CAP_VOLTAGE;
+    // 电容板上报的电压类型为电容板电压
+    cap_voltage_ = static_cast<float>(rx_msg_.cap_voltage & 0x7FFF) / 32767.f * 32.f;
   }
   else {
-    voltage_type_ = VoltageType::WPT_VOLTAGE;
+    // 电容板上报的电压类型为无线充电电压
+    wpt_voltage_ = static_cast<float>(rx_msg_.cap_voltage & 0x7FFF) / 32767.f * 80.f;
   }
+
   connect_.refresh();
 }

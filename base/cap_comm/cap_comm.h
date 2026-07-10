@@ -52,13 +52,15 @@ class CapComm {
     WPT_VOLTAGE,
   };
   WirelessType wireless_type_=WirelessType::OFF;
-  VoltageType voltage_type_=VoltageType::CAP_VOLTAGE;
   // capacity to board
   struct RxMsg {
     uint16_t input_voltage;  // 电管chassis通道电压(mV)
     uint16_t cap_voltage;    // 电容组电压(mV)
     float chassis_power;     // 电管chassis通道功率
   } rx_msg_;
+
+  float cap_voltage_;
+  float wpt_voltage_;
 
  private:
   CAN_HandleTypeDef* hcan_;
