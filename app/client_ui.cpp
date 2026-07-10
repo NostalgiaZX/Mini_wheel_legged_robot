@@ -396,13 +396,13 @@ void DrawCounterHero() {
 
   // 敌方英雄是否在己方基地里
   bool enemy_hero_in_base = false;
-  if (referee.map_robot_data_.hero_position_x == 0 &&
-      referee.map_robot_data_.hero_position_y == 0) {
+  if (referee.map_robot_data_.opponent_hero_position_x == 0 &&
+      referee.map_robot_data_.opponent_hero_position_y == 0) {
     enemy_hero_in_base = false;
   } else if ((is_self_on_red &&
-              referee.map_robot_data_.hero_position_x < 1400 - 600) ||
+              referee.map_robot_data_.opponent_hero_position_x < 1400 - 600) ||
              (!is_self_on_red &&
-              referee.map_robot_data_.hero_position_x > 1400 + 600)) {
+              referee.map_robot_data_.opponent_hero_position_x > 1400 + 600)) {
     enemy_hero_in_base = true;
   }
   if (enemy_hero_in_base) {
@@ -416,8 +416,8 @@ void DrawCounterHero() {
 
   // 敌方英雄是否要飞坡
   bool enemy_hero_fly = false;
-  if (referee.map_robot_data_.hero_position_x == 0 &&
-      referee.map_robot_data_.hero_position_y == 0) {
+  if (referee.map_robot_data_.opponent_hero_position_x == 0 &&
+      referee.map_robot_data_.opponent_hero_position_y == 0) {
     enemy_hero_fly = false;
   } else if (false) {  // TODO
     enemy_hero_fly = true;
