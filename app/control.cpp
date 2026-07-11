@@ -478,12 +478,12 @@ void robotControl(void) {
       chassis.AddLegLength(remote::leg_length_rate);
     }
 
-    if (rc.channel_.l_col < -600 && last_rc_channel.l_col>-600) {
-      //chassis.Step50Start();
-      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
-    } else if (rc.channel_.l_col >-200){
-      //chassis.ForceNormal();
-      chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
+    if (rc.channel_.l_col > 600 && last_rc_channel.l_col < 600) {
+      chassis.Step50Start();
+      // chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
+    } else if (rc.channel_.l_col < -200){
+      chassis.ForceNormal();
+      // chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
     }
 
     gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
@@ -1176,7 +1176,7 @@ void boardBuzzerHandle() {
   } else if (!tof_comm.connect_.check()) {
     buzzer.SetBuzzer(3, H7);
   } else if (!cv_comm.aim_shoot_connect_.check()) {
-    buzzer.SetBuzzer(2, H7);
+    buzzer.SetBuzzer(0, H7);
   } else {
     buzzer.SetBuzzer(0, 0);
   }
