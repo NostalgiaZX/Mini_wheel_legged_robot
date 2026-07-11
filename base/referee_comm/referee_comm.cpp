@@ -22,12 +22,10 @@
 
 #include "base/referee_comm/referee_comm.h"
 
-#include "base/cap_comm/cap_comm.h"
 #include "base/common/crc.h"
 
 const uint32_t referee_comm_timout = 1000;  // ms
 
-extern CapComm ultra_cap;
 RefereeComm::RefereeComm(UART_HandleTypeDef* huart)
     : huart_(huart), connect_(referee_comm_timout), unpack_step_(WAIT) {}
 
@@ -202,12 +200,11 @@ void RefereeComm::rxCallback(void) {
       memcpy(&robot_interaction_data_, rx_.buf + data_offset,
              rx_.frame.header.data_len);
     } else if (rx_.frame.cmd_id == CUSTOM_ROBOT_DATA_ID) {
-      memcpy(&custom_robot_data_, rx_.buf + data_offset,rx_.frame.header.data_len);
-      if (custom_robot_data_.data==0x01) {
-        ultra_cap.wireless_type_=ultra_cap.wireless_type_==CapComm::WirelessType::ON?CapComm::WirelessType::OFF:CapComm::WirelessType::ON;
-      }
+      memcpy(&custom_robot_data_, rx_.buf + data_offset,
+             rx_.frame.header.data_len);
     } else if (rx_.frame.cmd_id == MAP_COMMAND_ID) {
-      memcpy(&map_command_, rx_.buf + data_offset, rx_.frame.header.data_len);
+      memcpy(&map_command_, rx_.buf + data_offset,
+             rx_.frame.header.data_len);
       map_command_receive_tick_ = HAL_GetTick();
     } else if (rx_.frame.cmd_id == MAP_ROBOT_DATA_ID) {
       memcpy(&map_robot_data_, rx_.buf + data_offset,

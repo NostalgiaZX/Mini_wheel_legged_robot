@@ -600,7 +600,7 @@ typedef struct {
 // 自定义控制器→选手端图传连接的机器人 图传链路
 typedef struct {
   // 自定义数据
-  uint8_t data;
+  // uint8_t data[x];
 } __packed custom_robot_data_t;
 
 // 0x0303 12 选手端小地图交互数据，选手端触发发送

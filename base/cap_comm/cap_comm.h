@@ -40,18 +40,12 @@ class CapComm {
 
   // board to capacity
   struct TxMsg {
-    uint8_t is_wireless;
-    uint8_t reserve[7];
+    uint8_t reserve[8];
   } tx_msg_;
-  enum class WirelessType {
-    ON,
-    OFF,
-  };
   enum class VoltageType {
     CAP_VOLTAGE,
     WPT_VOLTAGE,
   };
-  WirelessType wireless_type_=WirelessType::OFF;
   VoltageType voltage_type_=VoltageType::CAP_VOLTAGE;
   // capacity to board
   struct RxMsg {

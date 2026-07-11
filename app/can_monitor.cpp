@@ -22,7 +22,6 @@ extern DJIMotorDriver dji_motor_driver;
 extern MITMotorDriver mit_motor_driver[];
 extern LKMotorDriver lk_motor_driver[];
 extern DMMotorDriver dm_motor_driver;
-extern CapComm ultra_cap;
 
 // CAN filter初始化
 void canFilterInit(void) {
@@ -68,16 +67,6 @@ void canTxMonitor(void) {
     mit_motor_driver[2].canTxMsg();  // can2, id: 0x003
     mit_motor_driver[3].canTxMsg();  // can2, id: 0x004
     ultra_cap.canTxMsg();            // can1, id: 0x302
-  }
-#elif ROBOT_NATIONAL_GOLD || ROBOT_NATIONAL_BLACK
-  if (HAL_GetTick() % 2 == 0) {
-    lk_motor_driver[0].canTxMsg();  // can1, id: 0x141
-    if (HAL_GetTick() % 32 == 0) {
-      ultra_cap.canTxMsg();  // can1, id: 0x302
-    }
-  }
-  else {
-    dm_motor_driver.canTxMsg(2, dmmotor::ID_1_4);
   }
 #else
   if (HAL_GetTick() % 2 == 0) {
