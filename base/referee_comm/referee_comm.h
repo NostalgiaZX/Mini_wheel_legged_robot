@@ -3,8 +3,8 @@
  * @file    referee_comm.cpp/h
  * @brief   Referee communication(UART). 裁判系统通信(UART)
  ******************************************************************************
- * @version V1.2.0
- * @date 2026.02.09
+ * @version V2.0.0
+ * @date 2026.06.26
  * @protocol
  * 1. UART config 串口配置
  *    常规链路: 波特率115200，8位数据位，1位停止位，无硬件流控，无校验位

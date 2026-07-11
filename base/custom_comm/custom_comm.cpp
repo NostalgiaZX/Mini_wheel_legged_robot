@@ -149,12 +149,12 @@ void CustomComm::SyncUIData() {
     // 敌方英雄是否在己方基地里
     const bool is_self_on_red = referee.robot_status_.robot_id < 100;
     bool enemy_hero_in_base = false;
-    if (referee.map_robot_data_.hero_position_x == 0 &&
-        referee.map_robot_data_.hero_position_y == 0) {
+    if (referee.map_robot_data_.opponent_hero_position_x == 0 &&
+        referee.map_robot_data_.opponent_hero_position_y == 0) {
       enemy_hero_in_base = false;
         } else if ((is_self_on_red &&
-          referee.map_robot_data_.hero_position_x < 1400 - 600) ||
-          (!is_self_on_red && referee.map_robot_data_.hero_position_x > 1400 + 600)) {
+          referee.map_robot_data_.opponent_hero_position_x < 1400 - 600) ||
+          (!is_self_on_red && referee.map_robot_data_.opponent_hero_position_x > 1400 + 600)) {
           enemy_hero_in_base = true;
           }
     tx_msg.warnings.enemy_hero_in_base = enemy_hero_in_base;

@@ -10,22 +10,21 @@
 
 #include "base/cap_comm/cap_comm.h"
 #include <string.h>
-#include "base/referee_comm/referee_comm.h"
 const uint32_t capacity_timeout = 1000;
-extern RefereeComm referee;
 CapComm::CapComm(CAN_HandleTypeDef* hcan)
     : connect_(capacity_timeout), hcan_(hcan) {}
 
 void CapComm::handle(void) {
   connect_.check();
 }
+
+// Transmit data to capacity
+// 向电容控制板发送数据(未使用)
 void CapComm::canTxMsg(void) {
   can_tx_header_.IDE = CAN_ID_STD;
   can_tx_header_.RTR = CAN_RTR_DATA;
   can_tx_header_.DLC = 8;
   can_tx_header_.StdId = board_id_;
-  wireless_type_=referee.connect_.check()?wireless_type_:WirelessType::OFF;
-  tx_msg_.is_wireless = wireless_type_==WirelessType::ON?0x01:0x00;
   memcpy(can_tx_data_, &tx_msg_, 8);
   // transmit
   HAL_CAN_AddTxMessage(hcan_, &can_tx_header_, can_tx_data_, &can_tx_mail_box_);
