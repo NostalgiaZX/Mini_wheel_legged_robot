@@ -660,15 +660,17 @@ class WheelLeggedChassis {
     float error_dis;   // 左右tof测距差值
     float center_dis;  // 底盘中心距离
     float closet_dis;
-    float left_distances[3];
-    float right_distances[3];
+    float left_last_dis = 0.f;
+    float right_last_dis = 0.f;
+    uint8_t left_reject_count = 0;
+    uint8_t right_reject_count = 0;
     bool left_data_available_flag = false;
     bool right_data_available_flag = false;
     // filter
     LowPassFilter closest_dis_filter{0.88};
     float tolerate_k = 1.1f;  // 变化率系数
     float tof_distance_maximum = 4.15f;  // tof测距最大值，超过这个值认为tof失效
-    float tof_error_distance = 6.25f; //VL53L4CX检测到的距离误差较大时，认为tof失效时返回的数据
+    float tof_error_distance = 4.5f; //VL53L4CX检测到的距离误差较大时，认为tof失效时返回的数据
     // 单位 度
     float angle;  // 台阶法向与底盘前进方向的夹角
 
@@ -718,7 +720,7 @@ class WheelLeggedChassis {
       float center_dis_;
       // 离线卡尔曼滤波权重: TOF 观测值在加权求和中的占比。
       // 越大越信任 TOF 观测, 越小越信任轮速预测。
-      float meas_weight = 0.5f;
+      float meas_weight = 0.08f;
       void kalman_handle(float left_dis, float right_dis, float s_dot,
                          bool correction);
     } tof_kalman_filter_data;
@@ -747,8 +749,8 @@ class WheelLeggedChassis {
                 float theta_b,
                 JumpTarget jump_target_);  // 处理tof数据, called in Observer()
     void reset(TOFComm* tof_comm);  // 重置tof数据, called when prepare for jump
-    bool IsTofAvailable(float* distances, float new_dis, float s_dot,
-                            float period, bool working_flag);
+    bool IsTofAvailable(float& last_dis, uint8_t& reject_count, float new_dis,
+                        float s_dot, float period, bool working_flag);
   } tof_data_;
 
   struct WheelSpeedDetecting {

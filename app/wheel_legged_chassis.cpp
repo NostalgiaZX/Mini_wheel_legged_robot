@@ -3019,25 +3019,23 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
     // left and right distance (raw measurements, only refresh on new frame)
     left_dis = raw_dis_left * 0.001f + tof_offset + left_offset;
     right_dis = raw_dis_right * 0.001f + tof_offset + right_offset;
-    if (left_dis > 6.f || raw_dis_left ==  0) {
-      left_dis = right_dis;
+    if (left_dis > tof_error_distance || raw_dis_left ==  0) {
       tof_left_working_flag = false;
     } else {
       tof_left_working_flag = true;
     }
-    if (right_dis >6.f || raw_dis_right == 0) {
-      right_dis = left_dis;
+    if (right_dis > tof_error_distance || raw_dis_right == 0){
       tof_right_working_flag = false;
     } else {
       tof_right_working_flag = true;
     }
     float period=tof_comm->connect_.freq()!=0? 1.f/tof_comm->connect_.freq() : 0.033f;
     left_data_available_flag =
-        IsTofAvailable(left_distances, left_dis, s_dot, period,
-                           tof_left_working_flag);
+        IsTofAvailable(left_last_dis, left_reject_count, left_dis, s_dot, period,
+                       tof_left_working_flag);
     right_data_available_flag =
-        IsTofAvailable(right_distances, right_dis, s_dot, period,
-                           tof_right_working_flag);
+        IsTofAvailable(right_last_dis, right_reject_count, right_dis, s_dot,
+                       period, tof_right_working_flag);
     if (!left_data_available_flag && right_data_available_flag) {
       left_dis = right_dis;
     } else if (left_data_available_flag && !right_data_available_flag) {
@@ -3068,17 +3066,30 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
   closet_dis = center_dis - 0.5f * tof_kalman_filter_data.differ_dis;
 }
 
-bool WheelLeggedChassis::TofData::IsTofAvailable(float* distances,
-                                                     float new_dis, float s_dot,
-                                                     float period,
-                                                     bool working_flag) {
-  distances[2] = distances[1];
-  distances[1] = distances[0];
-  distances[0] = new_dis;
-  float distance_variation = distances[2] - distances[0];
-  return distance_variation < 2.f * s_dot * period + 0.15f
-      && distance_variation > 2.f * s_dot * period - 0.15f
-      && working_flag;
+bool WheelLeggedChassis::TofData::IsTofAvailable(float& last_dis,uint8_t& reject_count,
+                         float new_dis, float s_dot,float period,bool working_flag) {
+  const uint8_t max_abandon_num = 10;
+  if (!working_flag) {
+    if (reject_count < max_abandon_num) {
+      reject_count++;
+    }
+    return false;
+  }
+  const float expected = s_dot * period * (reject_count + 1);
+  const float variation = last_dis - new_dis;
+  const bool is_aligned = variation < expected + 0.15f && variation > expected - 0.15f;
+  if (is_aligned) {
+    last_dis = new_dis;
+    reject_count = 0;
+    return true;
+  }
+  if (reject_count + 1 >= max_abandon_num) {
+    last_dis = new_dis;
+    reject_count = 0;
+    return false;
+  }
+  ++reject_count;
+  return false;
 }
 
 void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
