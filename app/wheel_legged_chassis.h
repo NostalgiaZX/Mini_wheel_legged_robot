@@ -1,6 +1,7 @@
 #ifndef WHEEL_LEGGED_CHASSIS_H
 #define WHEEL_LEGGED_CHASSIS_H
 
+#include <array>
 #include <cmath>
 #include <queue>
 #include "app/_robot_switch.h"
@@ -283,7 +284,7 @@ class WheelLeggedChassis {
     STEP_READY_150,
     STEP_READY_50,
     STEP_CROSS_50, // 50mm step: shorten the leg length
-    STEP_LAND_50,  // 50mm step: after cross,hold long led for drop
+    STEP_AFTER_50,
     STEP_ANGLE,    // leg lift back
     STEP_LENGTH,   // shorten the leg length
     STEP_RECOVER,  // adjust leg angle
@@ -322,7 +323,7 @@ class WheelLeggedChassis {
   TallMode GetTallMode() const { return tall_mode_; }
 
   bool is50mmstepping = false;
-  bool Is50mmStepping();
+  uint8_t Is50mmStepping(); // 0u00 none 0u01 left 0u10 right 0u11 both
   bool IsWideRangeStartupState() const;
   bool IsChassisForceFrontState() const;
   bool IsLeftLegInterfereState() const;
@@ -614,14 +615,14 @@ class WheelLeggedChassis {
   bool step_flag_ = false;
   uint16_t step_ready_count_ = 0;
   const uint16_t kStepReadyTime = 500;
-  const uint16_t kStep50ReadyTime = 300;
+  const uint16_t kStep50ReadyTime = 1000;
   const uint16_t kStepReadyShorterTime = 300;
   uint16_t step_sample_count_ = 0;
   const uint16_t kStepSampleTime = 100;
   uint16_t step_cross_50_count_ = 0;
-   const uint16_t kStepCross50Time = 180;
-  uint16_t step_land_50_count_ = 0;
-  const uint16_t kStepland50Time = 40;
+  const uint16_t kStepCross50Time = 50;
+  uint16_t step_after_50_count_ = 0;
+  const uint16_t kStepAfter50Time = 1000;
   uint16_t step_angle_count_ = 0;
   const uint16_t kStepAngleTime = 50;
   uint16_t step_length_count_ = 0;
@@ -755,14 +756,17 @@ class WheelLeggedChassis {
   } tof_data_;
 
   struct WheelSpeedDetecting {
-    float current_speed_l=2147483647.f;
-    float current_speed_r=2147483647.f;
-    float last_speed_l=2147483647.f;
-    float last_speed_r=2147483647.f;
-    float diff_l=0;
-    float diff_r=0;
-    float sum_l=0;
-    float sum_r=0;
+    // float current_speed_l=2147483647.f;
+    // float current_speed_r=2147483647.f;
+    // float last_speed_l=2147483647.f;
+    // float last_speed_r=2147483647.f;
+    // float diff_l=0;
+    // float diff_r=0;
+    // float sum_l=0;
+    // float sum_r=0;
+    float l[20];
+    float r[20];
+    uint16_t index = 0;
   }wheel_speed_data;
 
   struct PowerControl {
