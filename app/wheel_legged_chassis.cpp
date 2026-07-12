@@ -1179,10 +1179,10 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
          count_r = step_ready_count_;
        }
        if (step_ready_count_ - count_l < 50) {
-         F_v_l_ = -F_psi + F_l + F_g - F_I - 200.f;
+         F_v_l_ = -F_psi + F_l_balanced + F_g - F_I - 200.f;
        }
        if (step_ready_count_ - count_r < 50) {
-         F_v_r_ = F_psi + F_l + F_g + F_I - 200.f;
+         F_v_r_ = F_psi + F_l_balanced + F_g + F_I - 200.f;
        }
   } else {
       F_v_l_ = -F_psi + F_l + F_g - F_I;

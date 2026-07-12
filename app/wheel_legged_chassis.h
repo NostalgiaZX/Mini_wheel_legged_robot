@@ -282,7 +282,7 @@ class WheelLeggedChassis {
 
     STEP_READY_200,  // Extend legs
     STEP_READY_150,
-    BALANCED_50,   // 50mm , LQR 切换为 balanced_version 参数
+    STEP_READY_50,   // 50mm , LQR 切换为 balanced_version 参数
     STEP_ANGLE,    // leg lift back
     STEP_LENGTH,   // shorten the leg length
     STEP_RECOVER,  // adjust leg angle
