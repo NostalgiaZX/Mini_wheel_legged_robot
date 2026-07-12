@@ -47,9 +47,9 @@ struct Param {
   const float r = 0.f;
 #endif
 
-  // 传感器方向变换矩阵(对应不同安装方向，默认为I(3))
-  const float R_imu[3][3] = {{-1.0f, 0.0f, 0.0f},
-                             {0.0f, 1.0f, 0.0f},
+  // 传感器方向变换矩阵(对应不同安装方向，默认为I(3)) pitch yaw
+  const float R_imu[3][3] = {{1.0f, 0.0f, 0.0f},
+                             {0.0f, -1.0f, 0.0f},
                              {0.0f, 0.0f, -1.0f}};
   const float R_mag[3][3] = {{0.93f, 0.0f, 0.0f},
                              {0.0f, 1.03f, 0.0f},
