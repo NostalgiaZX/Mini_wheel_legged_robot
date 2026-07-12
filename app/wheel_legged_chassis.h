@@ -283,8 +283,6 @@ class WheelLeggedChassis {
     STEP_READY_200,  // Extend legs
     STEP_READY_150,
     STEP_READY_50,
-    STEP_CROSS_50, // 50mm step: shorten the leg length
-    STEP_AFTER_50,
     STEP_ANGLE,    // leg lift back
     STEP_LENGTH,   // shorten the leg length
     STEP_RECOVER,  // adjust leg angle
@@ -322,7 +320,6 @@ class WheelLeggedChassis {
   SlopeMode GetSlopeMode() const { return slope_mode_; }
   TallMode GetTallMode() const { return tall_mode_; }
 
-  bool is50mmstepping = false;
   uint8_t Is50mmStepping(); // 0u00 none 0u01 left 0u10 right 0u11 both
   bool IsWideRangeStartupState() const;
   bool IsChassisForceFrontState() const;
@@ -619,10 +616,6 @@ class WheelLeggedChassis {
   const uint16_t kStepReadyShorterTime = 300;
   uint16_t step_sample_count_ = 0;
   const uint16_t kStepSampleTime = 100;
-  uint16_t step_cross_50_count_ = 0;
-  const uint16_t kStepCross50Time = 50;
-  uint16_t step_after_50_count_ = 0;
-  const uint16_t kStepAfter50Time = 1000;
   uint16_t step_angle_count_ = 0;
   const uint16_t kStepAngleTime = 50;
   uint16_t step_length_count_ = 0;
