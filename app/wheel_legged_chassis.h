@@ -282,7 +282,7 @@ class WheelLeggedChassis {
 
     STEP_READY_200,  // Extend legs
     STEP_READY_150,
-    STEP_READY_50,
+    BALANCED_50,   // 50mm , LQR 切换为 balanced_version 参数
     STEP_ANGLE,    // leg lift back
     STEP_LENGTH,   // shorten the leg length
     STEP_RECOVER,  // adjust leg angle
@@ -323,6 +323,7 @@ class WheelLeggedChassis {
   uint8_t Is50mmStepping(); // 0u00 none 0u01 left 0u10 right 0u11 both
   bool IsWideRangeStartupState() const;
   bool IsChassisForceFrontState() const;
+  bool IsChassisForceBackState() const;
   bool IsLeftLegInterfereState() const;
   bool IsRightLegInterfereState() const;
   bool IsLegPossiblyInterfereWithGimbal() const;
@@ -500,6 +501,7 @@ class WheelLeggedChassis {
     float velocity_max_jump_stair = 2.4f;
     float velocity_max_step = 1.5f;
     float velocity_max_double_step = 2.0f;
+    float velocity_max_50mm = 1.2f;
 
     float acceleration_max = 1.6f;
     float acceleration_max_normal = 1.3f;
@@ -512,6 +514,7 @@ class WheelLeggedChassis {
     float acceleration_max_jump_slope = 1.4f;
     float acceleration_max_jump_stair = 2.f;
     float acceleration_max_double_step = 1.3f;
+    float acceleration_max_50mm = 1.6f;
 
     float motor_max_speed = 50;  // rad/s
 
@@ -533,6 +536,8 @@ class WheelLeggedChassis {
   TOFComm* tof_comm_;
 
   // The results of these PIDs contribute to the support force
+  //PID leg_length_controller_balanced_= PID(0.7e3, 0, 1.6e5, 0, 100, 0.2);
+  PID leg_length_controller_balanced_= PID(1.0e3, 0, 1.67e5, 0, 100, 0.2);
   PID leg_length_controller_ = PID(1.0e3, 0, 1.0e5, 0, 150, 0.2);
   PID leg_length_controller_l_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
   PID leg_length_controller_r_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
@@ -746,14 +751,6 @@ class WheelLeggedChassis {
   } tof_data_;
 
   struct WheelSpeedDetecting {
-    // float current_speed_l=2147483647.f;
-    // float current_speed_r=2147483647.f;
-    // float last_speed_l=2147483647.f;
-    // float last_speed_r=2147483647.f;
-    // float diff_l=0;
-    // float diff_r=0;
-    // float sum_l=0;
-    // float sum_r=0;
     float l[20];
     float r[20];
     uint16_t index = 0;

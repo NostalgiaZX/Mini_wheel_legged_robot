@@ -5,7 +5,14 @@ fprintf(fid, "\r\n");
 fprintf(fid, '#include "app/wheel_legged_chassis.h"\r\n');
 fprintf(fid, '#include "base/common/matrix.h"\r\n');
 fprintf(fid, "\r\n");
-fprintf(fid, "namespace chassis_param {\r\n");
+if robot_switch == "balanced_version"
+    ns_param = "chassis_param_balanced";
+    ns_fit = "chassis_fit_balanced";
+else
+    ns_param = "chassis_param";
+    ns_fit = "chassis_fit";
+end
+fprintf(fid, "namespace " + ns_param + " {\r\n");
 fprintf(fid, "WheelLeggedChassis::Parameter parameter = {\r\n");
 fprintf(fid, "    9.8,\r\n");
 fprintf(fid, "\r\n");
@@ -21,7 +28,7 @@ fprintf(fid, "    {47.4859884598 / 1000, 5.47 / 1000, 41.5895910739 / 1000,\r\n"
 fprintf(fid, "    (210. - 17.1844672395) / 1000, 148. / 1000}};\r\n");
 fprintf(fid, "}\r\n");
 fprintf(fid, "\r\n");
-fprintf(fid, "namespace chassis_fit {\r\n");
+fprintf(fid, "namespace " + ns_fit + " {\r\n");
 
 outputMatrix(fid, c.K.K00, "K00");
 outputMatrix(fid, c.K.K01, "K01");
@@ -44,7 +51,7 @@ outputMatrix(fid, c.B.B10, "B10");
 outputMatrix(fid, c.B.B11, "B11");
 outputMatrix(fid, c.B.B20, "B20");
 
-fprintf(fid, "}  // namespace chassis_fit\r\n");
+fprintf(fid, "}  // namespace " + ns_fit + "\r\n");
 fprintf(fid, "\r\n");
 fprintf(fid, "#endif // PARAMETER_" + upper(robot_switch) + "_H\r\n");
 fclose(fid);

@@ -3,7 +3,8 @@
 clear; clc; tic;
 robot_switch_options = [
   "银翼杀手", "national_silver"; "黑武士", "national_black";
-  "省赛平衡英雄", "league_hero"; "金色飞贼", "national_gold"
+  "省赛平衡英雄", "league_hero"; "金色飞贼", "national_gold";
+  "平衡版","balanced_version"
 ];
 is_debug_mode = false;
 % true - 展示拟合图像等详细信息 
@@ -31,6 +32,13 @@ LQR_param.national_gold.Q = diag([1 / (0.05) ^ 2, 1 / (0.04) ^ 2, ...
 LQR_param.national_gold.R = diag([ 1 / (0.1) ^ 2, 1 / (0.1) ^ 2, 1 / (0.4) ^ 2, 1 / (0.4) ^ 2 ]); 
 % 黑武士
 LQR_param.national_black = LQR_param.national_gold; % 两辆车参数完全相同
+% 平衡版(目前仅用于50mm)
+LQR_param.balanced_version.Q = diag([1 / (0.08) ^ 2, 1 / (0.025) ^ 2, ... 
+    1 / (0.018) ^ 2, 1 / (0.12) ^ 2, ... 
+    1 / (0.006) ^ 2, 1 / (0.15) ^ 2, ... 
+    1 / (0.006) ^ 2, 1 / (0.15) ^ 2, ... 
+    1 / (0.004) ^ 2, 1 / (0.035) ^ 2]);
+LQR_param.balanced_version.R = diag([ 1 / (0.15) ^ 2, 1 / (0.15) ^ 2, 1 / (0.6) ^ 2, 1 / (0.6) ^ 2 ]); 
 % 银翼杀手 （待调整）
 LQR_param.national_silver.Q = diag([1 / (0.05) ^ 2, 1 / (0.04) ^ 2, ... 
                                     1 / (0.015) ^ 2, 1 / (0.10) ^ 2, ... 
