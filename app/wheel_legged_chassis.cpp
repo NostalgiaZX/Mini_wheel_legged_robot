@@ -3029,6 +3029,10 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
     } else {
       tof_right_working_flag = true;
     }
+    if (fabs(right_dis-left_dis) > tof_max_difference) {
+      tof_left_working_flag = false;
+      tof_right_working_flag = false;
+    }
     float period=tof_comm->connect_.freq()!=0? 1.f/tof_comm->connect_.freq() : 0.033f;
     left_data_available_flag =
         IsTofAvailable(left_last_dis, left_reject_count, left_dis, s_dot, period,
