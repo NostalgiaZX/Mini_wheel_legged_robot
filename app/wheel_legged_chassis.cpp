@@ -1018,7 +1018,7 @@ void WheelLeggedChassis::LocomotionController() {
   const float rr = l_r * l_r; {
     float32_t* const pK = &K.at(0);
     // 50mm 挡位使用 balanced_version 的 LQR 增益
-    const bool balanced = (chassis_mode_ == ChassisMode::STEP_READY_50);
+    const bool balanced = (chassis_mode_ == ChassisMode::STEP_50);
     const float32_t* const p00 = balanced ? &chassis_fit_balanced::K00_data[0][0] : &chassis_fit::K00_data[0][0];
     const float32_t* const p01 = balanced ? &chassis_fit_balanced::K01_data[0][0] : &chassis_fit::K01_data[0][0];
     const float32_t* const p10 = balanced ? &chassis_fit_balanced::K10_data[0][0] : &chassis_fit::K10_data[0][0];
@@ -1165,10 +1165,13 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
      } else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
        F_v_l_ = F_l + F_g * 1.0f;
        F_v_r_ = F_l + F_g * 1.0f;
-  } else {
+     } else if (chassis_mode_ ==ChassisMode::STEP_50) {
+       F_v_l_ = -F_psi + F_l_balanced + F_g - F_I;
+       F_v_r_ = F_psi + F_l_balanced + F_g + F_I;
+     } else {
       F_v_l_ = -F_psi + F_l + F_g - F_I;
       F_v_r_ = F_psi + F_l + F_g + F_I;
-    }
+     }
   } else if (mode == SupportForceMode::STARTUP) {
     F_v_l_ = math::limit(F_l_l, -startup_force_max, startup_force_max);
     F_v_r_ = math::limit(F_l_r, -startup_force_max, startup_force_max);
