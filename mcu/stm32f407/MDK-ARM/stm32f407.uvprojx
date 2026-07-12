@@ -802,6 +802,16 @@
           </Files>
         </Group>
         <Group>
+          <GroupName>app/chassis_utility</GroupName>
+          <Files>
+            <File>
+              <FileName>edge.cpp</FileName>
+              <FileType>8</FileType>
+              <FilePath>..\..\..\app\chassis_utility\edge.cpp</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
           <GroupName>base/bsp</GroupName>
           <Files>
             <File>
@@ -1002,37 +1012,12 @@
           </Files>
         </Group>
         <Group>
-          <GroupName>lib/arm_math</GroupName>
-          <Files>
-            <File>
-              <FileName>arm_cortexM4lf_math.lib</FileName>
-              <FileType>4</FileType>
-              <FilePath>..\..\..\lib\arm_math\arm_cortexM4lf_math.lib</FilePath>
-            </File>
-          </Files>
-        </Group>
-        <Group>
           <GroupName>base/tof_comm</GroupName>
           <Files>
             <File>
               <FileName>tof_comm.cpp</FileName>
               <FileType>8</FileType>
               <FilePath>..\..\..\base\tof_comm\tof_comm.cpp</FilePath>
-            </File>
-          </Files>
-        </Group>
-        <Group>
-          <GroupName>lib/RTT</GroupName>
-          <Files>
-            <File>
-              <FileName>SEGGER_RTT.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\lib\RTT\SEGGER_RTT.c</FilePath>
-            </File>
-            <File>
-              <FileName>SEGGER_RTT_printf.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\..\..\lib\RTT\SEGGER_RTT_printf.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -1048,6 +1033,31 @@
               <FileName>custom_comm.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\..\..\base\custom_comm\custom_comm.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>lib/arm_math</GroupName>
+          <Files>
+            <File>
+              <FileName>arm_cortexM4lf_math.lib</FileName>
+              <FileType>4</FileType>
+              <FilePath>..\..\..\lib\arm_math\arm_cortexM4lf_math.lib</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>lib/RTT</GroupName>
+          <Files>
+            <File>
+              <FileName>SEGGER_RTT.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\lib\RTT\SEGGER_RTT.c</FilePath>
+            </File>
+            <File>
+              <FileName>SEGGER_RTT_printf.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\lib\RTT\SEGGER_RTT_printf.c</FilePath>
             </File>
           </Files>
         </Group>
