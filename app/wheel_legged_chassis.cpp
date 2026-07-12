@@ -17,6 +17,8 @@
 
 #include CHASSIS_PARAMETER_PATH
 
+#include "app/chassis_parameter/balanced_version.h"
+
 float LinearMapping(float input, const float in_min, const float in_max,
                     const float out_min, const float out_max) {
   input = math::limit(input, in_min, in_max);
@@ -87,6 +89,7 @@ void WheelLeggedChassis::Initialize() {
   leg_length_controller_.reset();
   leg_length_controller_l_.reset();
   leg_length_controller_r_.reset();
+  leg_length_controller_balanced_.reset();
   roll_position_controller_.reset();
   roll_velocity_controller_.reset();
   leg_angle_difference_limit_.reset();
@@ -561,7 +564,7 @@ void WheelLeggedChassis::JumpFSM() {
       chassis_mode_ = ChassisMode::CRAWL;
       auto_crawl_ = true;
       crawl_count_ = 0;
-        }
+    }
     return;
   }
   if (chassis_mode_ == ChassisMode::STEP_READY_200) {
@@ -576,7 +579,7 @@ void WheelLeggedChassis::JumpFSM() {
       step_flag_ = true;
       step_angle_count_ = 0;
       step_ready_count_ = 0;
-        }
+    }
   } else if (chassis_mode_ == ChassisMode::STEP_READY_150) {
     step_ready_count_++;
     if ((fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f ||
@@ -609,7 +612,7 @@ void WheelLeggedChassis::JumpFSM() {
       //        jump_target_ = JumpTarget::STEP200;
       //      }
       chassis_mode_ = ChassisMode::NORMAL;
-        }
+    }
   } else if (chassis_mode_ == ChassisMode::JUMP_READY_HAND) {
     if (l_.height < 0.125f) {
       chassis_mode_ = ChassisMode::JUMP_JUMP;
@@ -919,7 +922,7 @@ void WheelLeggedChassis::Reference() {
     l = 0.338f;
   } else if (chassis_mode_ == ChassisMode::STEP_50 &&
              fabs(reference_.delta_yaw) < 1.6f) {
-    l = 0.25f;
+    l = 0.20f;
   } else if (chassis_mode_ == ChassisMode::STEP_ANGLE) {
     l = 0.338f;
     if ((l_.l_l+l_.l_r)/2<0.3f) {
@@ -1014,12 +1017,14 @@ void WheelLeggedChassis::LocomotionController() {
   const float lr = l_l * l_r;
   const float rr = l_r * l_r; {
     float32_t* const pK = &K.at(0);
-    const float32_t* const p00 = &chassis_fit::K00_data[0][0];
-    const float32_t* const p01 = &chassis_fit::K01_data[0][0];
-    const float32_t* const p10 = &chassis_fit::K10_data[0][0];
-    const float32_t* const p02 = &chassis_fit::K02_data[0][0];
-    const float32_t* const p11 = &chassis_fit::K11_data[0][0];
-    const float32_t* const p20 = &chassis_fit::K20_data[0][0];
+    // 50mm 挡位使用 balanced_version 的 LQR 增益
+    const bool balanced = (chassis_mode_ == ChassisMode::STEP_READY_50);
+    const float32_t* const p00 = balanced ? &chassis_fit_balanced::K00_data[0][0] : &chassis_fit::K00_data[0][0];
+    const float32_t* const p01 = balanced ? &chassis_fit_balanced::K01_data[0][0] : &chassis_fit::K01_data[0][0];
+    const float32_t* const p10 = balanced ? &chassis_fit_balanced::K10_data[0][0] : &chassis_fit::K10_data[0][0];
+    const float32_t* const p02 = balanced ? &chassis_fit_balanced::K02_data[0][0] : &chassis_fit::K02_data[0][0];
+    const float32_t* const p11 = balanced ? &chassis_fit_balanced::K11_data[0][0] : &chassis_fit::K11_data[0][0];
+    const float32_t* const p20 = balanced ? &chassis_fit_balanced::K20_data[0][0] : &chassis_fit::K20_data[0][0];
     for (int i = 0; i < 4 * 10; ++i) {
       pK[i] =
           p00[i] + p01[i] * l_r + p10[i] * l_l + p02[i] * rr + p11[i] * lr + p20
@@ -1113,6 +1118,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
   float F_psi = roll_velocity_controller_.calc(
       roll_position_controller_.calc(l_d_.psi, l_.psi), l_.psi_dot);
   float F_l = leg_length_controller_.calc(l_d_.height, (l_.l_l + l_.l_r) / 2.f);
+  float F_l_balanced = leg_length_controller_balanced_.calc(l_d_.height, (l_.l_l + l_.l_r) / 2.f);
   float F_l_l = leg_length_controller_l_.calc(l_d_.l_l, l_.l_l);
   float F_l_r = leg_length_controller_r_.calc(l_d_.l_r, l_.l_r);
 
@@ -1488,7 +1494,7 @@ float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
          9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.2817f;
 #elif ROBOT_NATIONAL_BLACK
   return -10.825f * powf(leg_length, 4) + 16.196f * powf(leg_length, 3) -
-         9.2976 * powf(leg_length, 2) + 2.4441f * leg_length - 0.2700f;
+         9.2976 * powf(leg_length, 2) + 2.4441f * leg_length - 0.2600f;
 #elif ROBOT_LEAGUE_HERO
   return 0.f;  // todo
 #elif ROBOT_NATIONAL_GOLD
@@ -2677,6 +2683,10 @@ bool WheelLeggedChassis::IsChassisForceFrontState() const {
          fly_mode_ == FlyMode::ON;
 }
 
+bool WheelLeggedChassis::IsChassisForceBackState() const {
+  return false;
+}
+
 // Unused
 bool WheelLeggedChassis::IsLeftLegInterfereState() const {
   return startup_state_ ==
@@ -2829,9 +2839,10 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
       limit.velocity_max = kLimit_.velocity_max_jump_stair;
       limit.acceleration_max = kLimit_.acceleration_max_jump_stair;
     }
-  } else if (chassis_mode_ == ChassisMode::JUMP_READY) {
-    limit.velocity_max = kLimit_.velocity_max_step - 0.5;
-  } // 作者shj也不记得为什么要这么写，但反正碰不到，就留着当彩蛋了
+  } else if (chassis_mode_ == ChassisMode::STEP_50) {
+    limit.velocity_max = kLimit_.velocity_max_50mm;
+    limit.acceleration_max = kLimit_.acceleration_max_50mm;
+  }
 
   if (l_.height > 0.3f && chassis_mode_ == ChassisMode::NORMAL) {
     limit.velocity_max = math::limitMax(limit.velocity_max, 1.f);

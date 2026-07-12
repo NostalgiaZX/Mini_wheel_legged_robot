@@ -388,7 +388,17 @@ void ChassisTargetCalculation(float vx, float vy, SpinningTop If_spin) {
     target_gimbal_diff = 0.f;          // 目标速度对齐云台方向, 以避免状态退出时底盘方向突变
     return;
   }
-  
+  // 特殊状态，底盘与云台反向
+  if (chassis.IsChassisForceBackState()) {
+    chassis_error = math::deg2rad(math::degNormalize180(GMY.motor_data_.angle+180.f));
+    target_velocity = (fabsf(chassis_error) < 0.6f) ?
+                      desired_velocity * cosf(math::deg2rad(target_chassis_diff))
+                      : 0.f;
+    target_yaw_velocity = 0.f;
+    target_gimbal_diff = 0.f;          // 目标速度反向云台方向, 以避免状态退出时底盘方向突变
+    return;
+  }
+
   if (If_spin == SpinningTop::OFF) {
     // 停止陀螺降速
     if (fabsf(body_imu.wzWorld()) > 500.f) {
