@@ -40,6 +40,9 @@ void Edge::reset() {
 }
 
 void Edge::detect_on() {
+  left_wheel_speed_.fill(0.f);
+  right_wheel_speed_.fill(0.f);
+  wheel_speed_index_ = 0;
   detect_enabled_ = true;
   left_state_ = EdgeState::DETECTING;
   right_state_ = EdgeState::DETECTING;
