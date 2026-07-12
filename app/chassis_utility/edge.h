@@ -13,6 +13,8 @@
 #define WHEEL_LEGGED_ROBOT_2026_EDGE_H
 #include <array>
 
+#include "main.h"
+
 class WheelLeggedChassis; // 前向声明，避免循环依赖
 
 enum class EdgeState {
@@ -33,7 +35,7 @@ public:
   void detect_on();
   void detect_off();
 
-  void fsm(const WheelLeggedChassis& chassis);
+  void fsm(WheelLeggedChassis& chassis);
   void reference(WheelLeggedChassis& chassis);
   void controller(WheelLeggedChassis& chassis);
 
@@ -46,11 +48,15 @@ private:
 
   std::array<float, 20> left_wheel_speed_;
   std::array<float, 20> right_wheel_speed_;
+  uint16_t wheel_speed_index_ = 0;
+  bool detect_enabled_ = false;
+  uint32_t left_handling_start_tick_ = 0;
+  uint32_t right_handling_start_tick_ = 0;
 
   struct EdgeDetectParameter {
     int detect_time = 10;                 // ms
-    float speed_decrease_threshold = 0.f; // deg/s
-    float speed_min_threshold = 0.f;      // deg/s
+    float speed_decrease_threshold = 500.f; // deg/s
+    float speed_min_threshold = 200.f;      // deg/s
     float leg_force_compensate = 200.f;   // N
     float leg_compensate_time = 50;       // ms
   } param_;
