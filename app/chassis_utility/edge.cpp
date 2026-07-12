@@ -47,22 +47,26 @@ void Edge::detect_on() {
 
 void Edge::detect_off() { reset(); }
 
-bool Edge::left_hit_edge() {
+bool Edge::left_hit_edge(WheelLeggedChassis& chassis) {
   uint16_t last = (wheel_speed_index_ + 20 - param_.detect_time) % 20;
   float current = left_wheel_speed_[wheel_speed_index_];
   float previous = left_wheel_speed_[last];
   float drop = current - previous;
+  bool impact_z = fabs(chassis.body_imu_->azWorld()) > 4.f;          // 正对
+  bool impact_x = fabs(chassis.body_imu_->wxWorld()) > 25.f;         // 斜对
   return (drop > param_.speed_decrease_threshold) &&
-         (current < param_.speed_min_threshold);
+         (current < param_.speed_min_threshold) && (impact_z || impact_x);
 }
 
-bool Edge::right_hit_edge() {
+bool Edge::right_hit_edge(WheelLeggedChassis& chassis) {
   uint16_t last = (wheel_speed_index_ + 20 - param_.detect_time) % 20;
   float current = right_wheel_speed_[wheel_speed_index_];
   float previous = right_wheel_speed_[last];
   float drop = current - previous;
+  bool impact_z = fabs(chassis.body_imu_->azWorld()) > 4.f;          // 正对
+  bool impact_x = fabs(chassis.body_imu_->wxWorld()) > 25.f;         // 斜对
   return (drop > param_.speed_decrease_threshold) &&
-         (current < param_.speed_min_threshold);
+         (current < param_.speed_min_threshold) && (impact_z || impact_x);
 }
 
 void Edge::fsm(WheelLeggedChassis& chassis) {
@@ -81,8 +85,8 @@ void Edge::fsm(WheelLeggedChassis& chassis) {
       chassis.wheel_r_->control_data_.fdb_speed;
 
   // 检测挡边撞击
-  bool l_hit = left_hit_edge();
-  bool r_hit = right_hit_edge();
+  bool l_hit = left_hit_edge(chassis);
+  bool r_hit = right_hit_edge(chassis);
 
   wheel_speed_index_ = (wheel_speed_index_ + 1) % 20;
 
