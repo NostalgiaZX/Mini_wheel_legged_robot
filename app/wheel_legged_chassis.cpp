@@ -925,7 +925,7 @@ void WheelLeggedChassis::Reference() {
     l = 0.338f;
   } else if (chassis_mode_ == ChassisMode::STEP_READY_50 &&
              fabs(reference_.delta_yaw) < 1.6f) {
-    l = 0.25f;
+    l = 0.20f;
   } else if (chassis_mode_ == ChassisMode::STEP_ANGLE) {
     l = 0.338f;
     if ((l_.l_l+l_.l_r)/2<0.3f) {
@@ -1168,20 +1168,21 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
        F_v_l_ = F_l + F_g * 1.0f;
        F_v_r_ = F_l + F_g * 1.0f;
      } else if (chassis_mode_ == ChassisMode::STEP_READY_50){
-       static int count_l  = 0, count_r = 0;
        F_v_l_ = -F_psi + F_l_balanced + F_g - F_I;
-       F_v_r_ = F_psi + F_l_balanced + F_g + F_I;
+       F_v_r_ =  F_psi + F_l_balanced + F_g + F_I;
        flag = Is50mmStepping();
        if (flag & 1) {
-         count_l = step_ready_count_;
+         step50_boost_l_ = kStep50BoostTime;
        }
        if (flag & (1 << 1)) {
-         count_r = step_ready_count_;
+         step50_boost_r_ = kStep50BoostTime;
        }
-       if (step_ready_count_ - count_l < 50) {
+       if (step50_boost_l_ > 0) {
+         step50_boost_l_--;
          F_v_l_ = -F_psi + F_l_balanced + F_g - F_I - 200.f;
        }
-       if (step_ready_count_ - count_r < 50) {
+       if (step50_boost_r_ > 0) {
+         step50_boost_r_--;
          F_v_r_ = F_psi + F_l_balanced + F_g + F_I - 200.f;
        }
   } else {
@@ -1513,7 +1514,7 @@ float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
          9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.2817f;
 #elif ROBOT_NATIONAL_BLACK
   return -10.825f * powf(leg_length, 4) + 16.196f * powf(leg_length, 3) -
-         9.2976 * powf(leg_length, 2) + 2.4441f * leg_length - 0.2700f;
+         9.2976 * powf(leg_length, 2) + 2.4441f * leg_length - 0.2600f;
 #elif ROBOT_LEAGUE_HERO
   return 0.f;  // todo
 #elif ROBOT_NATIONAL_GOLD
@@ -2683,21 +2684,28 @@ void WheelLeggedChassis::StartupFSM() {
 }
 uint8_t WheelLeggedChassis::Is50mmStepping() {
   auto& ws=wheel_speed_data;
+  constexpr uint16_t period = 20;
 
   ws.l[ws.index] = wheel_l_->control_data_.fdb_speed;
   ws.r[ws.index] = wheel_r_->control_data_.fdb_speed;
 
   uint8_t flag = 00000000u;
-  uint16_t last_index = math::loopLimit(ws.index - 10, 0, 19);
-  if (fabs(ws.l[ws.index]) - fabs(ws.l[last_index]) > 500 && fabs(ws.l[ws.index]) < 200) {
+  uint16_t last_index = (ws.index + period - 10) % period;
+  bool impact_z = fabs(body_imu_->azWorld()) > 4.f;          // 正对
+  bool impact_x = fabs(body_imu_->wxWorld()) > 25.f;          // 斜对
+  constexpr float minspeed = 100.f;
+  float l_last = fabs(ws.l[last_index]);
+  float r_last = fabs(ws.r[last_index]);
+  if (l_last > minspeed &&
+      l_last - fabs(ws.l[ws.index]) > 400.f && fabs(ws.l[ws.index])<200.f && (impact_x && impact_z)) {
     flag |= 1;
   }
-  if (fabs(ws.r[ws.index]) - fabs(ws.r[last_index]) > 500 && fabs(ws.r[ws.index]) < 200) {
+  if (r_last > minspeed &&
+      r_last - fabs(ws.r[ws.index]) > 400.f && fabs(ws.r[ws.index])<200.f && (impact_x && impact_z)) {
     flag |= (1 << 1);
   }
 
-  ws.index++;
-  ws.index = math::loopLimit(ws.index, 0, 19);
+  ws.index = (ws.index + 1) % period;
   return flag;
 }
 bool WheelLeggedChassis::IsLegPossiblyInterfereWithGimbal() const {
@@ -2721,7 +2729,7 @@ bool WheelLeggedChassis::IsChassisForceFrontState() const {
 }
 
 bool WheelLeggedChassis::IsChassisForceBackState() const {
-  return chassis_mode_ == ChassisMode::STEP_READY_50;
+  return false;
 }
 
 // Unused

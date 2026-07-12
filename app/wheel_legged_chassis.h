@@ -134,6 +134,8 @@ class WheelLeggedChassis {
   void Step50Start() {
     if (chassis_mode_ == ChassisMode::NORMAL) {
       step_ready_count_=0;
+      step50_boost_l_ = 0;
+      step50_boost_r_ = 0;
       chassis_mode_ = ChassisMode::STEP_READY_50;
     }
   }
@@ -616,6 +618,9 @@ class WheelLeggedChassis {
   // Terrain crossing: Step and jump
   bool step_flag_ = false;
   uint16_t step_ready_count_ = 0;
+  uint16_t step50_boost_l_ = 0;
+  uint16_t step50_boost_r_ = 0;
+  const uint16_t kStep50BoostTime = 50;
   const uint16_t kStepReadyTime = 500;
   const uint16_t kStep50ReadyTime = 1000;
   const uint16_t kStepReadyShorterTime = 300;
