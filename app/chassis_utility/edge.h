@@ -1,0 +1,59 @@
+/**
+******************************************************************************
+* @file    edge.cpp/h
+* @brief   Edge detect and handle for balance chassis. 平衡底盘挡边检测与处理
+* @author  Airman
+******************************************************************************
+* Copyright (c) 2026 Team JiaoLong-SJTU
+* All rights reserved.
+******************************************************************************
+*/
+
+#ifndef WHEEL_LEGGED_ROBOT_2026_EDGE_H
+#define WHEEL_LEGGED_ROBOT_2026_EDGE_H
+#include <array>
+
+class WheelLeggedChassis; // 前向声明，避免循环依赖
+
+enum class EdgeState {
+    OFF,
+    DETECTING,
+    HANDLING
+};
+
+
+
+class Edge {
+public:
+  Edge();
+
+  void init();
+  void reset();
+
+  void detect_on();
+  void detect_off();
+
+  void fsm(const WheelLeggedChassis& chassis);
+  void reference(WheelLeggedChassis& chassis);
+  void controller(WheelLeggedChassis& chassis);
+
+private:
+  bool left_hit_edge();
+  bool right_hit_edge();
+
+  EdgeState left_state_;
+  EdgeState right_state_;
+
+  std::array<float, 20> left_wheel_speed_;
+  std::array<float, 20> right_wheel_speed_;
+
+  struct EdgeDetectParameter {
+    int detect_time = 10;                 // ms
+    float speed_decrease_threshold = 0.f; // deg/s
+    float speed_min_threshold = 0.f;      // deg/s
+    float leg_force_compensate = 200.f;   // N
+    float leg_compensate_time = 50;       // ms
+  } param_;
+};
+
+#endif //WHEEL_LEGGED_ROBOT_2026_EDGE_H
