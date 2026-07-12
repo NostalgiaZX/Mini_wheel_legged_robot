@@ -13,9 +13,11 @@
 #include "base/motor/motor.h"
 #include "base/referee_comm/referee_comm.h"
 #include "base/tof_comm/tof_comm.h"
+#include "app/chassis_utility/edge.h"
 
 class WheelLeggedChassis {
   friend class SeggerRtt;
+  friend class Edge;
 
  public:
   float d_l, d_r, c_l, c_r;
@@ -133,8 +135,8 @@ class WheelLeggedChassis {
   }
   void Step50Start() {
     if (chassis_mode_ == ChassisMode::NORMAL) {
-      step_ready_count_=0;
-      chassis_mode_ = ChassisMode::STEP_READY_50;
+      chassis_mode_ = ChassisMode::STEP_50;
+      edge_.detect_on();
     }
   }
   void JumpStart() {
@@ -282,9 +284,7 @@ class WheelLeggedChassis {
 
     STEP_READY_200,  // Extend legs
     STEP_READY_150,
-    STEP_READY_50,
-    STEP_CROSS_50, // 50mm step: shorten the leg length
-    STEP_AFTER_50,
+    STEP_50,
     STEP_ANGLE,    // leg lift back
     STEP_LENGTH,   // shorten the leg length
     STEP_RECOVER,  // adjust leg angle
@@ -322,8 +322,6 @@ class WheelLeggedChassis {
   SlopeMode GetSlopeMode() const { return slope_mode_; }
   TallMode GetTallMode() const { return tall_mode_; }
 
-  bool is50mmstepping = false;
-  uint8_t Is50mmStepping(); // 0u00 none 0u01 left 0u10 right 0u11 both
   bool IsWideRangeStartupState() const;
   bool IsChassisForceFrontState() const;
   bool IsLeftLegInterfereState() const;
@@ -535,6 +533,8 @@ class WheelLeggedChassis {
   RefereeComm* referee_comm_;
   TOFComm* tof_comm_;
 
+  Edge edge_;
+
   // The results of these PIDs contribute to the support force
   PID leg_length_controller_ = PID(1.0e3, 0, 1.0e5, 0, 150, 0.2);
   PID leg_length_controller_l_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
@@ -615,14 +615,9 @@ class WheelLeggedChassis {
   bool step_flag_ = false;
   uint16_t step_ready_count_ = 0;
   const uint16_t kStepReadyTime = 500;
-  const uint16_t kStep50ReadyTime = 1000;
   const uint16_t kStepReadyShorterTime = 300;
   uint16_t step_sample_count_ = 0;
   const uint16_t kStepSampleTime = 100;
-  uint16_t step_cross_50_count_ = 0;
-  const uint16_t kStepCross50Time = 50;
-  uint16_t step_after_50_count_ = 0;
-  const uint16_t kStepAfter50Time = 1000;
   uint16_t step_angle_count_ = 0;
   const uint16_t kStepAngleTime = 50;
   uint16_t step_length_count_ = 0;
@@ -754,20 +749,6 @@ class WheelLeggedChassis {
     bool IsTofAvailable(float& last_dis, uint8_t& reject_count, float new_dis,
                         float s_dot, float period, bool working_flag);
   } tof_data_;
-
-  struct WheelSpeedDetecting {
-    // float current_speed_l=2147483647.f;
-    // float current_speed_r=2147483647.f;
-    // float last_speed_l=2147483647.f;
-    // float last_speed_r=2147483647.f;
-    // float diff_l=0;
-    // float diff_r=0;
-    // float sum_l=0;
-    // float sum_r=0;
-    float l[20];
-    float r[20];
-    uint16_t index = 0;
-  }wheel_speed_data;
 
   struct PowerControl {
     void Init();
