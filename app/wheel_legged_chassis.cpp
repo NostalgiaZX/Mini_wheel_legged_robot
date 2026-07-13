@@ -105,6 +105,8 @@ void WheelLeggedChassis::Initialize() {
   a_x_imu_ = a_x_wheel_ = 0.f;
   // Initialize counters
   zero_calibrated_count = 0;
+
+  tof_data_.reset(this->tof_comm_);
 }
 
 void WheelLeggedChassis::StartupController() {
@@ -3070,18 +3072,11 @@ bool WheelLeggedChassis::TofData::IsTofAvailable(float& last_dis,uint8_t& reject
     }
     return false;
   }
-  const float expected = s_dot * period * (reject_count + 1);
-  const float variation = last_dis - new_dis;
-  const bool is_aligned = variation < expected + 0.15f && variation > expected - 0.15f;
+  const bool is_aligned = fabs(new_dis - center_dis) < 0.3f;
   if (is_aligned) {
     last_dis = new_dis;
     reject_count = 0;
     return true;
-  }
-  if (reject_count + 1 >= max_abandon_num) {
-    last_dis = new_dis;
-    reject_count = 0;
-    return false;
   }
   ++reject_count;
   return false;
@@ -3105,6 +3100,12 @@ void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
   // reset center distance
   tof_kalman_filter_data.left_dis_ = left_dis;
   tof_kalman_filter_data.right_dis_ = right_dis;
+  tof_kalman_filter_data.differ_dis = error_dis;
+  tof_kalman_filter_data.center_dis_ = (left_dis + right_dis) / 2.f;
+  left_last_dis = left_dis;
+  right_last_dis = right_dis;
+  left_reject_count = 0;
+  right_reject_count = 0;
   center_dis = (left_dis + right_dis) / 2.f;
   closet_dis = center_dis - 0.5f * error_dis;
 }
