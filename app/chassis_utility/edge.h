@@ -20,7 +20,8 @@ class WheelLeggedChassis; // 前向声明，避免循环依赖
 enum class EdgeState {
     OFF,
     DETECTING,
-    HANDLING
+    HANDLING,
+    COOLDOWN
 };
 
 
@@ -58,13 +59,16 @@ private:
   bool detect_enabled_ = false;
   uint32_t left_handling_start_tick_ = 0;
   uint32_t right_handling_start_tick_ = 0;
+  uint32_t left_cooldown_start_tick_ = 0;
+  uint32_t right_cooldown_start_tick_ = 0;
 
   struct EdgeDetectParameter {
     int detect_time = 10;                 // ms
     float speed_decrease_threshold = 500.f; // deg/s
     float speed_min_threshold = 200.f;      // deg/s
-    float leg_force_compensate = 200.f;   // N
-    float leg_compensate_time = 50;       // ms
+    float leg_force_compensate = 300.f;   // N
+    float leg_compensate_time = 25;       // ms
+    float cooldown_time = 1000;            // ms
   } param_;
 };
 
