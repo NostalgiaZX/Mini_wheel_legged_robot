@@ -985,8 +985,7 @@ void WheelLeggedChassis::ReferenceLegLength() {
   else if (tall_mode_ == TallMode::ON) {
     l = 0.338f;
   } else if (chassis_mode_ == ChassisMode::CRAWL) {
-    l = math::limitMin(kLimit_.leg_length_min,
-                       (l_.l_l + l_.l_r) * 0.5f - 3e-5f);  // 缓降
+    l = kLimit_.leg_length_min;
   } else if (chassis_mode_ == ChassisMode::SQUAT) {
     OscillationSquat(1.2f, 0.2f, 0.065f);
   } else if (chassis_mode_ == ChassisMode::SPIN) {
