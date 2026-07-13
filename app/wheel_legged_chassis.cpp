@@ -1547,7 +1547,7 @@ float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
   //  return 3.5291f * powf(leg_length, 3) - 3.1888f * powf(leg_length, 2) +
   //         1.0692f * leg_length - 0.2621f;
   return -10.825f * powf(leg_length, 4) + 16.196f * powf(leg_length, 3) -
-         9.2976 * powf(leg_length, 2) + 2.4941f * leg_length - 0.2849f;
+         8.7976 * powf(leg_length, 2) + 1.9941f * leg_length - 0.1730f;
 #endif
 }
 
