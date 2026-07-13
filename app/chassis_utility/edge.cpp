@@ -17,12 +17,7 @@
 
 Edge::Edge()
     : left_state_(EdgeState::OFF),
-      right_state_(EdgeState::OFF) {
-      right_state_(EdgeState::OFF),
-      wheel_speed_index_(0),
-      detect_enabled_(false),
-      left_handling_start_tick_(0),
-      right_handling_start_tick_(0) {
+     right_state_(EdgeState::OFF){
   left_wheel_speed_.fill(0.f);
   right_wheel_speed_.fill(0.f);
 }
@@ -119,8 +114,6 @@ void Edge::fsm(WheelLeggedChassis& chassis) {
 void Edge::reference(WheelLeggedChassis& chassis) {
   chassis.ReferenceLocomotion();  // 基线
 
-  // 限速
-  chassis.x_d_.s_dot = math::limit(chassis.x_d_.s_dot, -1.8f, 1.8f);
   // 挡边模式下车身前倾 5°，减少磕前导轮可能
   chassis.x_d_.theta_b = math::deg2rad(5.f);
 }
