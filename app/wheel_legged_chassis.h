@@ -1,6 +1,7 @@
 #ifndef WHEEL_LEGGED_CHASSIS_H
 #define WHEEL_LEGGED_CHASSIS_H
 
+#include <array>
 #include <cmath>
 #include <queue>
 #include "app/_robot_switch.h"
@@ -14,6 +15,7 @@
 #include "base/motor/motor.h"
 #include "base/referee_comm/referee_comm.h"
 #include "base/tof_comm/tof_comm.h"
+#include "app/chassis_utility/edge.h"
 
 
 class WheelLeggedChassis {
@@ -359,6 +361,7 @@ class WheelLeggedChassis {
 
   bool IsWideRangeStartupState() const;
   bool IsChassisForceFrontState() const;
+  bool IsChassisForceBackState() const;
   bool IsLeftLegInterfereState() const;
   bool IsRightLegInterfereState() const;
   bool IsLegPossiblyInterfereWithGimbal() const;
@@ -563,6 +566,7 @@ class WheelLeggedChassis {
     float velocity_max_jump_stair = 2.4f;
     float velocity_max_step = 1.5f;
     float velocity_max_double_step = 2.0f;
+    float velocity_max_50mm = 1.8f;
 
     float acceleration_max = 1.6f;
     float acceleration_max_normal = 1.3f;
@@ -575,6 +579,7 @@ class WheelLeggedChassis {
     float acceleration_max_jump_slope = 1.4f;
     float acceleration_max_jump_stair = 2.f;
     float acceleration_max_double_step = 1.3f;
+    float acceleration_max_50mm = 1.6f;
 
     float motor_max_speed = 50;  // rad/s
 
@@ -598,6 +603,8 @@ class WheelLeggedChassis {
   Edge edge_;
 
   // The results of these PIDs contribute to the support force
+  //PID leg_length_controller_balanced_= PID(0.7e3, 0, 1.6e5, 0, 100, 0.2);
+  PID leg_length_controller_balanced_= PID(1.0e3, 0, 1.67e5, 0, 100, 0.2);
   PID leg_length_controller_ = PID(1.0e3, 0, 1.0e5, 0, 150, 0.2);
   PID leg_length_controller_l_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
   PID leg_length_controller_r_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);

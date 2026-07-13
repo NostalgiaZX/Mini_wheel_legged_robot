@@ -18,6 +18,11 @@
 Edge::Edge()
     : left_state_(EdgeState::OFF),
       right_state_(EdgeState::OFF) {
+      right_state_(EdgeState::OFF),
+      wheel_speed_index_(0),
+      detect_enabled_(false),
+      left_handling_start_tick_(0),
+      right_handling_start_tick_(0) {
   left_wheel_speed_.fill(0.f);
   right_wheel_speed_.fill(0.f);
 }
@@ -36,6 +41,9 @@ void Edge::reset() {
 }
 
 void Edge::detect_on() {
+  left_wheel_speed_.fill(0.f);
+  right_wheel_speed_.fill(0.f);
+  wheel_speed_index_ = 0;
   detect_enabled_ = true;
   left_state_ = EdgeState::DETECTING;
   right_state_ = EdgeState::DETECTING;
@@ -43,22 +51,26 @@ void Edge::detect_on() {
 
 void Edge::detect_off() { reset(); }
 
-bool Edge::left_hit_edge() {
+bool Edge::left_hit_edge(WheelLeggedChassis& chassis) {
   uint16_t last = (wheel_speed_index_ + 20 - param_.detect_time) % 20;
   float current = left_wheel_speed_[wheel_speed_index_];
   float previous = left_wheel_speed_[last];
   float drop = current - previous;
+  bool impact_z = fabs(chassis.body_imu_->azWorld()) > 4.f;          // 正对
+  bool impact_x = fabs(chassis.body_imu_->wxWorld()) > 25.f;         // 斜对
   return (drop > param_.speed_decrease_threshold) &&
-         (current < param_.speed_min_threshold);
+         (current < param_.speed_min_threshold) && (impact_z || impact_x);
 }
 
-bool Edge::right_hit_edge() {
+bool Edge::right_hit_edge(WheelLeggedChassis& chassis) {
   uint16_t last = (wheel_speed_index_ + 20 - param_.detect_time) % 20;
   float current = right_wheel_speed_[wheel_speed_index_];
   float previous = right_wheel_speed_[last];
   float drop = current - previous;
+  bool impact_z = fabs(chassis.body_imu_->azWorld()) > 4.f;          // 正对
+  bool impact_x = fabs(chassis.body_imu_->wxWorld()) > 25.f;         // 斜对
   return (drop > param_.speed_decrease_threshold) &&
-         (current < param_.speed_min_threshold);
+         (current < param_.speed_min_threshold) && (impact_z || impact_x);
 }
 
 void Edge::fsm(WheelLeggedChassis& chassis) {
@@ -77,8 +89,8 @@ void Edge::fsm(WheelLeggedChassis& chassis) {
       chassis.wheel_r_->control_data_.fdb_speed;
 
   // 检测挡边撞击
-  bool l_hit = left_hit_edge();
-  bool r_hit = right_hit_edge();
+  bool l_hit = left_hit_edge(chassis);
+  bool r_hit = right_hit_edge(chassis);
 
   wheel_speed_index_ = (wheel_speed_index_ + 1) % 20;
 
@@ -104,10 +116,6 @@ void Edge::fsm(WheelLeggedChassis& chassis) {
   }
 }
 
-// ============================================================================
-// 挡边参考状态生成
-// ============================================================================
-
 void Edge::reference(WheelLeggedChassis& chassis) {
   chassis.ReferenceLocomotion();  // 基线
 
@@ -117,14 +125,10 @@ void Edge::reference(WheelLeggedChassis& chassis) {
   chassis.x_d_.theta_b = math::deg2rad(5.f);
 }
 
-// ============================================================================
-// 腿长参考
-// ============================================================================
-
 float Edge::reference_leg_length(float base_length) const {
   float l = base_length;
   if (detect_enabled_) {
-    l = 0.25f;
+    l = 0.20f;
   }
   return l;
 }
@@ -134,7 +138,6 @@ float Edge::reference_leg_length(float base_length) const {
 // ============================================================================
 
 void Edge::controller(WheelLeggedChassis& chassis) {
-  // 挡边目前复用整车 LQR，集中于此便于后续挂载挡边专属增益 / 力矩补偿
   chassis.LocomotionController();
   chassis.SupportForce(WheelLeggedChassis::SupportForceMode::NORMAL);
 

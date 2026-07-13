@@ -1116,7 +1116,7 @@ void boardBuzzerHandle() {
   } else if (!tof_comm.connect_.check()) {
     buzzer.SetBuzzer(3, H7);
   } else if (!cv_comm.aim_shoot_connect_.check()) {
-    buzzer.SetBuzzer(0, H7);
+    buzzer.SetBuzzer(2, H7);
   } else {
     buzzer.SetBuzzer(0, 0);
   }

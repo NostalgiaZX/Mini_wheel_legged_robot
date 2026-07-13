@@ -46,8 +46,8 @@ public:
   void compensate_leg_force(WheelLeggedChassis& chassis);
 
 private:
-  bool left_hit_edge();
-  bool right_hit_edge();
+  bool left_hit_edge(WheelLeggedChassis& chassis);
+  bool right_hit_edge(WheelLeggedChassis& chassis);
 
   EdgeState left_state_;
   EdgeState right_state_;
