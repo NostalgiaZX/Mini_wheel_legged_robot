@@ -111,7 +111,9 @@ void Edge::fsm(WheelLeggedChassis& chassis) {
 void Edge::reference(WheelLeggedChassis& chassis) {
   chassis.ReferenceLocomotion();  // 基线
 
-  // 挡边模式下车身前倾 5°，便于轮子接触挡边
+  // 限速
+  chassis.x_d_.s_dot = math::limit(chassis.x_d_.s_dot, -1.8f, 1.8f);
+  // 挡边模式下车身前倾 5°，减少磕前导轮可能
   chassis.x_d_.theta_b = math::deg2rad(5.f);
 }
 
