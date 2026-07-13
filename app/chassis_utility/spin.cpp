@@ -107,11 +107,7 @@ void Spin::reset_fortress_detection() {
 void Spin::fsm(WheelLeggedChassis& chassis) {
   // 只在小陀螺模式内做子模式转移
   if (chassis.chassis_mode_ != WheelLeggedChassis::ChassisMode::SPIN) {
-    reset_fortress_detection();  // 离开小陀螺模式时清空堡垒检测滑窗
-    // 腿部控制 pid 恢复默认
-    chassis.leg_length_controller_.kp_ = 1.2e3;
-    chassis.leg_length_controller_.kd_ = 1.5e5;
-    chassis.roll_position_controller_.kp_ = 40.f;
+    reset_fortress_detection();
     return;
   }
 
@@ -119,9 +115,6 @@ void Spin::fsm(WheelLeggedChassis& chassis) {
   if (mode_ != SpinMode::ON_FORTRESS &&
       detect_fortress(chassis.l_.l_l, chassis.l_.l_r)) {
     mode_ = SpinMode::ON_FORTRESS;
-    // 特调腿部控制 pid
-    chassis.leg_length_controller_.kp_ = 0.8e3;
-    chassis.leg_length_controller_.kd_ = 1.3e4;
   }
 }
 

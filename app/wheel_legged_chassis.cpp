@@ -1159,6 +1159,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       roll_position_controller_.calc(l_d_.psi, l_.psi), l_.psi_dot);
   float F_l = leg_length_controller_.calc(l_d_.height, (l_.l_l + l_.l_r) / 2.f);
   float F_l_balanced = leg_length_controller_balanced_.calc(l_d_.height, (l_.l_l + l_.l_r) / 2.f);
+  float F_l_fortress = leg_length_controller_fortress_.calc(l_d_.height, (l_.l_l + l_.l_r) / 2.f);
   float F_l_l = leg_length_controller_l_.calc(l_d_.l_l, l_.l_l);
   float F_l_r = leg_length_controller_r_.calc(l_d_.l_r, l_.l_r);
 
@@ -1205,10 +1206,16 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
      } else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
        F_v_l_ = F_l + F_g * 1.0f;
        F_v_r_ = F_l + F_g * 1.0f;
-  } else {
+     } else if (chassis_mode_ == ChassisMode::STEP_50){
+       F_v_l_ = -F_psi + F_l_balanced + F_g - F_I;
+       F_v_r_ = F_psi + F_l_balanced + F_g + F_I;
+     } else if (chassis_mode_ == ChassisMode::SPIN && spin_.get_mode() == SpinMode::ON_FORTRESS) {
+       F_v_l_ = -F_psi + F_l_fortress + F_g - F_I;
+       F_v_r_ = F_psi + F_l_fortress + F_g + F_I;
+     } else {
       F_v_l_ = -F_psi + F_l + F_g - F_I;
       F_v_r_ = F_psi + F_l + F_g + F_I;
-    }
+     }
   } else if (mode == SupportForceMode::STARTUP) {
     F_v_l_ = math::limit(F_l_l, -startup_force_max, startup_force_max);
     F_v_r_ = math::limit(F_l_r, -startup_force_max, startup_force_max);
