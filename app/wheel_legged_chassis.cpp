@@ -711,7 +711,7 @@ void WheelLeggedChassis::JumpFSM() {
       } else {
         chassis_mode_ = ChassisMode::JUMP_BRAKE;
         jump_brake_count_ = 0;
-        leg_length_controller_.kp_ = 1.5e3;
+        leg_length_controller_.kp_ = 1.0e3;
         leg_length_controller_.kd_ = 5.0e5;
       }
     }
@@ -842,10 +842,11 @@ void WheelLeggedChassis::ReferenceJump() {
       x_d_.theta_b = math::deg2rad(3.f) - k * delta_theta_b;
     }
 #elif ROBOT_NATIONAL_GOLD
+    auto v_max = kinematic_limit_.velocity_max;
     if (jump_target_ == JumpTarget::SLOPE) {
-      x_d_.theta_b = math::deg2rad(3.f) - k * delta_theta_b;
+      x_d_.theta_b = math::deg2rad(2.f + 6 * (v_max - x_.s_dot) / v_max);
     } else {
-      x_d_.theta_b = math::deg2rad(3.f) - k * delta_theta_b;
+      x_d_.theta_b = math::deg2rad(2.f + 6 * (v_max - x_.s_dot) / v_max);
     }
 #endif
   }
@@ -890,7 +891,7 @@ void WheelLeggedChassis::ReferenceJump() {
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.13f, 0);
 #elif ROBOT_NATIONAL_GOLD
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.21f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.24f, 0);
 #endif
   }
   // 跳上二级台阶
@@ -914,6 +915,7 @@ void WheelLeggedChassis::ReferenceJump() {
     x_d_.theta_ll = math::deg2rad(0.f);
     x_d_.theta_lr = math::deg2rad(0.f);
 #elif ROBOT_NATIONAL_GOLD
+    x_d_.s_dot = 0.f;
     x_d_.theta_ll /= 1.f;
     x_d_.theta_lr /= 1.f;
 #endif
