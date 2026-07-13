@@ -324,6 +324,7 @@ void WheelLeggedChassis::Handle() {
   //   STOP: 停止状态, 进行停止控制
   if (work_mode_ == WorkMode::WORKING) {
     if (startup_state_ == StartupState::STARTUP_FINISHED) {
+      spin_.fsm(*this);
       edge_.fsm(*this);
       JumpFSM();
       Controller();
@@ -554,14 +555,16 @@ float WheelLeggedChassis::DataFusionObserver::calc_s_dot(float velocity,
 }
 
 void WheelLeggedChassis::JumpFSM() {
-  if (chassis_mode_ == ChassisMode::NORMAL) {
+  // 小陀螺用 NORMAL 的自动切 CRAWL 保护
+  if (chassis_mode_ == ChassisMode::NORMAL ||
+      chassis_mode_ == ChassisMode::SPIN) {
     if ((fabs(x_.theta_b) > kFullRecoveryAngle - math::deg2rad(6.f) &&
          fabs(x_.s_dot) > 2.f) ||
         fabs(l_.psi) > math::deg2rad(7.f) || power_control_.two_wheels_mode) {
       chassis_mode_ = ChassisMode::CRAWL;
       auto_crawl_ = true;
       crawl_count_ = 0;
-        }
+    }
     return;
   }
   if (chassis_mode_ == ChassisMode::STEP_READY_200) {
@@ -576,7 +579,7 @@ void WheelLeggedChassis::JumpFSM() {
       step_flag_ = true;
       step_angle_count_ = 0;
       step_ready_count_ = 0;
-        }
+    }
   } else if (chassis_mode_ == ChassisMode::STEP_READY_150) {
     step_ready_count_++;
     if ((fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f ||
@@ -609,7 +612,7 @@ void WheelLeggedChassis::JumpFSM() {
       //        jump_target_ = JumpTarget::STEP200;
       //      }
       chassis_mode_ = ChassisMode::NORMAL;
-        }
+    }
   } else if (chassis_mode_ == ChassisMode::JUMP_READY_HAND) {
     if (l_.height < 0.125f) {
       chassis_mode_ = ChassisMode::JUMP_JUMP;
@@ -743,6 +746,25 @@ bool WheelLeggedChassis::AllMotorsConnected() const {
 void WheelLeggedChassis::Reference() {
   CalculateKinematicLimit();
 
+  // 单分派：运行时 step / jump / spin / normal 互斥（chassis_mode_ 单一枚举，
+  // 且 control.cpp 保证进入 step/jump 前 spin==OFF）。每个模式 ref 内部先调
+  // ReferenceLocomotion() 建立基线，再覆盖自己负责的字段，避免重复覆盖 x_d_。
+  if (IsStepMode()) {
+    ReferenceStep();
+  } else if (IsJumpMode()) {
+    ReferenceJump();
+  } else if (chassis_mode_ == ChassisMode::SPIN) {
+    spin_.reference(*this);
+  } else if (chassis_mode_ == ChassisMode::STEP_50) {
+    edge_.reference(*this);
+  } else {
+    ReferenceLocomotion();
+  }
+
+  ReferenceLegLength();  // 腿长对所有模式生效（含 stop / 恢复 / incline 腿长）
+}
+
+void WheelLeggedChassis::ReferenceLocomotion() {
   float target_velocity = math::limit(
       math::limit(reference_.velocity, -kinematic_limit_.velocity_max,
                   kinematic_limit_.velocity_max),
@@ -772,7 +794,16 @@ void WheelLeggedChassis::Reference() {
   // if (fly_mode_ == FlyMode::ON) {
   //   x_d_.theta_ll = 0;
   //   x_d_.theta_lr = 0;
-  // }
+  //
+
+  // 非小陀螺时的偏航兜底减速
+  if (chassis_mode_ != ChassisMode::SPIN && x_.phi_dot > math::deg2rad(500.f)) {
+    x_d_.phi_dot = math::limit(0.f, x_.phi_dot - 8.f, x_.phi_dot + 8.f);
+  }
+}
+
+void WheelLeggedChassis::ReferenceStep() {
+  ReferenceLocomotion();  // 基线
 
   // reference for step
   // 台阶模式腿角向后打
@@ -784,6 +815,10 @@ void WheelLeggedChassis::Reference() {
     x_d_.theta_lr = math::deg2rad(-5.f);
     x_d_.theta_ll = math::deg2rad(-5.f);
   }
+}
+
+void WheelLeggedChassis::ReferenceJump() {
+  ReferenceLocomotion();  // 基线
 
   // reference for jumping
   // tof数据初始化需要倾斜以照射台阶
@@ -862,7 +897,7 @@ void WheelLeggedChassis::Reference() {
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime +0.13f, 0);
 #elif ROBOT_NATIONAL_GOLD
-     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime - 0.08f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime - 0.08f, 0);
 #endif
   }
 
@@ -893,7 +928,7 @@ void WheelLeggedChassis::Reference() {
     x_d_.theta_ll = math::deg2rad(0.0f);
     x_d_.theta_lr = math::deg2rad(0.0f);
 #endif
-    }
+  }
   else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
 #if ROBOT_NATIONAL_SILVER
     x_d_.theta_ll = math::deg2rad(8.0f);
@@ -905,10 +940,10 @@ void WheelLeggedChassis::Reference() {
     x_d_.theta_ll = math::deg2rad(0.0f);
     x_d_.theta_lr = math::deg2rad(0.0f);
 #endif
-                    }
+  }
+}
 
-  edge_.reference(*this);
-
+void WheelLeggedChassis::ReferenceLegLength() {
   // Leg length
   float l = target_height_;
   if (chassis_mode_ == ChassisMode::STEP_READY_200 &&
@@ -917,9 +952,6 @@ void WheelLeggedChassis::Reference() {
   } else if (chassis_mode_ == ChassisMode::STEP_READY_150 &&
              fabs(reference_.delta_yaw) < 1.6f) {
     l = 0.338f;
-  } else if (chassis_mode_ == ChassisMode::STEP_50 &&
-             fabs(reference_.delta_yaw) < 1.6f) {
-    l = 0.25f;
   } else if (chassis_mode_ == ChassisMode::STEP_ANGLE) {
     l = 0.338f;
     if ((l_.l_l+l_.l_r)/2<0.3f) {
@@ -954,11 +986,17 @@ void WheelLeggedChassis::Reference() {
                        (l_.l_l + l_.l_r) * 0.5f - 3e-5f);  // 缓降
   } else if (chassis_mode_ == ChassisMode::SQUAT) {
     OscillationSquat(1.2f, 0.2f, 0.065f);
+  } else if (chassis_mode_ == ChassisMode::SPIN) {
+    l = spin_.reference_leg_length(l);
+  }  else if (chassis_mode_ == ChassisMode::STEP_50) {
+    l = edge_.reference_leg_length(l);
   }
 
   // Recover the leg as the angle of the body gets larger
   // Linear recovery between kStartRecoveryAngle and kFullRecoveryAngle
-  if (chassis_mode_ == ChassisMode::NORMAL) {
+  // 小陀螺沿用 NORMAL 的腿长恢复逻辑（旧模型中小陀螺即 chassis_mode_==NORMAL）
+  if (chassis_mode_ == ChassisMode::NORMAL ||
+      chassis_mode_ == ChassisMode::SPIN) {
     // Recover the leg only when the robot is on the ground
     // When the robot is in the air, legs need to be extended to prepare for
     // landing
@@ -994,6 +1032,8 @@ void WheelLeggedChassis::Controller() {
   if (chassis_mode_ == ChassisMode::CRAWL) {
     CrawlController();
     SupportForce(SupportForceMode::NORMAL);
+  } else if (chassis_mode_ == ChassisMode::SPIN) {
+    spin_.controller(*this);
   } else if (chassis_mode_ == ChassisMode::STEP_50) {
     edge_.controller(*this);
   } else {
@@ -1109,6 +1149,7 @@ void WheelLeggedChassis::HipTorqueCompensation() {
   u_.T_hl += torque;
   u_.T_hr -= torque;
 }
+
 void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
   float F_psi = roll_velocity_controller_.calc(
       roll_position_controller_.calc(l_d_.psi, l_.psi), l_.psi_dot);
@@ -2656,6 +2697,7 @@ void WheelLeggedChassis::StartupFSM() {
     startup_state_ = StartupState::STARTUP_FINISHED;
   }
 }
+
 bool WheelLeggedChassis::IsLegPossiblyInterfereWithGimbal() const {
   return x_.theta_ll > math::deg2rad(120) ||
          x_.theta_ll < math::deg2rad(-100) ||

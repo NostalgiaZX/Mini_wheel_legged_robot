@@ -1,10 +1,11 @@
 #ifndef WHEEL_LEGGED_CHASSIS_H
 #define WHEEL_LEGGED_CHASSIS_H
 
-#include <array>
 #include <cmath>
 #include <queue>
 #include "app/_robot_switch.h"
+#include "app/chassis_utility/spin.h"
+#include "app/chassis_utility/edge.h"
 #include "app/imu_monitor.h"
 #include "app/rtt_view.h"
 #include "base/cap_comm/cap_comm.h"
@@ -13,10 +14,11 @@
 #include "base/motor/motor.h"
 #include "base/referee_comm/referee_comm.h"
 #include "base/tof_comm/tof_comm.h"
-#include "app/chassis_utility/edge.h"
+
 
 class WheelLeggedChassis {
   friend class SeggerRtt;
+  friend class Spin;
   friend class Edge;
 
  public:
@@ -48,6 +50,7 @@ class WheelLeggedChassis {
   };
   enum class SpringType { NO_SPRING, MPA9, MPA12, MPA15, MPA15_GOLD, MPA15_NEW_LEG};
   enum class Displacement { NO_CONTROL, CONTROL };
+  using SpinMode = ::SpinMode;  // 向后兼容：使用 spin.h 中的全局 SpinMode
   enum class SlopeMode { OFF, ON };
   enum class FlyMode { OFF, ON };
   enum class StartupState {
@@ -79,7 +82,7 @@ class WheelLeggedChassis {
 
   enum class StopState { SQUAT, ROTATE, EXTEND, FINISHED };
   enum class RaceMode { OFF, ON } race_mode_ = RaceMode::OFF;
-  enum class TallMode { OFF, ON } tall_mode_ = TallMode::OFF;
+  enum class TallMode { OFF, ON };
 
   enum class JumpTarget {
     STEP300,
@@ -119,13 +122,20 @@ class WheelLeggedChassis {
 
   void AddLegLength(float);  // Function setting the height of the body
   enum class LegLengthPreset { DEFAULT, LOWEST, HIGHEST, TOP };
-  void SetLegLength(
-      LegLengthPreset);  // Function setting the height of the body
+  void SetLegLength(LegLengthPreset);  // Setting the height of the body
   void OscillationSquat(float, float, float);
   void SetTarget(float, float, float);  // Set chassis kinematics target
 
   // Chassis Mode setting functions
-  void ForceNormal() { chassis_mode_ = ChassisMode::NORMAL; }
+  // 统一退出所有特殊模式，恢复到正常平衡状态
+  void ForceNormal() {
+    spin_.set_mode(SpinMode::OFF);
+    slope_mode_ = SlopeMode::OFF;
+    fly_mode_ = FlyMode::OFF;
+    displacement_mode_ = Displacement::NO_CONTROL;
+    tall_mode_ = TallMode::OFF;
+    chassis_mode_ = ChassisMode::NORMAL;
+  }
   void StepStart() {
     if (chassis_mode_ == ChassisMode::NORMAL) {
       step_ready_count_=0;
@@ -177,6 +187,29 @@ class WheelLeggedChassis {
 
   void SetFlyMode(FlyMode mode) { fly_mode_ = mode; }
   FlyMode GetFlyMode() { return fly_mode_; }
+
+  // 小陀螺子模式设置（纯状态，不改变 chassis_mode_）
+  void SetSpinMode(SpinMode mode) { spin_.set_mode(mode); }
+  SpinMode GetSpinMode() const { return spin_.get_mode(); }
+
+  // 开启小陀螺
+  void SpinOn(SpinMode mode = SpinMode::NORMAL) {
+    if (chassis_mode_ == ChassisMode::NORMAL) {
+          chassis_mode_ = ChassisMode::SPIN;
+    spin_.set_mode(mode);
+    }
+  }
+  // 退出小陀螺（保留 slope/fly/displacement/tall 等其他状态）
+  void SpinOff() {
+    if (chassis_mode_ == ChassisMode::SPIN) {
+      chassis_mode_ = ChassisMode::NORMAL;
+      spin_.set_mode(SpinMode::OFF);
+    }
+  }
+  void SetSpinVariables(float w, float gimbal_chassis_angle, float v,
+                        float v_angle) {
+    spin_.set_param(w, v, v_angle, gimbal_chassis_angle);
+  }
 
   // 状态向量 x
   // Refer to the documents for positive directions
@@ -294,6 +327,7 @@ class WheelLeggedChassis {
     JUMP_LAND,     // Extend its leg to
     JUMP_BRAKE,
     JUMP_READY_HAND,  // jump by hand
+    SPIN,             // 小陀螺，子模式见 SpinMode
     CRAWL,  // Two Wheels Mode (keep stable, save energy or quickly recover)
     SQUAT,
   };
@@ -320,6 +354,7 @@ class WheelLeggedChassis {
   StartupState GetStartupState() const { return startup_state_; }
   WorkMode GetWorkMode() const { return work_mode_; }
   SlopeMode GetSlopeMode() const { return slope_mode_; }
+  void SetTallMode(TallMode mode) { tall_mode_ = mode; }
   TallMode GetTallMode() const { return tall_mode_; }
 
   bool IsWideRangeStartupState() const;
@@ -371,7 +406,12 @@ class WheelLeggedChassis {
   void ZeroCalibrate();  // Calibrate zero points of joint motors
   void MotorReset();     // Reset the motor angle before calibration
   void Observer();       // Function converting from sensor feedback to state
-  void Reference();      // Calculate x_d vector
+  void Reference();      // Calculate x_d vector (dispatch to per-mode refs)
+  // Reference 分派子函数：各自只负责写自己那部分 x_d_ / l_d_ 字段，
+  void ReferenceLocomotion();  // 基础平移 + 平衡目标
+  void ReferenceStep();        // 台阶目标
+  void ReferenceJump();        // 跳跃目标: 姿态 / 目标距离 / 空中落地姿态
+  void ReferenceLegLength();   // 腿长选择 (含 stop / 恢复 / incline 腿长)
   void Controller();     // Function calculating torques of all motors
   void StartupController();  // Rotate the legs to lift the knee off the ground
   void StopController();     // 缓停控制器 三档时保护腿
@@ -390,6 +430,22 @@ class WheelLeggedChassis {
   void StartupFSM();               // Startup finite state machine
   void JumpFSM();                  // Jump finite state machine
   void StopFSM();                  // Stop finite state machine
+  // chassis_mode_ 归类判定，供 Reference() 单分派使用
+  bool IsStepMode() const {
+    return chassis_mode_ == ChassisMode::STEP_READY_200 ||
+           chassis_mode_ == ChassisMode::STEP_READY_150 ||
+           chassis_mode_ == ChassisMode::STEP_ANGLE ||
+           chassis_mode_ == ChassisMode::STEP_LENGTH ||
+           chassis_mode_ == ChassisMode::STEP_RECOVER;
+  }
+  bool IsJumpMode() const {
+    return chassis_mode_ == ChassisMode::JUMP_READY ||
+           chassis_mode_ == ChassisMode::JUMP_JUMP ||
+           chassis_mode_ == ChassisMode::JUMP_HOLD ||
+           chassis_mode_ == ChassisMode::JUMP_LAND ||
+           chassis_mode_ == ChassisMode::JUMP_BRAKE ||
+           chassis_mode_ == ChassisMode::JUMP_READY_HAND;
+  }
   void CalculateKinematicLimit();  // Function calculating chassis speed,
                                    // yaw speed and acceleration limit according
                                    // to reference power limit and estimated
@@ -444,6 +500,12 @@ class WheelLeggedChassis {
   Displacement displacement_mode_;
 
   FlyMode fly_mode_;
+
+  SlopeMode slope_mode_;
+
+  TallMode tall_mode_ = TallMode::OFF;
+
+  Spin spin_;
 
   DataFusionObserver data_fusion_observer_;
 
@@ -846,8 +908,6 @@ class WheelLeggedChassis {
   uint16_t loop_count_ = 0;
   uint32_t loop_count_start_tick_;
   uint16_t last_500ms_count_ = 0;
-
-  SlopeMode slope_mode_;
 
   uint32_t chassis_start_tick_ = 0;
 

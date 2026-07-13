@@ -17,11 +17,7 @@
 
 Edge::Edge()
     : left_state_(EdgeState::OFF),
-      right_state_(EdgeState::OFF),
-      wheel_speed_index_(0),
-      detect_enabled_(false),
-      left_handling_start_tick_(0),
-      right_handling_start_tick_(0) {
+      right_state_(EdgeState::OFF) {
   left_wheel_speed_.fill(0.f);
   right_wheel_speed_.fill(0.f);
 }
@@ -108,20 +104,47 @@ void Edge::fsm(WheelLeggedChassis& chassis) {
   }
 }
 
+// ============================================================================
+// 挡边参考状态生成
+// ============================================================================
+
 void Edge::reference(WheelLeggedChassis& chassis) {
-  if (chassis.GetChassisState() == WheelLeggedChassis::ChassisMode::STEP_50) {
-    chassis.x_d_.theta_b = math::deg2rad(5.f);
-  }
+  chassis.ReferenceLocomotion();  // 基线
+
+  // 挡边模式下车身前倾 5°，便于轮子接触挡边
+  chassis.x_d_.theta_b = math::deg2rad(5.f);
 }
 
-void Edge::controller(WheelLeggedChassis& chassis) {
-  // LQR 控制器
-  chassis.LocomotionController();
+// ============================================================================
+// 腿长参考
+// ============================================================================
 
-  // 基础支持力
+float Edge::reference_leg_length(float base_length) const {
+  float l = base_length;
+  if (detect_enabled_) {
+    l = 0.25f;
+  }
+  return l;
+}
+
+// ============================================================================
+// 挡边控制器
+// ============================================================================
+
+void Edge::controller(WheelLeggedChassis& chassis) {
+  // 挡边目前复用整车 LQR，集中于此便于后续挂载挡边专属增益 / 力矩补偿
+  chassis.LocomotionController();
   chassis.SupportForce(WheelLeggedChassis::SupportForceMode::NORMAL);
 
-  // 叠加挡边收腿力补偿（-200N，50ms 窗口）
+  compensate_leg_force(chassis);
+}
+
+// ============================================================================
+// 挡边收腿力补偿
+// ============================================================================
+
+void Edge::compensate_leg_force(WheelLeggedChassis& chassis) {
+  // HANDLING 状态下叠加收腿力（-200N，50ms 窗口）
   if (left_state_ == EdgeState::HANDLING) {
     chassis.F_v_l_ -= param_.leg_force_compensate;
   }

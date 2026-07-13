@@ -318,127 +318,71 @@ bool robotStartup(void) {
   return gimbal.initFinish();
 }
 
-enum class SpinningTop { OFF, ON };
 
 float target_velocity;
 float target_yaw_velocity;  // rad/s
 float chassis_error;        // rad
-SpinningTop spinning_mode;
-bool fixed_speed_mode = false;
+float spin_w;               // rad/s
+float spin_delta_angle;     // deg angle difference between chassis and gimbal
+float spin_v_angle;         // deg angle between the velocity vector and gimbal
 
-float SpinningSpeed(void) {
-  // 根据 能量限制 决定最大转速
-  float max_top_speed_use;
-  float cap_voltage = ultra_cap.cap_voltage_;
-  if (cap_voltage < 18.f) {
-    max_top_speed_use = remote::top_speed * 0.7f;
-  } else if (referee.robot_status_.chassis_power_limit < 80) {
-    max_top_speed_use = remote::top_speed * 0.9f;
+void ApplyChassisControl() {
+  // Force-front 状态强制退出小陀螺
+  if (chassis.IsChassisForceFrontState()) {
+    chassis.SpinOff();
+  }
+
+  if (chassis.GetChassisState() != WheelLeggedChassis::ChassisMode::SPIN) {
+    // 非小陀螺：零化 spin 参数，走正常底盘目标
+    chassis.SetSpinVariables(0.f, 0.f, 0.f, 0.f);
+    chassis.SetTarget(target_velocity, target_yaw_velocity, chassis_error);
   } else {
-    max_top_speed_use = remote::top_speed;
+    // 小陀螺：传递 spin 参数，底盘平移/偏航目标清零
+    chassis.SetSpinVariables(spin_w, spin_delta_angle, target_velocity,
+                             spin_v_angle);
+    chassis.SetTarget(0.f, 0.f, 0.f);
   }
-  
-  bool boost_mode = false;
-  if (cap_voltage < 20.f) {
-    boost_mode = false;
-  } else if (cap_voltage > 23.f) {
-    boost_mode = true;
-  }
-  // 更新旋转速度
-  float top_speed_use = 0;
-  static bool accel_flag = false;
-  // 遥控器 左下右上： 拨轮控制转速
-  if (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::UP) {
-    top_speed_use = max_top_speed_use * static_cast<float>(rc.channel_.dial_wheel) / 660.f;
-  }
-  // 遥控器 左下右中 + FIXSpeed键 ： 定速陀螺
-  else if (fixed_speed_mode || !boost_mode ||
-      referee.robot_status_.chassis_power_limit < 60) {
-    top_speed_use = 0.9f * max_top_speed_use;
-  }
-  // 变速陀螺： < 0.3 加速, > 0.8 减速
-  else {
-    float feedback = math::deg2rad(body_imu.wzWorld());
-    if (fabsf(feedback) < max_top_speed_use * 0.3f) {
-      accel_flag = true;
-    } else if (fabsf(feedback) > max_top_speed_use * 0.8f) {
-      accel_flag = false;
-    }
-    top_speed_use = (accel_flag) ? max_top_speed_use : 0.f;
-  }
-  return top_speed_use;
 }
 
-void ChassisTargetCalculation(float vx, float vy, SpinningTop If_spin) {
+void ChassisTargetCalculation(float vx, float vy, float manual_dial = 0.f) {
   // Static: 维持最后一次摇杆输入方向
   static float target_gimbal_diff = 0.f;                            // deg
   if (fabsf(vx) > 0.01f || fabsf(vy) > 0.01f) {
     target_gimbal_diff = math::rad2deg(atan2f(vy, vx));
   }
-  float target_chassis_diff = GMY.motor_data_.angle + target_gimbal_diff; // deg
+  float target_chassis_diff =
+      GMY.motor_data_.angle + target_gimbal_diff;  // deg
   float desired_velocity = sqrtf(vx * vx + vy * vy);
-  
+
   // 特殊状态，底盘与云台对齐
   if (chassis.IsChassisForceFrontState()) {
     chassis_error = math::deg2rad(math::degNormalize180(GMY.motor_data_.angle));
     target_velocity = (fabsf(chassis_error) < 0.6f) ?
                       desired_velocity * cosf(math::deg2rad(target_chassis_diff))
-                      : 0.f;
+            : 0.f;
     target_yaw_velocity = 0.f;
-    target_gimbal_diff = 0.f;          // 目标速度对齐云台方向, 以避免状态退出时底盘方向突变
+    target_gimbal_diff =
+        0.f;  // 目标速度对齐云台方向, 以避免状态退出时底盘方向突变
+    spin_delta_angle = 0.f;
     return;
   }
-  
-  if (If_spin == SpinningTop::OFF) {
-    // 停止陀螺降速
-    if (fabsf(body_imu.wzWorld()) > 500.f) {
-      chassis_error = 0.f;
-      target_velocity = 0.f;
-      target_yaw_velocity =
-          math::limit(0.f, math::deg2rad(body_imu.wzWorld()) - 8.f,
-                      math::deg2rad(body_imu.wzWorld()) + 8.f);
-    }
-    // 陀螺已停止
-    else {
-      chassis_error = math::deg2rad(math::degNormalize180(target_chassis_diff));
-      chassis_error = fabsf(chassis_error) > math::deg2rad(100.f)
-                          ? math::radNormalizePI(chassis_error + PI)
-                          : chassis_error;
-      target_velocity = desired_velocity * cosf(math::deg2rad(target_chassis_diff)) *
-                      fabsf(cosf(math::deg2rad(target_chassis_diff)));  // 速度衰减
-      target_yaw_velocity = 0.f;
-    }
-  }
-  // 小陀螺开启
-  else if (If_spin == SpinningTop::ON) {
-    float top_velocity = SpinningSpeed();
-    // 原地陀螺
-    if (fabsf(vx) < 0.01f && fabsf(vy) < 0.01f) {
-      chassis_error = 0.f;
-      target_velocity = 0.f;
-      target_yaw_velocity =
-          math::limit(top_velocity, math::deg2rad(body_imu.wzWorld()) - 2.5f,
-                      math::deg2rad(body_imu.wzWorld()) + 2.5f);
-    }
-    // 陀螺平移
-    else {
-      //todo:compensation
-      float compensation = 0.f;
-      if (body_imu.wzWorld() > 300.f) {
-        compensation = -110.f;
-      }
-      else if (body_imu.wzWorld() < -300.f) {
-        compensation = 110.f;
-      }
-      chassis_error = 0.f;
-      // 90: empirical compensation
-      target_velocity = math::limit(
-          desired_velocity * 0.7 * cosf(math::deg2rad(target_chassis_diff + compensation)),
-          -1.2f, 1.2f);
-      target_yaw_velocity = math::limit(
-          0.55f * top_velocity, math::deg2rad(body_imu.wzWorld()) - 1.5f,
-          math::deg2rad(body_imu.wzWorld()) + 1.5f);
-    }
+
+  if (chassis.GetChassisState() != WheelLeggedChassis::ChassisMode::SPIN) {
+    chassis_error = math::deg2rad(math::degNormalize180(target_chassis_diff));
+    chassis_error = fabsf(chassis_error) > math::deg2rad(100.f)
+                        ? math::radNormalizePI(chassis_error + PI)
+                        : chassis_error;
+    target_velocity =
+        desired_velocity * cosf(math::deg2rad(target_chassis_diff)) *
+        fabsf(cosf(math::deg2rad(target_chassis_diff)));  // 速度衰减
+    target_yaw_velocity = 0.f;
+  } else {
+    chassis_error = 0.f;
+    target_velocity = desired_velocity;
+    target_yaw_velocity = 0.f;
+    spin_w = manual_dial * 15.f / 660.f;
+    spin_delta_angle = target_chassis_diff;
+    spin_v_angle = target_gimbal_diff;
   }
 }
 
@@ -461,12 +405,8 @@ void robotControl(void) {
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
 #ifndef NO_GIMBAL
     ChassisTargetCalculation(r_col * remote::chassis_speed_rate,
-                             -r_row * remote::chassis_speed_rate,
-                             SpinningTop::OFF);
-    chassis.SetTarget(
-        target_velocity,
-        target_yaw_velocity,
-        chassis_error);
+                             -r_row * remote::chassis_speed_rate);
+    ApplyChassisControl();
 #else
     chassis.SetTarget(
         (float)math::deadBand(rc.channel_.r_col, -10, 10) * remote::x_K, 0.f,
@@ -499,12 +439,8 @@ void robotControl(void) {
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::CONTROL);
 #ifndef NO_GIMBAL
     ChassisTargetCalculation(r_col * remote::chassis_speed_rate,
-                             -r_row * remote::chassis_speed_rate,
-                             SpinningTop::OFF);
-    chassis.SetTarget(
-        target_velocity,
-        target_yaw_velocity,
-        chassis_error);
+                             -r_row * remote::chassis_speed_rate);
+    ApplyChassisControl();
 #else
     chassis.SetTarget(
         (float)math::deadBand(rc.channel_.r_col, -10, 10) * remote::x_K, 0.f,
@@ -519,6 +455,7 @@ void robotControl(void) {
     chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
 
     if (rc.channel_.l_col < -600 && last_rc_channel.l_col > -600) {
+      chassis.ForceNormal();
       chassis.CrawlStart();
     } else if (rc.channel_.l_col > -200 && last_rc_channel.l_col < -200) {
       chassis.ForceNormal();
@@ -534,10 +471,16 @@ void robotControl(void) {
   else if (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::UP) {
     gimbalChassisStartup();
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
-    ChassisTargetCalculation(
-        r_col * remote::chassis_speed_rate, -r_row * remote::chassis_speed_rate,
-        fabs(rc.channel_.dial_wheel) > 10 ? SpinningTop::ON : SpinningTop::OFF);
-    chassis.SetTarget(target_velocity, target_yaw_velocity, chassis_error);
+    const bool rc_spin_enabled = fabs(rc.channel_.dial_wheel) > 10;
+    if (rc_spin_enabled) {
+      chassis.SpinOn(WheelLeggedChassis::SpinMode::MANUAL);
+    } else {
+      chassis.SpinOff();
+    }
+    ChassisTargetCalculation(r_col * remote::chassis_speed_rate,
+                             -r_row * remote::chassis_speed_rate,
+                             rc.channel_.dial_wheel);
+    ApplyChassisControl();
     chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
 #if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_NATIONAL_GOLD
      chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::JUMP_STAIR);
@@ -621,13 +564,12 @@ void robotControl(void) {
     gimbalChassisStartup();
     // 新切换到键鼠档初始化
     if (last_rc_switch.l != rc.switch_.l || last_rc_switch.r != rc.switch_.r) {
-      spinning_mode = SpinningTop::OFF;
       chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::LOWEST);
       chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
       chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
       chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
       chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::SLOPE);
-      chassis.ForceNormal();
+      chassis.ForceNormal();  // 统一清场
       cv_comm.mode_ = CVMode::AUTOAIM;
     }
 
@@ -641,26 +583,19 @@ void robotControl(void) {
     if (IsPressed(KEY_CONFIGURE)) {
     } else {
       if (IsPressed(KEY_RESET)) {
-        spinning_mode = SpinningTop::OFF;
-        fixed_speed_mode = false;
+        chassis.ForceNormal();
       } else if (IsPressed(KEY_TOP)) {
-        spinning_mode = SpinningTop::ON;
-        chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
-        chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
         chassis.ForceNormal();
+        chassis.SpinOn(WheelLeggedChassis::SpinMode::VARIABLE);
         chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::TOP);
         chassis.SetDisplacementMode(
             WheelLeggedChassis::Displacement::NO_CONTROL);
-        fixed_speed_mode = false;
       } else if (IsPressed(KEY_TOP_FIXED)) {
-        spinning_mode = SpinningTop::ON;
-        chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
-        chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
         chassis.ForceNormal();
+        chassis.SpinOn(WheelLeggedChassis::SpinMode::NORMAL);
         chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::TOP);
         chassis.SetDisplacementMode(
             WheelLeggedChassis::Displacement::NO_CONTROL);
-        fixed_speed_mode = true;
       }
     }
 
@@ -669,7 +604,8 @@ void robotControl(void) {
     } else {
       if (IsPressed(KEY_ENERGY)) {
         cv_comm.mode_ = CVMode::ENERGY;
-        chassis.CrawlStart();
+        chassis.ForceNormal();  // 退出所有特殊模式
+        chassis.CrawlStart();   // 切入两轮车
         // chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
         // chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
         // chassis.ForceNormal();
@@ -696,7 +632,7 @@ void robotControl(void) {
     if (IsPressed(KEY_CONFIGURE)) {
     } else {
       if (IsPressed(KEY_FLY) && !IsPressed(KEY_SLOPE) &&
-          spinning_mode == SpinningTop::OFF &&
+          chassis.GetChassisState() != WheelLeggedChassis::ChassisMode::SPIN &&
           cv_comm.mode_ == CVMode::AUTOAIM && chassis.IfFlyReady()) {
         chassis.SetFlyMode(WheelLeggedChassis::FlyMode::ON);
         chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
@@ -712,34 +648,36 @@ void robotControl(void) {
     if (IsPressed(KEY_CONFIGURE)) {
     } else {
       if (IsNewPressed(KEY_SLOPE) && !IsPressed(KEY_FLY) &&
-          spinning_mode == SpinningTop::OFF &&
+          chassis.GetChassisState() != WheelLeggedChassis::ChassisMode::SPIN &&
           cv_comm.mode_ == CVMode::AUTOAIM && chassis.IfSlopeReady()) {
         chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
         chassis.ForceNormal();
         chassis.SetDisplacementMode(
             WheelLeggedChassis::Displacement::NO_CONTROL);
       } else if (!IsPressed(KEY_SLOPE) || IsPressed(KEY_FLY) ||
-                 spinning_mode == SpinningTop::ON || cv_comm.mode_ != CVMode::AUTOAIM ||
-                 !chassis.IfSlopeReady()) {
+                 chassis.GetChassisState() == WheelLeggedChassis::ChassisMode::SPIN ||
+                 cv_comm.mode_ != CVMode::AUTOAIM || !chassis.IfSlopeReady()) {
         chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
       }
     }
-    //挡边模式
+    // 挡边模式
     if (IsPressed(KEY_CONFIGURE)) {
-    }  else {
-        if (IsPressed(KEY_EDGE) && spinning_mode == SpinningTop::OFF
-          && chassis.IfStepReady()) {
+    } else {
+      if (IsPressed(KEY_EDGE) &&
+          chassis.GetChassisState() != WheelLeggedChassis::ChassisMode::SPIN &&
+          chassis.IfStepReady()) {
         chassis.Step50Start();
         chassis.SetDisplacementMode(
         WheelLeggedChassis::Displacement::NO_CONTROL);
         } else if (IsPressed(KEY_RESET)) {
                 chassis.ForceNormal();
-          }
         }
+    }
     // 台阶模式
     if (IsPressed(KEY_CONFIGURE)) {
     } else {
-      if (IsPressed(KEY_STEP) && spinning_mode == SpinningTop::OFF &&
+      if (IsPressed(KEY_STEP) &&
+          chassis.GetChassisState() != WheelLeggedChassis::ChassisMode::SPIN &&
           cv_comm.mode_ == CVMode::AUTOAIM && chassis.IfStepReady()) {
         chassis.StepStart();
       } else if (IsPressed(KEY_RESET)) {
@@ -771,7 +709,8 @@ void robotControl(void) {
           chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::JUMP_STAIR);
         }
       }
-      if (IsPressed(KEY_JUMP) && spinning_mode == SpinningTop::OFF &&
+      if (IsPressed(KEY_JUMP) &&
+          chassis.GetChassisState() != WheelLeggedChassis::ChassisMode::SPIN &&
           cv_comm.mode_ == CVMode::AUTOAIM && chassis.IfJumpReady()) {
         chassis.JumpStart();
       } else if (IsPressed(KEY_RESET)) {
@@ -784,16 +723,17 @@ void robotControl(void) {
     } else {
       if (IsPressed(KEY_TALL) && spinning_mode == SpinningTop::OFF &&
           cv_comm.mode_ == CVMode::AUTOAIM && chassis.IfTallReady()) {
-        chassis.tall_mode_ = WheelLeggedChassis::TallMode::ON;
+        chassis.SetTallMode(WheelLeggedChassis::TallMode::ON);
       } else {
-        chassis.tall_mode_ = WheelLeggedChassis::TallMode::OFF;
+        chassis.SetTallMode(WheelLeggedChassis::TallMode::OFF);
       }
     }*/
 
     // 定心模式
     if (IsPressed(KEY_CONFIGURE)) {
     } else {
-      if (IsPressed(KEY_DISPLACE) && spinning_mode == SpinningTop::OFF &&
+      if (IsPressed(KEY_DISPLACE) &&
+          chassis.GetChassisState() != WheelLeggedChassis::ChassisMode::SPIN &&
           chassis.IfDispReady()) {
         chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::CONTROL);
       } else if (IsPressed(KEY_RESET)) {
@@ -858,8 +798,8 @@ void robotControl(void) {
         }
       }
     }
-    ChassisTargetCalculation(velocity_x, velocity_y, spinning_mode);
-    chassis.SetTarget(target_velocity, target_yaw_velocity, chassis_error);
+    ChassisTargetCalculation(velocity_x, velocity_y);
+    ApplyChassisControl();
 
     // 云台控制
     // ------------------------------------------------------------------------

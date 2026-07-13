@@ -36,8 +36,14 @@ public:
   void detect_off();
 
   void fsm(WheelLeggedChassis& chassis);
-  void reference(WheelLeggedChassis& chassis);
-  void controller(WheelLeggedChassis& chassis);
+  void reference(WheelLeggedChassis& chassis);   // 写 x_d_
+  void controller(WheelLeggedChassis& chassis);  // 写控制量
+
+  // 腿长参考（供 chassis::ReferenceLegLength 调用）
+  float reference_leg_length(float base_length) const;
+
+  // 挡边收腿力补偿（供 controller 调用，独立拆分）
+  void compensate_leg_force(WheelLeggedChassis& chassis);
 
 private:
   bool left_hit_edge();

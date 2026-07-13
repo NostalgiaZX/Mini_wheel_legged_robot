@@ -13,6 +13,8 @@ Wheel-Legged-Robot-2025/
 ├── app/                    # 应用层：控制逻辑、任务调度
 │   ├── control.cpp/h       # 主控制循环与状态管理
 │   ├── wheel_legged_chassis.cpp/h  # 轮腿底盘运动控制（LQR + VMC）
+│   ├── chassis_utility/      # 底盘子功能模块
+│   │   └── spin.cpp/h        #   小陀螺模式控制（FSM + 参考生成 + 堡垒检测）
 │   ├── gimbal.cpp/h        # 云台双轴控制
 │   ├── shoot.cpp/h         # 发射机构控制
 │   ├── autoaim.cpp/h       # 视觉辅助自瞄
@@ -157,6 +159,22 @@ Wheel-Legged-Robot-2025/
                     ↓
          CAN 总线 → 电机力矩指令
 ```
+
+### 小陀螺 (Spin)
+
+小陀螺是 `ChassisMode::SPIN` 下的子模式系统，代码位于 `app/chassis_utility/spin.h/.cpp`，通过 `friend class Spin` 与底盘解耦协作。
+
+| 子模式 | 触发方式 | 行为 |
+|--------|----------|------|
+| `NORMAL` | 键鼠 `E` / 导航指令 | 匀速旋转，转速根据电容电压和功率限制动态调整（≤15 rad/s） |
+| `MANUAL` | 遥控器拨轮 | 手动控制转速，拨轮值 / 660 映射到最大转速 |
+| `VARIABLE` | 键鼠 `Q` | 变速模式：低速时加速、高速时减速，循环切换 |
+| `INCLINE` | （保留，未映射键位） | 倾斜旋转，车体随旋转方向倾斜 |
+| `ON_FORTRESS` | 自动检测 | 堡垒地形锁定：检测到站上堡垒后自动切低速旋转 + 降腿长 |
+
+**堡垒检测**：基于左右腿长的滑窗方差算法（窗口 50 帧，10ms 降采样，连续 15 帧触发确认）。
+
+**架构**：`Spin` 类封装了 FSM、参考生成、控制器和堡垒检测，`WheelLeggedChassis` 通过 `Spin spin_` 成员持有并在 `Handle()` / `Reference()` / `Controller()` 中委托调用。
 
 ### 能量管理
 
@@ -326,5 +344,7 @@ Wheel-Legged-Robot-2025/
 - [ ] 翻转恢复功能代码冗余，需要重构
 - [ ] TOF 传感器坡度检测稳定性不足，与传感器硬件性能相关，待评估替代方案
 - [ ] 导航模式待优化
+- [ ] **代码拆分**：仿照 Spin 将 STEP 逻辑从 `wheel_legged_chassis.cpp` 拆分为独立模块（`StepFSM` / `ReferenceStep` / step 腿长控制等）
+- [ ] **代码拆分**：仿照 Spin 将 JUMP 逻辑从 `wheel_legged_chassis.cpp` 拆分为独立模块（`JumpFSM` / `ReferenceJump` / jump 腿长控制等）
 
 ---
