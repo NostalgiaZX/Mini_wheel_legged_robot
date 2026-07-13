@@ -3023,13 +3023,10 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
       tof_left_working_flag = false;
       tof_right_working_flag = false;
     }
-    float period=tof_comm->connect_.freq()!=0? 1.f/tof_comm->connect_.freq() : 0.033f;
     left_data_available_flag =
-        IsTofAvailable(left_last_dis, left_reject_count, left_dis, s_dot, period,
-                       tof_left_working_flag);
+        IsTofAvailable(left_reject_count, left_dis, tof_left_working_flag);
     right_data_available_flag =
-        IsTofAvailable(right_last_dis, right_reject_count, right_dis, s_dot,
-                       period, tof_right_working_flag);
+        IsTofAvailable(right_reject_count, right_dis, tof_right_working_flag);
     if (!left_data_available_flag && right_data_available_flag) {
       left_dis = right_dis;
     } else if (left_data_available_flag && !right_data_available_flag) {
@@ -3060,8 +3057,9 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
   closet_dis = center_dis - 0.5f * tof_kalman_filter_data.differ_dis;
 }
 
-bool WheelLeggedChassis::TofData::IsTofAvailable(float& last_dis,uint8_t& reject_count,
-                         float new_dis, float s_dot,float period,bool working_flag) {
+bool WheelLeggedChassis::TofData::IsTofAvailable(uint8_t& reject_count,
+                                                 float new_dis,
+                                                 bool working_flag) {
   const uint8_t max_abandon_num = 10;
   if (!working_flag) {
     if (reject_count < max_abandon_num) {
@@ -3069,13 +3067,15 @@ bool WheelLeggedChassis::TofData::IsTofAvailable(float& last_dis,uint8_t& reject
     }
     return false;
   }
-  const bool is_aligned = fabs(new_dis - center_dis) < 0.3f;
+  const bool is_aligned =
+      fabs(new_dis - center_dis) < 0.15f + reject_count * 0.02f;
   if (is_aligned) {
-    last_dis = new_dis;
     reject_count = 0;
     return true;
   }
-  ++reject_count;
+  if (reject_count < max_abandon_num) {
+    reject_count++;
+  }
   return false;
 }
 
@@ -3099,8 +3099,6 @@ void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
   tof_kalman_filter_data.right_dis_ = right_dis;
   tof_kalman_filter_data.differ_dis = error_dis;
   tof_kalman_filter_data.center_dis_ = (left_dis + right_dis) / 2.f;
-  left_last_dis = left_dis;
-  right_last_dis = right_dis;
   left_reject_count = 0;
   right_reject_count = 0;
   center_dis = (left_dis + right_dis) / 2.f;

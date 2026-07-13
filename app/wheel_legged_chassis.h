@@ -727,8 +727,6 @@ class WheelLeggedChassis {
     float error_dis;   // 左右tof测距差值
     float center_dis;  // 底盘中心距离
     float closet_dis;
-    float left_last_dis = 0.f;
-    float right_last_dis = 0.f;
     uint8_t left_reject_count = 0;
     uint8_t right_reject_count = 0;
     bool left_data_available_flag = false;
@@ -817,8 +815,7 @@ class WheelLeggedChassis {
                 float theta_b,
                 JumpTarget jump_target_);  // 处理tof数据, called in Observer()
     void reset(TOFComm* tof_comm);  // 重置tof数据, called when prepare for jump
-    bool IsTofAvailable(float& last_dis, uint8_t& reject_count, float new_dis,
-                        float s_dot, float period, bool working_flag);
+    bool IsTofAvailable(uint8_t& reject_count, float new_dis, bool working_flag);
   } tof_data_;
 
   struct PowerControl {
