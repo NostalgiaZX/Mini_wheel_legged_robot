@@ -2824,7 +2824,7 @@ float WheelLeggedChassis::SpringEquivalentForce(const float l) const {
     spring_force = 2094.45f * powf(l, 3) - 3091.28f * powf(l, 2) +
                    1408.375f * l - 65.91f - 1000 * powf((l - 0.4f), 3);
   } else if (spring_type_ == SpringType::MPA15_NEW_LEG){
-    spring_force = -35119.7579f * powf(l, 3) +24346.4044f * powf(l, 2) -5854.27891f * l +636.986621f;
+    spring_force = - 3164.8632f * powf(l, 3) + 2324.0738f * powf(l, 2) - 868.2419f * l + 307.7776f;
   }
   return spring_force;
 }
