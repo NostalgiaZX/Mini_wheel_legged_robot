@@ -107,8 +107,11 @@ void Spin::reset_fortress_detection() {
 void Spin::fsm(WheelLeggedChassis& chassis) {
   // 只在小陀螺模式内做子模式转移
   if (chassis.chassis_mode_ != WheelLeggedChassis::ChassisMode::SPIN) {
+    chassis.model_adapt_.k = 0.3f;  // 恢复默认值
     reset_fortress_detection();
     return;
+  } else {
+    chassis.model_adapt_.k = 0.f;
   }
 
   // 站上堡垒地形 -> 锁定 ON_FORTRESS 并保持
