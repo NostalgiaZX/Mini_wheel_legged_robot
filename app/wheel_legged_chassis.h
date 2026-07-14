@@ -309,7 +309,7 @@ class WheelLeggedChassis {
   };
 
   struct ModelAdapt {
-    float k = 3.f; // TODO 调数值
+    float k = 0.25f; // TODO 调数值
     float wheel_speed_actual_l, wheel_speed_actual_r;
     float T_wl_compensate, T_wr_compensate;
   };
