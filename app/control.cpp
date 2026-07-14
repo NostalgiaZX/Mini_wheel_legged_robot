@@ -495,7 +495,7 @@ void robotControl(void) {
     ApplyChassisControl();
     chassis.SetFlyMode(WheelLeggedChassis::FlyMode::OFF);
 #if ROBOT_NATIONAL_SILVER || ROBOT_NATIONAL_BLACK || ROBOT_NATIONAL_GOLD
-     chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::JUMP_STAIR);
+     chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::SLOPE);
      //if (rc.channel_.dial_wheel < -200) {
      //  chassis.JumpStart();
      //} else if (rc.channel_.dial_wheel > 200) {
