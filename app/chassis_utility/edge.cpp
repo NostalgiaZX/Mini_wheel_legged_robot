@@ -33,8 +33,6 @@ void Edge::reset() {
   detect_enabled_ = false;
   left_handling_start_tick_ = 0;
   right_handling_start_tick_ = 0;
-  left_cooldown_start_tick_ = 0;
-  right_cooldown_start_tick_ = 0;
 }
 
 void Edge::detect_on() {
@@ -56,7 +54,7 @@ bool Edge::left_hit_edge(WheelLeggedChassis& chassis) {
   bool impact_z = fabs(chassis.body_imu_->azWorld()) > 4.f;          // 正对
   bool impact_x = fabs(chassis.body_imu_->wxWorld()) > 25.f;         // 斜对
   return (drop > param_.speed_decrease_threshold) &&
-         (current < param_.speed_min_threshold);
+         (current < param_.speed_min_threshold) && (impact_z || impact_x);
 }
 
 bool Edge::right_hit_edge(WheelLeggedChassis& chassis) {
@@ -67,7 +65,7 @@ bool Edge::right_hit_edge(WheelLeggedChassis& chassis) {
   bool impact_z = fabs(chassis.body_imu_->azWorld()) > 4.f;          // 正对
   bool impact_x = fabs(chassis.body_imu_->wxWorld()) > 25.f;         // 斜对
   return (drop > param_.speed_decrease_threshold) &&
-         (current < param_.speed_min_threshold);
+         (current < param_.speed_min_threshold) && (impact_z || impact_x);
 }
 
 void Edge::fsm(WheelLeggedChassis& chassis) {
@@ -75,7 +73,6 @@ void Edge::fsm(WheelLeggedChassis& chassis) {
 
   auto mode = chassis.GetChassisState();
   if (mode != WheelLeggedChassis::ChassisMode::STEP_50) {
-    chassis.step_flag_ = false;
     detect_off();
     return;
   }
@@ -95,12 +92,10 @@ void Edge::fsm(WheelLeggedChassis& chassis) {
   // 每腿状态转换，使用 HAL_GetTick 计时
   uint32_t now = HAL_GetTick();
   if (l_hit && left_state_ == EdgeState::DETECTING) {
-    chassis.step_flag_ = true;
     left_state_ = EdgeState::HANDLING;
     left_handling_start_tick_ = now;
   }
   if (r_hit && right_state_ == EdgeState::DETECTING) {
-    chassis.step_flag_ = true;
     right_state_ = EdgeState::HANDLING;
     right_handling_start_tick_ = now;
   }
@@ -119,16 +114,12 @@ void Edge::fsm(WheelLeggedChassis& chassis) {
   // COOLDOWN 超时 → 回到 DETECTING 继续监控
   if (left_state_ == EdgeState::COOLDOWN &&
       now - left_cooldown_start_tick_ > param_.cooldown_time) {
-    chassis.step_flag_ = false;
     left_state_ = EdgeState::DETECTING;
   }
   if (right_state_ == EdgeState::COOLDOWN &&
       now - right_cooldown_start_tick_ > param_.cooldown_time) {
-    chassis.step_flag_ = false;
     right_state_ = EdgeState::DETECTING;
   }
-
-
 }
 
 void Edge::reference(WheelLeggedChassis& chassis) {
@@ -137,7 +128,7 @@ void Edge::reference(WheelLeggedChassis& chassis) {
   // 挡边模式下车身前倾 5°，减少磕前导轮可能
   chassis.x_d_.theta_b = math::deg2rad(5.f);
   if (left_state_ == EdgeState::COOLDOWN || right_state_ == EdgeState::COOLDOWN) {
-    chassis.x_d_.s_dot = 1.0f;
+    chassis.x_d_.s_dot = 0.8f;
   }
 }
 
@@ -166,11 +157,6 @@ void Edge::controller(WheelLeggedChassis& chassis) {
 
 void Edge::compensate_leg_force(WheelLeggedChassis& chassis) {
   // HANDLING 状态下叠加收腿力（-200N，50ms 窗口）
-  if (left_state_ == EdgeState::HANDLING && right_state_ == EdgeState::HANDLING) {
-    chassis.F_v_l_ -= param_.leg_force_compensate;
-    chassis.F_v_l_ -= param_.leg_force_compensate;
-    return;
-  }
   if (left_state_ == EdgeState::HANDLING) {
     chassis.F_v_l_ -= param_.leg_force_compensate;
   }
