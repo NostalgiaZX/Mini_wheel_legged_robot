@@ -674,7 +674,7 @@ void WheelLeggedChassis::JumpFSM() {
       //      } else if (tof_data_.center_dis < jump_target_distance_ + 0.06f) {
       //        chassis_mode_ = ChassisMode::JUMP_JUMP;
       //      }
-      if (tof_data_.center_dis < jump_target_distance_ && tof_data_.center_dis > jump_target_distance_ - 0.08f) {
+      if (tof_data_.center_dis < jump_target_distance_ && tof_data_.center_dis > jump_target_distance_ - 0.20f) {
         chassis_mode_ = ChassisMode::JUMP_JUMP;
       }
       // 姿态不稳终止跳跃
