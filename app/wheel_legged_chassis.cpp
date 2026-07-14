@@ -12,6 +12,7 @@
 #include <cmath>
 
 #include "app/_robot_switch.h"
+#include "app/chassis_parameter/leg_inertia_table.h"
 #include "app/motor_monitor.h"
 #include "base/common/math.h"
 
@@ -93,6 +94,14 @@ void WheelLeggedChassis::Initialize() {
   roll_position_controller_.reset();
   roll_velocity_controller_.reset();
   leg_angle_difference_limit_.reset();
+
+  momentum_observer_l_.m_inertia = momentum_observer_r_.m_inertia =
+      p_.m_w + 0.25f * p_.m_l;
+  momentum_observer_l_.m_grav = momentum_observer_r_.m_grav =
+      p_.m_w + 0.5f * p_.m_l;
+  momentum_observer_l_.m_wheel = momentum_observer_r_.m_wheel = p_.m_w;
+  momentum_observer_l_.reset();
+  momentum_observer_r_.reset();
 
   crawl_wheel_left_controller_.reset();
   crawl_wheel_right_controller_.reset();
@@ -342,6 +351,8 @@ void WheelLeggedChassis::Handle() {
   }
   StartupFSM();
   last_work_mode_ = work_mode_;
+
+  ExternalVirtualForce();
 
   // 最终发送给关节的力矩
   SetMotorTorque();
@@ -1284,6 +1295,105 @@ void WheelLeggedChassis::VirtualModelControl() {
   v_r_.T_h = T_hip_r_meas + T_knee_r_meas;
 }
 
+void WheelLeggedChassis::ExternalVirtualForce() {
+  // 广义动量观测器 :
+  //   在虚拟腿广义坐标 q = [l, theta_l] 上估计外部广义力 tau_ext = [F_ext, T_h_ext]。
+  //
+  //   动力学:  M(q) q̈ + C(q,q̇) q̇ + G(q) = tau_app + tau_ext
+  //   广义动量 p = M(q) q̇, 利用 Ṁ = C + Cᵀ 得
+  //            ṗ = tau_app + tau_ext + Cᵀ q̇ − G
+  //   观测器:  r = K_O ( p − ∫(tau_app + Cᵀq̇ − G + r) dt )
+  //            求导⟹  ṙ = K_O (tau_ext − r)   —— tau_ext 的一阶低通估计, 带宽 K_O。
+  //
+  //   点质量极坐标模型 —— 腿简化为偏心连杆:
+  //     腿质量 m_l 集中于连杆中心(半径 l/2), 轮质量 m_w 于末端(半径 l)。
+  //     动能权重 Σmᵢcᵢ² ⟹ 惯量等效质量 m_I = m_w + m_l/4  (径向平动)
+  //     势能权重 Σmᵢcᵢ  ⟹ 重力等效质量 m_g = m_w + m_l/2   (偏心故 m_I ≠ m_g)
+  //     摆动通道转动惯量 J(l) = I_leg(l)[见 legInertia 表格] + m_w·l²
+  //     M = diag(m_I, J(l))
+  //     Cᵀq̇ − G = [ ½·J'(l)·θ̇² − m_g·g·cosθ ,  m_g·g·l·sinθ ]ᵀ
+  //   q 的共轭广义力恰为 [F(径向力 N), T_h(摆动扭矩 N·m)], 与 VMC 的 v_*_ 对应。
+  //
+  //   applied 广义力 tau_app 取 VMC 从"实测电流"反解得到的 v_l_/v_r_
+  //   (即电机真实施加的虚拟力), 不做"测量−指令"相减 —— 观测器扣除的是模型
+  //   (重力 + 科氏/离心), 而非伺服指令, 故理想力矩源下仍能检出外力。
+  //
+  //   自动纠偏: 该腿离地(ground_factor 低)时不存在真实外载, 残差应为 0,
+  //     此时把残余偏置缓慢学入 bias_ 并在输出扣除, 消除稳态漂移;
+  //     落地时门控关闭, 避免把地面支持力当偏置学掉。
+  //   依赖 v_l_/v_r_, 必须在 VirtualModelControl() 之后调用。
+  constexpr float dt = 1e-3f;  // 主循环 1kHz
+  // 地面支持力占比低于阈值视为该腿腾空, 允许纠偏
+  constexpr float kAirborneGroundFactor = 0.05f;
+  const bool airborne_l = ground_factor_l_ < kAirborneGroundFactor;
+  const bool airborne_r = ground_factor_r_ < kAirborneGroundFactor;
+
+  UpdateMomentumObserver(momentum_observer_l_, v_l_, v_l_ext_, l_.l_l,
+                         l_.l_l_dot, x_.theta_ll, x_.theta_ll_dot, airborne_l,
+                         dt);
+  UpdateMomentumObserver(momentum_observer_r_, v_r_, v_r_ext_, l_.l_r,
+                         l_.l_r_dot, x_.theta_lr, x_.theta_lr_dot, airborne_r,
+                         dt);
+}
+
+void WheelLeggedChassis::UpdateMomentumObserver(MomentumObserver& obs,
+                                                const VirtualVector& v_applied,
+                                                VirtualVector& v_ext, float l,
+                                                float l_dot, float theta,
+                                                float theta_dot,
+                                                bool allow_bias_update,
+                                                float dt) {
+  const float m_I = obs.m_inertia;  // 惯量等效质量 m_w + m_l/4
+  const float m_g = obs.m_grav;     // 重力等效质量 m_w + m_l/2
+  const float m_w = obs.m_wheel;    // 轮质量 (摆动通道末端点质量)
+  const float g = p_.g;
+
+  // 摆动(θ)通道转动惯量 J(l) = I_leg(l)[查表, 腿组件绕髋] + m_w·l² (轮末端点质量)
+  const float J = leg_inertia_table::interp(l) + m_w * l * l;
+  // dJ/dl = I_leg'(l) + 2·m_w·l, 用于径向离心项 ½·J'·θ̇²
+  const float J_prime = leg_inertia_table::interpDeriv(l) + 2.f * m_w * l;
+
+  // 广义动量 p = M q̇ = [ m_I·l̇ , J(l)·θ̇ ]
+  const float p_F = m_I * l_dot;
+  const float p_Th = J * theta_dot;
+
+  // 首个周期用当前动量初始化积分项, 使残差从 0 起步, 避免上电冲激
+  if (!obs.initialized) {
+    obs.integral_F = p_F;
+    obs.integral_Th = p_Th;
+    obs.initialized = true;
+    v_ext.F = 0.f;
+    v_ext.T_h = 0.f;
+    return;
+  }
+
+  // 残差 r = K_O (p − integral)  —— 外部广义力 (含模型偏置) 的一阶低通估计
+  const float r_F = obs.k_o_F * (p_F - obs.integral_F);
+  const float r_Th = obs.k_o_Th * (p_Th - obs.integral_Th);
+
+  // Cᵀq̇ − G (按 M=diag(m_I, J(l)) 由 Christoffel 推得):
+  //   径向 = ½·J'(l)·θ̇² − m_g·g·cosθ ;  摆动 = m_g·g·l·sinθ
+  const float coriolis_gravity_F =
+      0.5f * J_prime * theta_dot * theta_dot - m_g * g * cosf(theta);
+  const float coriolis_gravity_Th = m_g * g * l * sinf(theta);
+
+  // integral += (tau_app + (Cᵀq̇ − G) + r) dt
+  obs.integral_F += (v_applied.F + coriolis_gravity_F + r_F) * dt;
+  obs.integral_Th += (v_applied.T_h + coriolis_gravity_Th + r_Th) * dt;
+  constexpr float kBiasQuasiStaticLDot = 0.03f;    // m/s
+  constexpr float kBiasQuasiStaticThDot = 0.15f;   // rad/s
+  constexpr float kBiasAdaptGain = 1.f;           // rad/s, 偏置学习带宽(时间常数~2s)
+  if (allow_bias_update && fabsf(l_dot) < kBiasQuasiStaticLDot &&
+      fabsf(theta_dot) < kBiasQuasiStaticThDot) {
+    obs.bias_F += kBiasAdaptGain * (r_F - obs.bias_F) * dt;
+    obs.bias_Th += kBiasAdaptGain * (r_Th - obs.bias_Th) * dt;
+  }
+
+  // 扣除偏置后输出净外部广义力
+  v_ext.F = r_F - obs.bias_F;
+  v_ext.T_h = r_Th - obs.bias_Th;
+}
+
 void WheelLeggedChassis::AddLegLength(float delta) {
   target_height_ = math::limit(target_height_ + delta, kLimit_.leg_length_min,
                                kLimit_.leg_length_max);
@@ -1647,9 +1757,9 @@ void WheelLeggedChassis::StartupFSM() {
     }
 
   } else if (startup_state_ == StartupState::ADJUST_LEG_ANGLE) {
-    if (fabs(x_.theta_ll) < 0.4f && fabs(x_.theta_lr) < 0.4f &&
+    if (fabs(x_.theta_ll) < 0.3f && fabs(x_.theta_lr) < 0.3f &&
         l_.l_l < 0.22f && l_.l_r < 0.22f &&
-        fabs(x_.theta_ll_dot) < 1.5f && fabs(x_.theta_lr_dot) < 1.5f) {
+        fabs(x_.theta_ll_dot) < 1.0f && fabs(x_.theta_lr_dot) < 1.0f) {
       chassis_start_tick_ = HAL_GetTick();
       startup_state_ = StartupState::STARTUP_FINISHED;
     } else if (IfRotateNeeded()) {

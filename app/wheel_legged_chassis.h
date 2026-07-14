@@ -344,6 +344,8 @@ class WheelLeggedChassis {
 
   StateVector x() { return x_; }
   LegState l() { return l_; }
+  VirtualVector leftExternalForce() const { return v_l_ext_; }
+  VirtualVector rightExternalForce() const { return v_r_ext_; }
   // ChassisMode StepClassificaiton() {
 
   // }
@@ -423,6 +425,7 @@ class WheelLeggedChassis {
   void HipTorqueCompensation();              // 两条腿的角度差的力矩补偿
   void SupportForce(SupportForceMode mode);  // 计算虚拟支持力
   void VirtualModelControl();  // 将转矩和虚拟支持力映射到关节电机力矩
+  void ExternalVirtualForce();
 
   void SetMotorTorque();  // 设置"最终"发送给电机的力矩
   void Predictor();  // Calculate the predicted changing rate of state vector
@@ -535,6 +538,31 @@ class WheelLeggedChassis {
   ControlVector u_;       // Control Vector
   VirtualVector v_l_;     // Feedback virtual support force and torque of hip
   VirtualVector v_r_;     // Feedback virtual support force and torque of hip
+  VirtualVector v_l_ext_;  // 左腿外部广义力估计 (径向力 N / 摆杆扭矩 N·m), 见 ExternalVirtualForce()
+  VirtualVector v_r_ext_;  // 右腿外部广义力估计 (径向力 N / 摆杆扭矩 N·m), 见 ExternalVirtualForce()
+
+  struct MomentumObserver {
+    float m_inertia = 0.f;   // 惯量等效质量 m_w + m_l/4 (kg), 构造时由整车参数赋值
+    float m_grav = 0.f;      // 重力等效质量 m_w + m_l/2 (kg), 构造时由整车参数赋值
+    float m_wheel = 0.f;     // 轮质量 m_w (kg), 用于摆动通道末端点质量惯量 m_w*l^2
+    float k_o_F = 20.f;      // 径向力通道观测增益 (rad/s), 即估计带宽
+    float k_o_Th = 20.f;     // 摆动扭矩通道观测增益 (rad/s)
+    float integral_F = 0.f;  // 径向通道积分项 ∫(F_app + coriolis−gravity + r) dt
+    float integral_Th = 0.f; // 摆动通道积分项
+    float bias_F = 0.f;      // 径向通道自动纠偏偏置估计 (N)
+    float bias_Th = 0.f;     // 摆动通道自动纠偏偏置估计 (N·m)
+    bool initialized = false;
+    void reset() {
+      integral_F = integral_Th = 0.f;
+      initialized = false;
+      // 注: bias_ 不在此清零, 跨起身/模式切换保留已学到的偏置
+    }
+  } momentum_observer_l_, momentum_observer_r_;
+  void UpdateMomentumObserver(MomentumObserver& obs,
+                              const VirtualVector& v_applied,
+                              VirtualVector& v_ext, float l, float l_dot,
+                              float theta, float theta_dot,
+                              bool allow_bias_update, float dt);
   LegState l_;            // Feedback leg state
   LegState l_d_;          // Reference leg state
   float target_height_;   // User target leg length
