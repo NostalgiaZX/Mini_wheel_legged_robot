@@ -105,8 +105,6 @@ void WheelLeggedChassis::Initialize() {
   a_x_imu_ = a_x_wheel_ = 0.f;
   // Initialize counters
   zero_calibrated_count = 0;
-
-  tof_data_.reset(this->tof_comm_);
 }
 
 void WheelLeggedChassis::StartupController() {
@@ -547,6 +545,9 @@ void WheelLeggedChassis::Observer() {
   // tof data process
   tof_data_.handle(x_.s_dot, x_.phi_dot, tof_comm_, l_.height, x_.theta_b,
                    jump_target_);
+  /*if (tof_data_.reset_flag) {
+    tof_data_.reset(tof_comm_);
+  }*/
 }
 
 float WheelLeggedChassis::DataFusionObserver::calc_s_dot(float velocity,
@@ -640,7 +641,6 @@ void WheelLeggedChassis::JumpFSM() {
     //    }
     if (tof_data_.reset_flag) {
       tof_data_.reset(tof_comm_);
-      tof_data_.reset_flag = false;
     }
 
     float jump_speed_threshold = 2.f;
@@ -657,8 +657,7 @@ void WheelLeggedChassis::JumpFSM() {
     }
     // TOF数据重置后, 进行跳跃判断
     if (!tof_data_.reset_flag && tof_comm_->connect_.check() &&
-        l_.height < 0.18f && x_.s_dot > jump_speed_threshold
-        && tof_data_.data_available_flag) {
+        l_.height < 0.18f && x_.s_dot > jump_speed_threshold) {
       //      if (jump_target_ == JumpTarget::STEP200 &&
       //          tof_data_.closet_dis < jump_target_distance_ + 0.06f) {
       //        chassis_mode_ = ChassisMode::JUMP_JUMP;
@@ -3009,12 +3008,14 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
     // left and right distance (raw measurements, only refresh on new frame)
     left_dis = raw_dis_left * 0.001f + tof_offset + left_offset;
     right_dis = raw_dis_right * 0.001f + tof_offset + right_offset;
-    if (left_dis > tof_error_distance || raw_dis_left ==  0) {
+    if (left_dis > tof_error_distance || left_dis < tof_error_distance_min ||
+        raw_dis_left == 0) {
       tof_left_working_flag = false;
     } else {
       tof_left_working_flag = true;
     }
-    if (right_dis > tof_error_distance || raw_dis_right == 0){
+    if (right_dis > tof_error_distance || right_dis < tof_error_distance_min ||
+        raw_dis_right == 0) {
       tof_right_working_flag = false;
     } else {
       tof_right_working_flag = true;
@@ -3023,10 +3024,14 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
       tof_left_working_flag = false;
       tof_right_working_flag = false;
     }
-    left_data_available_flag =
-        IsTofAvailable(left_reject_count, left_dis, tof_left_working_flag);
-    right_data_available_flag =
-        IsTofAvailable(right_reject_count, right_dis, tof_right_working_flag);
+    bool need_reset = false;
+    left_data_available_flag = IsTofAvailable(
+        left_reject_count, left_dis, tof_left_working_flag, need_reset);
+    right_data_available_flag = IsTofAvailable(
+        right_reject_count, right_dis, tof_right_working_flag, need_reset);
+    if (need_reset) {
+      reset_flag = true;
+    }
     if (!left_data_available_flag && right_data_available_flag) {
       left_dis = right_dis;
     } else if (left_data_available_flag && !right_data_available_flag) {
@@ -3059,16 +3064,14 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
 
 bool WheelLeggedChassis::TofData::IsTofAvailable(uint8_t& reject_count,
                                                  float new_dis,
-                                                 bool working_flag) {
-  const uint8_t max_abandon_num = 10;
+                                                 bool working_flag,
+                                                 bool& need_reset) {
+  const uint8_t max_abandon_num = 15;
   if (!working_flag) {
-    if (reject_count < max_abandon_num) {
-      reject_count++;
-    }
     return false;
   }
   const bool is_aligned =
-      fabs(new_dis - center_dis) < 0.15f + reject_count * 0.02f;
+      fabs(new_dis - center_dis) < 0.2f + reject_count * 0.01f;
   if (is_aligned) {
     reject_count = 0;
     return true;
@@ -3076,12 +3079,40 @@ bool WheelLeggedChassis::TofData::IsTofAvailable(uint8_t& reject_count,
   if (reject_count < max_abandon_num) {
     reject_count++;
   }
+  if (left_reject_count >= max_abandon_num && right_reject_count >= max_abandon_num) {
+    need_reset = true;
+  }
   return false;
+}
+
+bool WheelLeggedChassis::TofData::IsResetFrameValid(uint16_t raw_left,
+                                                    uint16_t raw_right) const {
+  if (raw_left == 0 || raw_right == 0) {
+    return false;
+  }
+  float l = raw_left * 0.001f + tof_offset + left_offset;
+  float r = raw_right * 0.001f + tof_offset + right_offset;
+  if (fabs(l - r) > tof_max_difference) {
+    return false;
+  }
+  if (l > tof_error_distance || r > tof_error_distance) {
+    return false;
+  }
+  if (l < tof_error_distance_min || r < tof_error_distance_min) {
+    return false;
+  }
+  return true;
 }
 
 void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
   const uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
                  raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
+
+  if (!IsResetFrameValid(raw_dis_left, raw_dis_right)) {
+    reset_flag = true;
+    return;
+  }
+  reset_flag = false;
 
   // reset left and right distance
   left_dis = raw_dis_left * 0.001f + tof_offset + left_offset;

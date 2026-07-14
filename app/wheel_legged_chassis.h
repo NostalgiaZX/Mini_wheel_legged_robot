@@ -734,8 +734,9 @@ class WheelLeggedChassis {
     // filter
     LowPassFilter closest_dis_filter{0.88};
     float tolerate_k = 1.1f;  // 变化率系数
-    float tof_distance_maximum = 4.15f;  // tof测距最大值，超过这个值认为tof失效
-    float tof_error_distance = 4.5f; //VL53L4CX检测到的距离误差较大时，认为tof失效时返回的数据
+    float tof_distance_maximum = 3.0f;  // tof测距最大值，超过这个值认为tof失效
+    float tof_error_distance = 3.0f; //VL53L4CX检测到的距离误差较大时，认为tof失效时返回的数据
+    float tof_error_distance_min = 0.4f; // tof测距最小值，低于此值不会触发跳跃
     float tof_max_difference = 0.4f;
     // 单位 度
     float angle;  // 台阶法向与底盘前进方向的夹角
@@ -815,7 +816,9 @@ class WheelLeggedChassis {
                 float theta_b,
                 JumpTarget jump_target_);  // 处理tof数据, called in Observer()
     void reset(TOFComm* tof_comm);  // 重置tof数据, called when prepare for jump
-    bool IsTofAvailable(uint8_t& reject_count, float new_dis, bool working_flag);
+    bool IsTofAvailable(uint8_t& reject_count, float new_dis, bool working_flag,
+                        bool& need_reset);
+    bool IsResetFrameValid(uint16_t raw_left, uint16_t raw_right) const;
   } tof_data_;
 
   struct PowerControl {
