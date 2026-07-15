@@ -52,6 +52,7 @@ class WheelLeggedChassis {
   };
   enum class SpringType { NO_SPRING, MPA9, MPA12, MPA15, MPA15_GOLD, MPA15_NEW_LEG};
   enum class Displacement { NO_CONTROL, CONTROL };
+  enum class AppliedForceSource { MEASURED_CURRENT, CONTROL_TARGET };
   using SpinMode = ::SpinMode;  // 向后兼容：使用 spin.h 中的全局 SpinMode
   enum class SlopeMode { OFF, ON };
   enum class FlyMode { OFF, ON };
@@ -361,6 +362,9 @@ class WheelLeggedChassis {
   void SetTallMode(TallMode mode) { tall_mode_ = mode; }
   TallMode GetTallMode() const { return tall_mode_; }
 
+  void SetAppliedForceSource(AppliedForceSource src) { f_app_source_ = src; }
+  AppliedForceSource GetAppliedForceSource() const { return f_app_source_; }
+
   bool IsWideRangeStartupState() const;
   bool IsChassisForceFrontState() const;
   bool IsChassisForceBackState() const;
@@ -511,6 +515,8 @@ class WheelLeggedChassis {
 
   TallMode tall_mode_ = TallMode::OFF;
 
+  AppliedForceSource f_app_source_ = AppliedForceSource::CONTROL_TARGET;
+
   Spin spin_;
 
   DataFusionObserver data_fusion_observer_;
@@ -545,8 +551,8 @@ class WheelLeggedChassis {
     float m_inertia = 0.f;   // 惯量等效质量 m_w + m_l/4 (kg), 构造时由整车参数赋值
     float m_grav = 0.f;      // 重力等效质量 m_w + m_l/2 (kg), 构造时由整车参数赋值
     float m_wheel = 0.f;     // 轮质量 m_w (kg), 用于摆动通道末端点质量惯量 m_w*l^2
-    float k_o_F = 20.f;      // 径向力通道观测增益 (rad/s), 即估计带宽
-    float k_o_Th = 20.f;     // 摆动扭矩通道观测增益 (rad/s)
+    float k_o_F = 30.f;      // 径向力通道观测增益 (rad/s), 即估计带宽
+    float k_o_Th = 30.f;     // 摆动扭矩通道观测增益 (rad/s)
     float integral_F = 0.f;  // 径向通道积分项 ∫(F_app + coriolis−gravity + r) dt
     float integral_Th = 0.f; // 摆动通道积分项
     float bias_F = 0.f;      // 径向通道自动纠偏偏置估计 (N)

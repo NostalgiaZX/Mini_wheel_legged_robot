@@ -328,7 +328,6 @@ void WheelLeggedChassis::Handle() {
 
   // 设置目标值
   Reference();
-
   // 选择控制器
   //   WORKING: 工作状态, 进行起身控制或平衡控制
   //     STARTUP_FINISHED: 起身结束, 正常平衡运动
@@ -1314,24 +1313,44 @@ void WheelLeggedChassis::ExternalVirtualForce() {
   //     Cᵀq̇ − G = [ ½·J'(l)·θ̇² − m_g·g·cosθ ,  m_g·g·l·sinθ ]ᵀ
   //   q 的共轭广义力恰为 [F(径向力 N), T_h(摆动扭矩 N·m)], 与 VMC 的 v_*_ 对应。
   //
-  //   applied 广义力 tau_app 取 VMC 从"实测电流"反解得到的 v_l_/v_r_
-  //   (即电机真实施加的虚拟力), 不做"测量−指令"相减 —— 观测器扣除的是模型
-  //   (重力 + 科氏/离心), 而非伺服指令, 故理想力矩源下仍能检出外力。
+  //   applied 广义力 tau_app 有两档来源 (由 f_app_source_ 切换):
+  //     MEASURED_CURRENT: VMC 从"实测电流"反解的 v_l_/v_r_ (真实施加力);
+  //     CONTROL_TARGET  : 控制系统下发的目标指令反解值 (期望施加力)。
+  //       指令正向映射 T_hip= a·F_v+½·T_h,  T_knee=-a·F_v+½·T_h, 逆解还原为
+  //       F = F_v_ (+弹簧等效力, 与档1同惯例),  T_h = u_.T_h。
+  //   两档都不做"测量−指令"相减 —— 观测器扣除的是模型(重力+科氏/离心), 而非
+  //   伺服指令, 故理想力矩源下仍能检出外力。
   //
   //   自动纠偏: 该腿离地(ground_factor 低)时不存在真实外载, 残差应为 0,
   //     此时把残余偏置缓慢学入 bias_ 并在输出扣除, 消除稳态漂移;
   //     落地时门控关闭, 避免把地面支持力当偏置学掉。
-  //   依赖 v_l_/v_r_, 必须在 VirtualModelControl() 之后调用。
+  //   依赖 v_l_/v_r_ 或控制指令, 必须在 VirtualModelControl() 之后调用。
   constexpr float dt = 1e-3f;  // 主循环 1kHz
   // 地面支持力占比低于阈值视为该腿腾空, 允许纠偏
   constexpr float kAirborneGroundFactor = 0.05f;
   const bool airborne_l = ground_factor_l_ < kAirborneGroundFactor;
   const bool airborne_r = ground_factor_r_ < kAirborneGroundFactor;
 
-  UpdateMomentumObserver(momentum_observer_l_, v_l_, v_l_ext_, l_.l_l,
+  // 按档位选择 applied 广义力来源
+  VirtualVector f_app_l, f_app_r;
+  if (f_app_source_ == AppliedForceSource::CONTROL_TARGET) {
+    // 档2: 控制系统目标指令反解 (期望施加力)
+    //   F_v_l_ 已在 SupportForce() 末尾减过弹簧等效力, 这里加回以与档1(v_l_.F)
+    //   保持同惯例; 摆动扭矩指令为 u_.T_hl/u_.T_hr。
+    f_app_l.F = F_v_l_ + SpringEquivalentForce(l_.l_l);
+    f_app_l.T_h = u_.T_hl;
+    f_app_r.F = F_v_r_ + SpringEquivalentForce(l_.l_r);
+    f_app_r.T_h = u_.T_hr;
+  } else {
+    // 档1: 实测电流经 VMC 逆映射 (真实施加力)
+    f_app_l = v_l_;
+    f_app_r = v_r_;
+  }
+
+  UpdateMomentumObserver(momentum_observer_l_, f_app_l, v_l_ext_, l_.l_l,
                          l_.l_l_dot, x_.theta_ll, x_.theta_ll_dot, airborne_l,
                          dt);
-  UpdateMomentumObserver(momentum_observer_r_, v_r_, v_r_ext_, l_.l_r,
+  UpdateMomentumObserver(momentum_observer_r_, f_app_r, v_r_ext_, l_.l_r,
                          l_.l_r_dot, x_.theta_lr, x_.theta_lr_dot, airborne_r,
                          dt);
 }
