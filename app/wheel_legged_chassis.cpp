@@ -1599,8 +1599,8 @@ void WheelLeggedChassis::WheelTorqueCompensation() {
     model_adapt_.T_wl_compensate = model_adapt_.k * (predictor_.wheel_speed_l - model_adapt_.wheel_speed_actual_l);
     model_adapt_.T_wr_compensate = model_adapt_.k * (predictor_.wheel_speed_r - model_adapt_.wheel_speed_actual_r);
     //给腿部加补偿力矩，保持腿角不过调
-    u_.T_wl += model_adapt_.T_wl_compensate;
-    u_.T_wr += model_adapt_.T_wr_compensate;
+    //u_.T_wl += model_adapt_.T_wl_compensate;
+    //u_.T_wr += model_adapt_.T_wr_compensate;
 }
 
 void WheelLeggedChassis::GroundSupportForce() {
