@@ -1066,7 +1066,7 @@ void WheelLeggedChassis::LocomotionController() {
   const float rr = l_r * l_r; {
     float32_t* const pK = &K.at(0);
     // 50mm 挡位使用 balanced_version 的 LQR 增益
-    const bool balanced = (chassis_mode_ == ChassisMode::STEP_50);
+    const bool balanced = false;
     const float32_t* const p00 = balanced ? &chassis_fit_balanced::K00_data[0][0] : &chassis_fit::K00_data[0][0];
     const float32_t* const p01 = balanced ? &chassis_fit_balanced::K01_data[0][0] : &chassis_fit::K01_data[0][0];
     const float32_t* const p10 = balanced ? &chassis_fit_balanced::K10_data[0][0] : &chassis_fit::K10_data[0][0];
@@ -1216,8 +1216,8 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
        F_v_l_ = F_l_brake + F_g * 1.0f;
        F_v_r_ = F_l_brake + F_g * 1.0f;
      } else if (chassis_mode_ == ChassisMode::STEP_50){
-       F_v_l_ = -F_psi + F_l_balanced + F_g - F_I;
-       F_v_r_ = F_psi + F_l_balanced + F_g + F_I;
+       F_v_l_ = -F_psi + F_l_balanced + F_g;
+       F_v_r_ = F_psi + F_l_balanced + F_g;
      } else if (chassis_mode_ == ChassisMode::SPIN && spin_.get_mode() == SpinMode::ON_FORTRESS) {
        F_v_l_ = -F_psi + F_l_fortress + F_g - F_I;
        F_v_r_ = F_psi + F_l_fortress + F_g + F_I;
@@ -1676,7 +1676,7 @@ float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
   //  return 3.5291f * powf(leg_length, 3) - 3.1888f * powf(leg_length, 2) +
   //         1.0692f * leg_length - 0.2621f;
   return -10.825f * powf(leg_length, 4) + 16.196f * powf(leg_length, 3) -
-         9.2976 * powf(leg_length, 2) + 2.4941f * leg_length - 0.2849f;
+         8.7976 * powf(leg_length, 2) + 1.9941f * leg_length - 0.1730f;
 #endif
 }
 
@@ -2953,7 +2953,7 @@ float WheelLeggedChassis::SpringEquivalentForce(const float l) const {
     spring_force = 2094.45f * powf(l, 3) - 3091.28f * powf(l, 2) +
                    1408.375f * l - 65.91f - 1000 * powf((l - 0.4f), 3);
   } else if (spring_type_ == SpringType::MPA15_NEW_LEG){
-    spring_force = -35119.7579f * powf(l, 3) +24346.4044f * powf(l, 2) -5854.27891f * l +636.986621f;
+    spring_force = - 3164.8632f * powf(l, 3) + 2324.0738f * powf(l, 2) - 1008.2419f * l + 307.7776f;
   }
   return spring_force;
 }

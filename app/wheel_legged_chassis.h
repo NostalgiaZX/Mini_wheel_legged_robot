@@ -704,7 +704,7 @@ class WheelLeggedChassis {
 #elif ROBOT_LEAGUE_HERO
   const float kRollAngleOffset = 0.f;
 #elif ROBOT_NATIONAL_GOLD
-  const float kRollAngleOffset = 1.03f;
+  const float kRollAngleOffset = -1.03f;
   const float kPitchAngleOffset = 0.f;
 #endif
 

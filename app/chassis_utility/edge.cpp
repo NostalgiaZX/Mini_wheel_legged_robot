@@ -100,13 +100,24 @@ void Edge::fsm(WheelLeggedChassis& chassis) {
     right_handling_start_tick_ = now;
   }
 
-  // HANDLING 超时 → 回到 DETECTING 继续监控
   if (left_state_ == EdgeState::HANDLING &&
-      now - left_handling_start_tick_ > param_.leg_compensate_time) {
-    left_state_ = EdgeState::DETECTING;
+    now - left_handling_start_tick_ > param_.leg_compensate_time) {
+    left_state_ = EdgeState::COOLDOWN;
+    left_cooldown_start_tick_ = HAL_GetTick();
   }
   if (right_state_ == EdgeState::HANDLING &&
       now - right_handling_start_tick_ > param_.leg_compensate_time) {
+    right_state_ = EdgeState::COOLDOWN;
+    right_cooldown_start_tick_ = HAL_GetTick();
+  }
+
+  // COOLDOWN 超时 → 回到 DETECTING 继续监控
+  if (left_state_ == EdgeState::COOLDOWN &&
+      now - left_cooldown_start_tick_ > param_.cooldown_time) {
+    left_state_ = EdgeState::DETECTING;
+  }
+  if (right_state_ == EdgeState::COOLDOWN &&
+      now - right_cooldown_start_tick_ > param_.cooldown_time) {
     right_state_ = EdgeState::DETECTING;
   }
 }
@@ -116,6 +127,9 @@ void Edge::reference(WheelLeggedChassis& chassis) {
 
   // 挡边模式下车身前倾 5°，减少磕前导轮可能
   chassis.x_d_.theta_b = math::deg2rad(5.f);
+  if (left_state_ == EdgeState::COOLDOWN || right_state_ == EdgeState::COOLDOWN) {
+    chassis.x_d_.s_dot = 0.8f;
+  }
 }
 
 float Edge::reference_leg_length(float base_length) const {

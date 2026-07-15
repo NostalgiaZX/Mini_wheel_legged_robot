@@ -74,7 +74,7 @@ const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA12, chassis_joint_offset};
 #elif ROBOT_NATIONAL_GOLD
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
-  50.43f - (53.0419922f), 50.43f - (-2.24121094f),
+  50.43f - (53.0419922f), 50.43f - (135.043945f),
   145.61f - (53.6572266f), 145.61f - (104.765625f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA15_NEW_LEG, chassis_joint_offset};
@@ -367,6 +367,18 @@ void ChassisTargetCalculation(float vx, float vy, float manual_dial = 0.f) {
     return;
   }
 
+  if (chassis.IsChassisForceBackState()) {
+    chassis_error = math::deg2rad(math::degNormalize180(GMY.motor_data_.angle + 180.f));
+    target_velocity = (fabsf(chassis_error) < 0.6f) ?
+                      desired_velocity * cosf(math::deg2rad(target_chassis_diff))
+            : 0.f;
+    target_yaw_velocity = 0.f;
+    target_gimbal_diff =
+        0.f;  // 目标速度对齐云台方向, 以避免状态退出时底盘方向突变
+    spin_delta_angle = 0.f;
+    return;
+  }
+
   if (chassis.GetChassisState() != WheelLeggedChassis::ChassisMode::SPIN) {
     chassis_error = math::deg2rad(math::degNormalize180(target_chassis_diff));
     chassis_error = fabsf(chassis_error) > math::deg2rad(100.f)
@@ -634,9 +646,9 @@ void robotControl(void) {
       if (IsPressed(KEY_FLY) && !IsPressed(KEY_SLOPE) &&
           chassis.GetChassisState() != WheelLeggedChassis::ChassisMode::SPIN &&
           cv_comm.mode_ == CVMode::AUTOAIM && chassis.IfFlyReady()) {
+        chassis.ForceNormal();
         chassis.SetFlyMode(WheelLeggedChassis::FlyMode::ON);
         chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
-        chassis.ForceNormal();
         chassis.SetDisplacementMode(
             WheelLeggedChassis::Displacement::NO_CONTROL);
       } else {
@@ -650,8 +662,8 @@ void robotControl(void) {
       if (IsNewPressed(KEY_SLOPE) && !IsPressed(KEY_FLY) &&
           chassis.GetChassisState() != WheelLeggedChassis::ChassisMode::SPIN &&
           cv_comm.mode_ == CVMode::AUTOAIM && chassis.IfSlopeReady()) {
-        chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
         chassis.ForceNormal();
+        chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::ON);
         chassis.SetDisplacementMode(
             WheelLeggedChassis::Displacement::NO_CONTROL);
       } else if (!IsPressed(KEY_SLOPE) || IsPressed(KEY_FLY) ||

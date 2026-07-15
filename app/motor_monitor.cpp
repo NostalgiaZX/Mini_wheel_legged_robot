@@ -401,8 +401,8 @@ Motor* can2_dji_motor[11] = {
     nullptr,   // id:3
     nullptr,   // id:4
     &wheel_r,  // id:5
-    nullptr,   // id:6
-    &wheel_l,  // id:7
+    &wheel_l,   // id:6
+    nullptr,  // id:7
     nullptr,   // id:8
     nullptr,   // id:9
     nullptr,   // id:10
