@@ -63,6 +63,7 @@ class WheelLeggedChassis {
              // energy when starting up
     ADJUST_LEG_ANGLE,  // Control joint motors to make the legs perpendicular to
                        // the body
+    ADJUST_LEG_ANGLE_ROTATE,
     STARTUP_FINISHED,  // The robot is no longer lying on its knees and the
                        // complete controller will take over control
     PITCH_RECOVERED,
@@ -685,6 +686,10 @@ class WheelLeggedChassis {
       (-kLaidDownHipPosition + kLaidDownKneePosition) / 2.0f;
 
   const float kStartupThreshold = 5.0f;
+  const float kAdjustLegBlockForce = 220.f;
+  const float kRotateBlockTorque = 18.f;
+  const float kAdjustLegRotateTarget = math::deg2rad(-120.f);
+  const float kAdjustLegRotatedTol = math::deg2rad(15.f);
   // ******************** Startup ********************
 
   // ******************** Crawl **********************
