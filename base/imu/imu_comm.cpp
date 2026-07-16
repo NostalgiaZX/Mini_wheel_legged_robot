@@ -39,7 +39,7 @@ void ImuComm::canTxMsg(void) {
 bool ImuComm::canRxMsgCheck(CAN_HandleTypeDef* hcan,
                              CAN_RxHeaderTypeDef rx_header) {
  return hcan == hcan_ && (rx_header.StdId - imu_comm_id_base_) > 0 &&
-                         (rx_header.StdId - imu_comm_id_base_) < 5 ;
+                         (rx_header.StdId - imu_comm_id_base_) < 3 ;
 }
 
 // Receive feedback data message callback. Called in

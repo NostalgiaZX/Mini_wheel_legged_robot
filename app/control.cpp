@@ -939,127 +939,127 @@ void boardLedHandle(void) {
 void playStartUpMusic() {
 #if ROBOT_NATIONAL_GOLD
   uint16_t beat_time = 357; // 3/8 84 bpm
-  if ( HAL_GetTick() - board_comm.connect_.connect_tick_< 1 * beat_time) {
+  if ( HAL_GetTick() - imu_comm.connect_.connect_tick_< 1 * beat_time) {
     buzzer.SetMusicNote(L7);
-  } else if ( HAL_GetTick() - board_comm.connect_.connect_tick_< 2.5 * beat_time) {
+  } else if ( HAL_GetTick() - imu_comm.connect_.connect_tick_< 2.5 * beat_time) {
     buzzer.SetMusicNote(H3);
-  } else if ( HAL_GetTick() - board_comm.connect_.connect_tick_< 3 * beat_time) {
+  } else if ( HAL_GetTick() - imu_comm.connect_.connect_tick_< 3 * beat_time) {
     buzzer.SetMusicNote(H5);
-  } else if ( HAL_GetTick() - board_comm.connect_.connect_tick_< 4 * beat_time) {
+  } else if ( HAL_GetTick() - imu_comm.connect_.connect_tick_< 4 * beat_time) {
     buzzer.SetMusicNote(H4U);
-  } else if ( HAL_GetTick() - board_comm.connect_.connect_tick_< 6 * beat_time) {
+  } else if ( HAL_GetTick() - imu_comm.connect_.connect_tick_< 6 * beat_time) {
     buzzer.SetMusicNote(H3);
-  } else if ( HAL_GetTick() - board_comm.connect_.connect_tick_< 7 * beat_time) {
+  } else if ( HAL_GetTick() - imu_comm.connect_.connect_tick_< 7 * beat_time) {
     buzzer.SetMusicNote(H7);
-  } else if ( HAL_GetTick() - board_comm.connect_.connect_tick_< 10 * beat_time) {
+  } else if ( HAL_GetTick() - imu_comm.connect_.connect_tick_< 10 * beat_time) {
     buzzer.SetMusicNote(H6);
-  } else if ( HAL_GetTick() - board_comm.connect_.connect_tick_< 13 * beat_time) {
+  } else if ( HAL_GetTick() - imu_comm.connect_.connect_tick_< 13 * beat_time) {
     buzzer.SetMusicNote(H4U);
-  } else if ( HAL_GetTick() - board_comm.connect_.connect_tick_< 14.4 * beat_time) {
+  } else if ( HAL_GetTick() - imu_comm.connect_.connect_tick_< 14.4 * beat_time) {
     buzzer.SetMusicNote(H3);
-  } else if ( HAL_GetTick() - board_comm.connect_.connect_tick_< 15 * beat_time) {
+  } else if ( HAL_GetTick() - imu_comm.connect_.connect_tick_< 15 * beat_time) {
     buzzer.SetMusicNote(H5);
-  } else if ( HAL_GetTick() - board_comm.connect_.connect_tick_< 16 * beat_time) {
+  } else if ( HAL_GetTick() - imu_comm.connect_.connect_tick_< 16 * beat_time) {
     buzzer.SetMusicNote(H4U);
-  } else if ( HAL_GetTick() - board_comm.connect_.connect_tick_< 18 * beat_time) {
+  } else if ( HAL_GetTick() - imu_comm.connect_.connect_tick_< 18 * beat_time) {
     buzzer.SetMusicNote(H2U);
-  } else if ( HAL_GetTick() - board_comm.connect_.connect_tick_< 19 * beat_time) {
+  } else if ( HAL_GetTick() - imu_comm.connect_.connect_tick_< 19 * beat_time) {
     buzzer.SetMusicNote(H4);
-  } else if ( HAL_GetTick() - board_comm.connect_.connect_tick_< 22 * beat_time) {
+  } else if ( HAL_GetTick() - imu_comm.connect_.connect_tick_< 22 * beat_time) {
     buzzer.SetMusicNote(M7);
   }
 #elif ROBOT_NATIONAL_BLACK
   uint16_t beat_time = 500; // 4/4 96 bpm
-  if (HAL_GetTick() - board_comm.connect_.connect_tick_< 0.8 * beat_time) {
+  if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 0.8 * beat_time) {
     buzzer.SetMusicNote(H6);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 1 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 1 * beat_time) {
     buzzer.Mute();
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 1.8 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 1.8 * beat_time) {
     buzzer.SetMusicNote(H6);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 2 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 2 * beat_time) {
     buzzer.Mute();
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 3 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 3 * beat_time) {
     buzzer.SetMusicNote(H6);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 3.7 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 3.7 * beat_time) {
     buzzer.SetMusicNote(H4);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 4.1 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 4.1 * beat_time) {
     buzzer.SetMusicNote(HH1);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 5.1 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 5.1 * beat_time) {
     buzzer.SetMusicNote(H6);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 5.8 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 5.8 * beat_time) {
     buzzer.SetMusicNote(H4);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 6.2 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 6.2 * beat_time) {
     buzzer.SetMusicNote(HH1);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 7.7 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 7.7 * beat_time) {
     buzzer.SetMusicNote(H6);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 8.7 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 8.7 * beat_time) {
     buzzer.Mute();
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 9.5 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 9.5 * beat_time) {
     buzzer.SetMusicNote(HH3);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 9.7 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 9.7 * beat_time) {
     buzzer.Mute();
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 10.5 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 10.5 * beat_time) {
     buzzer.SetMusicNote(HH3);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 10.7 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 10.7 * beat_time) {
     buzzer.Mute();
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 11.7 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 11.7 * beat_time) {
     buzzer.SetMusicNote(HH3);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 12.4 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 12.4 * beat_time) {
     buzzer.SetMusicNote(HH4);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 12.8 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 12.8 * beat_time) {
     buzzer.SetMusicNote(HH1);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 13.8 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 13.8 * beat_time) {
     buzzer.SetMusicNote(H6);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 14.5 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 14.5 * beat_time) {
     buzzer.SetMusicNote(H4);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 14.9 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 14.9 * beat_time) {
     buzzer.SetMusicNote(HH1);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 16.4 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 16.4 * beat_time) {
     buzzer.SetMusicNote(H6);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 17.4 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 17.4 * beat_time) {
     buzzer.Mute();
   }
 #elif ROBOT_NATIONAL_SILVER
   uint16_t beat_time = 500; // 4/4 120 bpm
-  if (HAL_GetTick() - board_comm.connect_.connect_tick_< 1 * beat_time) {
+  if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 1 * beat_time) {
     buzzer.SetMusicNote(H2);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 1.8 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 1.8 * beat_time) {
     buzzer.SetMusicNote(H6);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 2 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 2 * beat_time) {
     buzzer.Mute();
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 2.8 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 2.8 * beat_time) {
     buzzer.SetMusicNote(H6);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 3 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 3 * beat_time) {
     buzzer.Mute();
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 3.75 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 3.75 * beat_time) {
     buzzer.SetMusicNote(H6);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 4 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 4 * beat_time) {
     buzzer.SetMusicNote(H6U);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 6.3 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 6.3 * beat_time) {
     buzzer.SetMusicNote(H6);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 6.5 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 6.5 * beat_time) {
     buzzer.Mute();
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 7 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 7 * beat_time) {
     buzzer.SetMusicNote(H6);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 7.5 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 7.5 * beat_time) {
     buzzer.SetMusicNote(H6U);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 8 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 8 * beat_time) {
     buzzer.SetMusicNote(HH1);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 9.3 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 9.3 * beat_time) {
     buzzer.SetMusicNote(HH2);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 9.5 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 9.5 * beat_time) {
     buzzer.Mute();
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 10 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 10 * beat_time) {
     buzzer.SetMusicNote(HH2);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 10.8 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 10.8 * beat_time) {
     buzzer.SetMusicNote(HH1);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 11 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 11 * beat_time) {
     buzzer.Mute();
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 12 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 12 * beat_time) {
     buzzer.SetMusicNote(HH1);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 16 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 16 * beat_time) {
     buzzer.SetMusicNote(H6);
-  } else if (HAL_GetTick() - board_comm.connect_.connect_tick_< 32 * beat_time) {
+  } else if (HAL_GetTick() - imu_comm.connect_.connect_tick_< 32 * beat_time) {
     buzzer.Mute();
   }
 #endif

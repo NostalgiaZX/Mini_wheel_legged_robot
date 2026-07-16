@@ -156,7 +156,7 @@ void IMU::GyroBiasAutotune() {
     return;
   }
 
-  const float zero_drift_threshold = math::dps2radps(1.f / 60.f);
+  const float zero_drift_threshold = math::dps2radps(1.f / 360.f);
   static float gyro_bias[3] = {0};
   static float zero_drift[3] = {0};
 
