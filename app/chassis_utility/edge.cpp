@@ -46,6 +46,21 @@ void Edge::detect_on() {
 
 void Edge::detect_off() { reset(); }
 
+EdgeState Edge::get_state() const {
+  if (left_state_ == EdgeState::HANDLING ||
+      right_state_ == EdgeState::HANDLING) {
+    return EdgeState::HANDLING;
+  }
+  if (left_state_ == EdgeState::COOLDOWN ||
+      right_state_ == EdgeState::COOLDOWN) {
+    return EdgeState::COOLDOWN;
+  } if (left_state_ == EdgeState::DETECTING ||
+        right_state_ == EdgeState::DETECTING) {
+    return EdgeState::DETECTING;
+  }
+  return EdgeState::OFF;
+}
+
 bool Edge::left_hit_edge(WheelLeggedChassis& chassis) {
   uint16_t last = (wheel_speed_index_ + 20 - param_.detect_time) % 20;
   float current = left_wheel_speed_[wheel_speed_index_];

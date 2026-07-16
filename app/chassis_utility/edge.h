@@ -36,6 +36,8 @@ public:
   void detect_on();
   void detect_off();
 
+  EdgeState get_state() const;
+
   void fsm(WheelLeggedChassis& chassis);
   void reference(WheelLeggedChassis& chassis);   // 写 x_d_
   void controller(WheelLeggedChassis& chassis);  // 写控制量
