@@ -709,6 +709,9 @@ void WheelLeggedChassis::JumpFSM() {
       jump_hold_time = kJumpStairHoldTime;
     }
     if (jump_hold_count_ > jump_hold_time) {
+      if (jump_target_ == JumpTarget::JUMP_STAIR) {
+        chassis_mode_ = ChassisMode::NORMAL;
+      }
       chassis_mode_ = ChassisMode::JUMP_LAND;
       jump_land_count_ = 0;
     }
