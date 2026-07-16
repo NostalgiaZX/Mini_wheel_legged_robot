@@ -195,11 +195,13 @@ void Shoot::blockHandle(void) {
       over_torque_tick_ = 0;
       stir_->targetAngle() =
           math::loopLimit(stir_->targetAngle(), stir_->realAngle(),
-                          stir_->realAngle() + stir_step_angle);
+                          stir_->realAngle() + stir_step_angle * 1.5f);
     }
   } else if (HAL_GetTick() - block_tick_ > 100) {
     // 从卡弹状态下恢复
     block_state_ = false;
+    stir_->targetAngle() -= stir_step_angle * 0.5f;
+    stir_->regulateAngleTo360();
   }
 }
 
