@@ -733,7 +733,7 @@ class WheelLeggedChassis {
   const uint16_t kJumpStairHoldTime = 320;
   const uint16_t kJumpHoldTime = 200;
   uint16_t jump_land_count_ = 0;
-  const uint16_t kJumpLandTime = 0;
+  const uint16_t kJumpLandTime = 250;
   uint16_t jump_brake_count_ = 0;
   const uint16_t kJumpBrakeTime = 200;
   uint16_t crawl_count_ = 0;
