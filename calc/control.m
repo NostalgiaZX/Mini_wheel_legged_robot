@@ -8,7 +8,7 @@ robot_switch_options = [
 ];
 is_debug_mode = false;
 % true - 展示拟合图像等详细信息 
-is_reset_mode = false;
+is_reset_mode = true;
 % true - clear cache record and rebuild
 
 %% LQR调参

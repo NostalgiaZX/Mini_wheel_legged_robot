@@ -4,9 +4,10 @@
 // --- [BEGIN] switch your robot manually [BEGIN] ---
 // options:
 //      ROBOT_NATIONAL_SILVER   银翼杀手
-//      ROBOT_NATIONAL_BLACK    暗黑骑士
+//      ROBOT_NATIONAL_BLACK    黑武士
 //      ROBOT_LEAGUE_HERO       省赛平衡英雄
-//      ROBOT_NATIONAL_GOLD     25区域赛步兵
+//      ROBOT_NATIONAL_GOLD     金色飞贼
+//      ROBOT_BALANCED_VERSION  平衡版
 #define ROBOT_NATIONAL_GOLD true
 // ----- [END] switch your robot manually [END] -----
 
@@ -18,7 +19,7 @@
 #else
 #define CHASSIS_PARAMETER_PATH "./chassis_parameter/national_silver.h"
 #endif
-#ifndef ROBOT_NATIONAL_BLACK  // 暗黑骑士
+#ifndef ROBOT_NATIONAL_BLACK  // 黑武士
 #define ROBOT_NATIONAL_BLACK false
 #else
 #define CHASSIS_PARAMETER_PATH "./chassis_parameter/national_black.h"
@@ -28,10 +29,15 @@
 #else
 #define CHASSIS_PARAMETER_PATH "./chassis_parameter/league_hero.h"
 #endif
-#ifndef ROBOT_NATIONAL_GOLD  // 25区域赛步兵
+#ifndef ROBOT_NATIONAL_GOLD  // 金色飞贼
 #define ROBOT_NATIONAL_GOLD false
 #else
 #define CHASSIS_PARAMETER_PATH "./chassis_parameter/national_gold.h"
+#endif
+#ifndef ROBOT_BALANCED_VERSION  // 平衡版
+#define ROBOT_BALANCED_VERSION false
+#else
+#define CHASSIS_PARAMETER_PATH "./chassis_parameter/balanced_version.h"
 #endif
 
 #endif  // ROBOT_SWITCH_H
