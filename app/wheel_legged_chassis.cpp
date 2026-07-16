@@ -932,8 +932,18 @@ void WheelLeggedChassis::ReferenceJump() {
 #endif
   }
   // 调整落地姿态
-  else if (chassis_mode_ == ChassisMode::JUMP_HOLD ||
-           chassis_mode_ == ChassisMode::JUMP_LAND) {
+  else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
+#if ROBOT_NATIONAL_SILVER
+    x_d_.theta_ll = math::deg2rad(8.0f);
+    x_d_.theta_lr = math::deg2rad(8.0f);
+#elif ROBOT_NATIONAL_BLACK
+    x_d_.theta_ll = math::deg2rad(0.0f);
+    x_d_.theta_lr = math::deg2rad(0.0f);
+#elif ROBOT_NATIONAL_GOLD
+    x_d_.theta_ll = math::deg2rad(40.0f);
+    x_d_.theta_lr = math::deg2rad(40.0f);
+#endif
+  } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
 #if ROBOT_NATIONAL_SILVER
     x_d_.theta_ll = math::deg2rad(8.0f);
     x_d_.theta_lr = math::deg2rad(8.0f);
