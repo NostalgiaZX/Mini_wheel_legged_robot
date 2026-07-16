@@ -584,8 +584,8 @@ class WheelLeggedChassis {
     float leg_length_min = 0.11f;
     float leg_length_max = 0.338f;
 #elif ROBOT_NATIONAL_BLACK
-    float leg_length_min = 0.12f;
-    float leg_length_max = 0.349f;
+    float leg_length_min = 0.11f;
+    float leg_length_max = 0.338f;
 #endif
 
     float velocity_max = 3.f;
