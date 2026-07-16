@@ -644,8 +644,8 @@ class WheelLeggedChassis {
   PID leg_length_controller_ = PID(1.0e3, 0, 1.0e5, 0, 150, 0.2);
   PID leg_length_controller_l_ = PID(0.8e3, 0, 1e5, 0, 150, 0.05);
   PID leg_length_controller_r_ = PID(0.8e3, 0, 1e5, 0, 150, 0.05);
-  PID roll_position_controller_ = PID(40, 0, 50, 0, 10, 0.1);
-  PID roll_velocity_controller_ = PID(40, 0, 0, 0, 150);
+  PID roll_position_controller_ = PID(80, 0, 80, 0, 10, 0.1);
+  PID roll_velocity_controller_ = PID(40, 0, 0, 0, 100);
 
   // TODO: 调参
   PID crawl_wheel_left_controller_ = PID(0.18f, 0, 0, 0, 4, 0.1f);
