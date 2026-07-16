@@ -1087,10 +1087,10 @@ void WheelLeggedChassis::LocomotionController() {
         pK[i] *= pf[i];
     };
     if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
-      static const float32_t fd[4][10] = {{0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
-                                          {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
-                                          {0, 0, 0, 0, 1, 1, 1, 1, 1, 1},
-                                          {0, 0, 0, 0, 1, 1, 1, 1, 1, 1}};
+      static const float32_t fd[4][10] = {{0, 0, 0, 0, 1, 1, 1, 1, 3, 3},
+                                          {0, 0, 0, 0, 1, 1, 1, 1, 3, 3},
+                                          {0, 0, 0, 0, 1, 1, 1, 1, 3, 3},
+                                          {0, 0, 0, 0, 1, 1, 1, 1, 3, 3}};
       apply(fd);
     } else if (chassis_mode_ == ChassisMode::JUMP_HOLD ||
                chassis_mode_ == ChassisMode::JUMP_LAND) {
