@@ -944,8 +944,8 @@ void WheelLeggedChassis::ReferenceJump() {
     x_d_.theta_ll = math::deg2rad(8.0f);
     x_d_.theta_lr = math::deg2rad(8.0f);
 #elif ROBOT_NATIONAL_BLACK
-    x_d_.theta_ll = math::deg2rad(0.0f);
-    x_d_.theta_lr = math::deg2rad(0.0f);
+    x_d_.theta_ll = math::deg2rad(10.f);
+    x_d_.theta_lr = math::deg2rad(10.0f);
 #elif ROBOT_NATIONAL_GOLD
     x_d_.theta_ll = math::deg2rad(40.0f);
     x_d_.theta_lr = math::deg2rad(40.0f);
