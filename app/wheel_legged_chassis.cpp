@@ -1709,12 +1709,10 @@ float WheelLeggedChassis::BodyAcceleration(float l, float l_dot, float l_ddot,
 }
 
 bool WheelLeggedChassis::IfRotateNeeded() const {
-  return ((x_.theta_ll > math::deg2rad(50.f) ||
-           x_.theta_ll < math::deg2rad(-120.f)) &&
-          l_.l_l > 0.3f) ||
-         ((x_.theta_lr > math::deg2rad(50.f) ||
-           x_.theta_lr < math::deg2rad(-120.f)) &&
-          l_.l_r > 0.3f);
+  return x_.theta_ll > math::deg2rad(50.f) ||
+         x_.theta_ll < math::deg2rad(-120.f) ||
+         x_.theta_lr > math::deg2rad(50.f) ||
+         x_.theta_lr < math::deg2rad(-120.f);
 }
 
 void WheelLeggedChassis::StartupFSM() {
