@@ -47,6 +47,8 @@ class CVComm {
   void txMsg(cvcomm::MsgStream_e msg_stream, cvcomm::MsgType_e msg_type);
   // Data receive callback 接收中断
   void rxCallback(void);
+  // UART error callback 接收错误(如溢出ORE)恢复
+  void errorCallback(void);
   // UART端口校验
   bool uartCheck(UART_HandleTypeDef* huart) { return huart == huart_; }
 

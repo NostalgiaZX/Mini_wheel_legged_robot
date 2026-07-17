@@ -84,6 +84,12 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef* huart) {
   }
 }
 
+void HAL_UART_ErrorCallback(UART_HandleTypeDef* huart) {
+  if (cv_comm.uartCheck(huart)) {
+    cv_comm.errorCallback();
+  }
+}
+
 // UART idle callback. Called in stm32f4xx_it.c USARTx_IRQHandler()
 // UART空闲中断处理，在stm32f4xx_it.c的USARTx_IRQHandler()函数中调用
 void User_UART_IdleHandler(UART_HandleTypeDef* huart) {

@@ -264,3 +264,15 @@ void CVComm::rxCallback(void) {
     HAL_UART_Receive_IT(huart_, rx_.byte, 1);
   }
 }
+
+void CVComm::errorCallback(void) {
+  if (huart_ == nullptr) {
+    return;
+  }
+  __HAL_UART_CLEAR_OREFLAG(huart_);
+  huart_->ErrorCode = HAL_UART_ERROR_NONE;
+  rx_.fifo.clear();
+  unpack_step_ = WAIT;
+  unpack_error_ = NO_ERROR;
+  HAL_UART_Receive_IT(huart_, rx_.byte, 1);
+}
