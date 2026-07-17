@@ -238,6 +238,41 @@ void DrawAmmo() {
                      1240, 700, projectile_allowance))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
+  if (projectile_allowance < 5) {
+    ui.add((new Line("dn1", 2, TEAM_COLOR, 20, 960 - 100, 540 + 200, 960 + 100, 540 + 200))
+               ->setPriority(10)
+               ->setPriorityCalcFunc(defaultPriRule));
+    ui.add((new Line("dn2", 2, TEAM_COLOR, 20, 960 - 100, 540, 960 + 100, 540))
+               ->setPriority(10)
+               ->setPriorityCalcFunc(defaultPriRule));
+    ui.add((new Line("dn3", 2, TEAM_COLOR, 20, 960 - 100, 540 - 200, 960 + 100, 540 - 200))
+               ->setPriority(10)
+               ->setPriorityCalcFunc(defaultPriRule));
+    ui.add((new Line("dn4", 2, TEAM_COLOR, 20, 960 - 200, 540 - 400, 960 + 200, 540 - 400))
+               ->setPriority(10)
+               ->setPriorityCalcFunc(defaultPriRule));
+    ui.add((new Line("dn5", 2, TEAM_COLOR, 20, 960 - 120, 540 + 200, 960 - 120, 540 - 200))
+               ->setPriority(10)
+               ->setPriorityCalcFunc(defaultPriRule));
+    ui.add((new Line("dn6", 2, TEAM_COLOR, 20, 960 + 120, 540 + 200, 960 + 120, 540 - 200))
+               ->setPriority(10)
+               ->setPriorityCalcFunc(defaultPriRule));
+    ui.add((new Line("dn7", 2, TEAM_COLOR, 20, 960 + 220, 540 + 200, 960 + 220, 540 - 200))
+               ->setPriority(10)
+               ->setPriorityCalcFunc(defaultPriRule));
+    ui.add((new Line("dn8", 2, TEAM_COLOR, 20, 960 + 220, 540 - 250, 960 + 220, 540 - 270))
+               ->setPriority(10)
+               ->setPriorityCalcFunc(defaultPriRule));
+  } else {
+    ui.del("dn1");
+    ui.del("dn2");
+    ui.del("dn3");
+    ui.del("dn4");
+    ui.del("dn5");
+    ui.del("dn6");
+    ui.del("dn7");
+    ui.del("dn8");
+  }
 }
 
 void DrawJumping() {
