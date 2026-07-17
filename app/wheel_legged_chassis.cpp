@@ -595,7 +595,7 @@ void WheelLeggedChassis::JumpFSM() {
     // &&
     //     step_ready_count_ >= kStepReadyTime) {
     if ((fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f ||
-        fabs(x_.theta_ll + x_.theta_lr) / 2.f > math::deg2rad(27.f)) &&
+        fabs(x_.theta_ll + x_.theta_lr) / 2.f > math::deg2rad(23.f)) &&
         step_ready_count_ >= kStepReadyTime) {
       chassis_mode_ = ChassisMode::STEP_ANGLE;
       step_flag_ = true;
@@ -992,7 +992,7 @@ void WheelLeggedChassis::ReferenceLegLength() {
     }
   } else if (chassis_mode_ == ChassisMode::STEP_LENGTH ||
              chassis_mode_ == ChassisMode::STEP_RECOVER) {
-    l = 0.1f;
+    l = 0.05f;
   } else if (chassis_mode_ == ChassisMode::JUMP_READY &&
              fabs(reference_.delta_yaw) < 1.6f) {
     l = 0.13f;
@@ -1039,7 +1039,7 @@ void WheelLeggedChassis::ReferenceLegLength() {
   }
 
   if (startup_state_ != StartupState::STARTUP_FINISHED) {
-    l = 0.07f;
+    l = 0.05f;
   }
 
   // StopController 对应腿长目标值
