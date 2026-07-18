@@ -235,7 +235,7 @@ void DrawAmmo() {
   const int16_t projectile_allowance = static_cast<int16_t>(
       referee.projectile_allowance_.projectile_allowance_17mm);
   ui.add((new IntNum("pal", 7, projectile_allowance < 25 ? PURPLE : CYAN, 5, 40,
-                     960 - 50, 540 + 50, projectile_allowance))
+                     1240, 700, projectile_allowance))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
   if (projectile_allowance < 5) {
