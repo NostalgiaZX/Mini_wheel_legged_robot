@@ -73,20 +73,20 @@ void CustomComm::canRxMsgCallback(CAN_HandleTypeDef* hcan,
 void CustomComm::SyncUIData() {
   if (HAL_GetTick() - last_tick > 100) {
     auto&& tx_msg = cv_comm.custom_client_board2pc_msg_;
-    tx_msg.cap_voltage = static_cast<uint16_t>(ultra_cap.cap_voltage_);
+    tx_msg.cap_voltage = static_cast<uint16_t>(ultra_cap.cap_voltage_ * 1000);
     tx_msg.velocity_max = static_cast<uint8_t>(
         chassis.KinematicLimit().velocity_max * 10);
     // tx_msg.projectile_allowance = static_cast<int16_t>(
     //     referee.projectile_allowance_.projectile_allowance_17mm);
     tx_msg.barrel_angle = static_cast<int8_t>(
-      gimbal.fdb_.yaw / 2);
+       math::degNormalize180(GMY.motor_data_.angle) / 2.f);
     
     tx_msg.jump_data.left_distance = static_cast<uint16_t>(math::limitMax(
-      chassis.tof_data_.left_dis * 1000, 5000));
+      chassis.tof_data_.left_dis * 1000, 5000) / 20.f);
     tx_msg.jump_data.right_distance = static_cast<uint16_t>(math::limitMax(
-      chassis.tof_data_.right_dis * 1000, 5000));
+      chassis.tof_data_.right_dis * 1000, 5000) / 20.f);
     tx_msg.jump_data.center_distance = static_cast<uint16_t>(math::limitMax(
-      chassis.tof_data_.center_dis * 1000, 5000));
+      chassis.tof_data_.center_dis * 1000, 5000) / 20.f);
     tx_msg.jump_data.velocity = static_cast<uint8_t>(chassis.x().s_dot * 10);
     
     tx_msg.leg_data.length_l = static_cast<uint8_t>(chassis.l().l_l * 100);
