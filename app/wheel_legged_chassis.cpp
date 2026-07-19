@@ -116,6 +116,10 @@ void WheelLeggedChassis::Initialize() {
   zero_calibrated_count = 0;
 }
 
+void WheelLeggedChassis::ResetControlVector() {
+  u_ = {};
+}
+
 void WheelLeggedChassis::StartupController() {
   float rotate_speed = 4.f;
   if (race_mode_ == RaceMode::ON) {
@@ -316,6 +320,7 @@ void WheelLeggedChassis::Handle() {
     last_500ms_count_ = loop_count_;
     loop_count_ = 0;
   }
+  ResetControlVector();
 
   // 电机角度约束在[-pi, pi]
   MotorOffset();
