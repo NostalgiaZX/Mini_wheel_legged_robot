@@ -621,6 +621,7 @@ void WheelLeggedChassis::JumpFSM() {
     step_length_count_++;
     if (step_length_count_ > kStepLengthTime) {
       chassis_mode_ = ChassisMode::STEP_RECOVER;
+      step_length_count_ = 0;
     }
   } else if (chassis_mode_ == ChassisMode::STEP_RECOVER) {
     if (fabs(x_.theta_ll - x_d_.theta_ll) < math::deg2rad(20) &&
