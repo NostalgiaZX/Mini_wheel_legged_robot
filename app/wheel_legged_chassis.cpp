@@ -1200,7 +1200,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
   float F_I = (p_.m_b * (p_.l_c + l_.height) + eta * p_.m_l * l_.height * 2.f) *
               x_.s_dot * x_.phi_dot / (2 * p_.R_l);
   float startup_force_max = 300.f;
-  float step_force_max = 100.f;
+  float step_force_max = 300.f;
   if (mode == SupportForceMode::NORMAL) {
     if (chassis_mode_ == ChassisMode::JUMP_JUMP) {
       float jump_accel = 0.f;
