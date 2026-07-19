@@ -995,7 +995,7 @@ void WheelLeggedChassis::ReferenceLegLength() {
     l = 0.05f;
   } else if (chassis_mode_ == ChassisMode::JUMP_READY &&
              fabs(reference_.delta_yaw) < 1.6f) {
-    l = 0.13f;
+    l = 0.118f;
   } else if (chassis_mode_ == ChassisMode::JUMP_READY_HAND) {
     l = 0.07f;
   } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
@@ -1192,6 +1192,10 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
   float F_l_brake = leg_length_controller_brake_.calc(l_d_.height, (l_.l_l + l_.l_r) / 2.f);
   float F_l_l = leg_length_controller_l_.calc(l_d_.l_l, l_.l_l);
   float F_l_r = leg_length_controller_r_.calc(l_d_.l_r, l_.l_r);
+  float F_l_l_jump = leg_length_controller_l_jump_.calc(l_d_.l_l, l_.l_l);
+  float F_l_r_jump = leg_length_controller_r_jump_.calc(l_d_.l_r, l_.l_r);
+  float F_l_l_land = leg_length_controller_l_land_.calc(l_d_.l_l, l_.l_l);
+  float F_l_r_land = leg_length_controller_r_land_.calc(l_d_.l_r, l_.l_r);
 
   // TODO: eta
   float eta = 0.4f;
@@ -1231,8 +1235,8 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
        F_v_r_ = math::limit(F_l_r, -step_force_max, step_force_max);
     } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
       // 防止伸腿速度不一样
-      F_v_l_ = F_l_l + F_g * 1.6f;
-      F_v_r_ = F_l_r + F_g * 1.6f;
+      F_v_l_ = F_l_l_land + F_g * 1.6f;
+      F_v_r_ = F_l_r_land + F_g * 1.6f;
     } else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
       F_v_l_ = F_l_brake + F_g * 1.0f;
       F_v_r_ = F_l_brake + F_g * 1.0f;
@@ -1242,6 +1246,9 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
     } else if (chassis_mode_ == ChassisMode::SPIN && spin_.get_mode() == SpinMode::ON_FORTRESS) {
       F_v_l_ = -F_psi + F_l_fortress + F_g - F_I;
       F_v_r_ = F_psi + F_l_fortress + F_g + F_I;
+    } else if (chassis_mode_ == ChassisMode::JUMP_READY){
+      F_v_l_ = F_l_l_jump + F_g - F_I;
+      F_v_r_ = F_l_r_jump + F_g + F_I;
     } else {
       F_v_l_ = -F_psi + F_l + F_g - F_I;
       F_v_r_ = F_psi + F_l + F_g + F_I;
