@@ -1006,22 +1006,20 @@ void WheelLeggedChassis::ReferenceLegLength() {
     }
     // } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
     //   l = 0.3f;
-  } else if (slope_mode_ == SlopeMode::ON) {
-    l = 0.25f;
-  }
-  // else if (fly_mode_ == FlyMode::ON) {
-  //   l = 0.27f;
-  // }
-  else if (tall_mode_ == TallMode::ON) {
-    l = 0.338f;
+  } else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
+    l = l_land_;
   } else if (chassis_mode_ == ChassisMode::CRAWL) {
     l = kLimit_.leg_length_min;
   } else if (chassis_mode_ == ChassisMode::SQUAT) {
     OscillationSquat(1.2f, 0.2f, 0.065f);
   } else if (chassis_mode_ == ChassisMode::SPIN) {
     l = spin_.reference_leg_length(l);
-  }  else if (chassis_mode_ == ChassisMode::STEP_50) {
+  } else if (chassis_mode_ == ChassisMode::STEP_50) {
     l = edge_.reference_leg_length(l);
+  } else if (slope_mode_ == SlopeMode::ON) {
+    l = 0.25f;
+  } else if (tall_mode_ == TallMode::ON) {
+    l = 0.338f;
   }
 
   // Recover the leg as the angle of the body gets larger
