@@ -1016,6 +1016,8 @@ void WheelLeggedChassis::ReferenceLegLength() {
     }
     // } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
     //   l = 0.3f;
+  } else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
+    l = 0.25f+(float)jump_brake_count_/kJumpBrakeTime*(l-0.25f);
   } else if (chassis_mode_ == ChassisMode::CRAWL) {
     l = kLimit_.leg_length_min;
   } else if (chassis_mode_ == ChassisMode::SQUAT) {
@@ -1224,7 +1226,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       } else if (jump_target_ == JumpTarget::STEP300) {
         jump_accel = 5.5f;
       } else if (jump_target_ == JumpTarget::SLOPE) {
-        jump_accel = 3.5f;
+        jump_accel = 3.8f;
       } else if (jump_target_ == JumpTarget::JUMP_STAIR) {
         jump_accel = 4.2f;
       }
