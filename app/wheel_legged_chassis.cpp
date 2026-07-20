@@ -730,7 +730,7 @@ void WheelLeggedChassis::JumpFSM() {
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
     jump_land_count_++;
-    if (jump_land_count_ > kJumpLandTime || board_imu.azWorld() > 0 /*|| (F_N_ > 150) && l_.height < 0.25*/) {
+    if (jump_land_count_ > kJumpLandTime) {
       if (jump_target_ == JumpTarget::DOUBLE_STEP) {
         chassis_mode_ = ChassisMode::STEP_READY_150;
       } else if (jump_target_ == JumpTarget::JUMP_STAIR){
@@ -742,7 +742,7 @@ void WheelLeggedChassis::JumpFSM() {
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
     jump_brake_count_++;
-    if (jump_brake_count_ > kJumpBrakeTime && board_imu.azWorld() > -3.f) {
+    if (jump_brake_count_ > kJumpBrakeTime) {
         chassis_mode_ = ChassisMode::NORMAL;
     }
   } else if (chassis_mode_ == ChassisMode::CRAWL) {
