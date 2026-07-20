@@ -736,7 +736,7 @@ void WheelLeggedChassis::JumpFSM() {
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
     jump_brake_count_++;
-    if (jump_brake_count_ > kJumpBrakeTime) {
+    if (jump_brake_count_ > kJumpBrakeTime && board_imu.azWorld() > -3.f) {
         chassis_mode_ = ChassisMode::NORMAL;
     }
   } else if (chassis_mode_ == ChassisMode::CRAWL) {
@@ -906,7 +906,7 @@ void WheelLeggedChassis::ReferenceJump() {
 #if ROBOT_NATIONAL_SILVER
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.20f, 0);
 #elif ROBOT_NATIONAL_BLACK
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.24f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.28f, 0);
 #elif ROBOT_NATIONAL_GOLD
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.24f, 0);
 #endif
@@ -930,6 +930,7 @@ void WheelLeggedChassis::ReferenceJump() {
     x_d_.theta_lr /= 2.5f;
 #elif ROBOT_NATIONAL_BLACK
     x_d_.s_dot = 0.f;
+    x_d_.theta_b = math::deg2rad(-15.f);
     x_d_.theta_ll = math::deg2rad(0.f);
     x_d_.theta_lr = math::deg2rad(0.f);
 #elif ROBOT_NATIONAL_GOLD
@@ -944,8 +945,8 @@ void WheelLeggedChassis::ReferenceJump() {
     x_d_.theta_ll = math::deg2rad(8.0f);
     x_d_.theta_lr = math::deg2rad(8.0f);
 #elif ROBOT_NATIONAL_BLACK
-    x_d_.theta_ll = math::deg2rad(10.f);
-    x_d_.theta_lr = math::deg2rad(10.0f);
+    x_d_.theta_ll = math::deg2rad(0.0f);
+    x_d_.theta_lr = math::deg2rad(0.0f);
 #elif ROBOT_NATIONAL_GOLD
     x_d_.theta_ll = math::deg2rad(40.0f);
     x_d_.theta_lr = math::deg2rad(40.0f);
@@ -1006,8 +1007,6 @@ void WheelLeggedChassis::ReferenceLegLength() {
     }
     // } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
     //   l = 0.3f;
-  } else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
-    l = l_land_;
   } else if (chassis_mode_ == ChassisMode::CRAWL) {
     l = kLimit_.leg_length_min;
   } else if (chassis_mode_ == ChassisMode::SQUAT) {
@@ -1214,7 +1213,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       } else if (jump_target_ == JumpTarget::STEP300) {
         jump_accel = 5.5f;
       } else if (jump_target_ == JumpTarget::SLOPE) {
-        jump_accel = 4.2f;
+        jump_accel = 3.5f;
       } else if (jump_target_ == JumpTarget::JUMP_STAIR) {
         jump_accel = 4.2f;
       }
@@ -1236,8 +1235,8 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       F_v_l_ = F_l_l_land + F_g * 1.6f;
       F_v_r_ = F_l_r_land + F_g * 1.6f;
     } else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
-      F_v_l_ = F_l_brake + F_g * 1.0f;
-      F_v_r_ = F_l_brake + F_g * 1.0f;
+      F_v_l_ = F_l_brake + F_g * 1.2f;
+      F_v_r_ = F_l_brake + F_g * 1.2f;
     } else if (chassis_mode_ == ChassisMode::STEP_50){
       F_v_l_ = -F_psi + F_l_balanced + F_g;
       F_v_r_ = F_psi + F_l_balanced + F_g;

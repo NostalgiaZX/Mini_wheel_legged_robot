@@ -640,7 +640,7 @@ class WheelLeggedChassis {
   //PID leg_length_controller_balanced_= PID(0.7e3, 0, 1.6e5, 0, 100, 0.2);
   PID leg_length_controller_balanced_= PID(1.0e3, 0, 1.67e5, 0, 150, 0.2);
   PID leg_length_controller_fortress_= PID(0.8e3, 0, 1.3e5, 0, 150, 0.2);
-  PID leg_length_controller_brake_= PID(1.0e3, 0, 5.0e5, 0, 150, 0.2);
+  PID leg_length_controller_brake_= PID(0.8e3, 0, 1.5e5, 0, 150, 0.2);
   PID leg_length_controller_ = PID(1.0e3, 0, 1.0e5, 0, 150, 0.2);
   PID leg_length_controller_l_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
   PID leg_length_controller_r_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
@@ -735,11 +735,11 @@ class WheelLeggedChassis {
   const uint16_t kJumpHoldShorterTime = 220;
   const uint16_t kJumpDoubleStepHoldTime = 220;
   const uint16_t kJumpStairHoldTime = 320;
-  const uint16_t kJumpHoldTime = 260;
+  const uint16_t kJumpHoldTime = 250;
   uint16_t jump_land_count_ = 0;
-  const uint16_t kJumpLandTime = 250;
+  const uint16_t kJumpLandTime = 0;
   uint16_t jump_brake_count_ = 0;
-  const uint16_t kJumpBrakeTime = 0;
+  const uint16_t kJumpBrakeTime = 220;
   uint16_t crawl_count_ = 0;
   const uint16_t kCrawlTime = 300;
   uint16_t squat_count_ = 0;
