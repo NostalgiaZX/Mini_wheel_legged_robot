@@ -91,6 +91,8 @@ void WheelLeggedChassis::Initialize() {
   leg_length_controller_l_.reset();
   leg_length_controller_r_.reset();
   leg_length_controller_balanced_.reset();
+  leg_length_controller_balanced_l_.reset();
+  leg_length_controller_balanced_r_.reset();
   roll_position_controller_.reset();
   roll_velocity_controller_.reset();
   leg_angle_difference_limit_.reset();
