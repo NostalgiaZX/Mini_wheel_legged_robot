@@ -956,8 +956,8 @@ void WheelLeggedChassis::ReferenceJump() {
     x_d_.theta_ll = math::deg2rad(0.0f);
     x_d_.theta_lr = math::deg2rad(0.0f);
 #elif ROBOT_NATIONAL_GOLD
-    x_d_.theta_ll = math::deg2rad(40.0f);
-    x_d_.theta_lr = math::deg2rad(40.0f);
+    x_d_.theta_ll = math::deg2rad(0.0f);
+    x_d_.theta_lr = math::deg2rad(0.0f);
 #endif
   } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
 #if ROBOT_NATIONAL_SILVER
