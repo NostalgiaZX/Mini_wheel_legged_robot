@@ -915,7 +915,7 @@ void WheelLeggedChassis::ReferenceJump() {
 #if ROBOT_NATIONAL_SILVER
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.20f, 0);
 #elif ROBOT_NATIONAL_BLACK
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.28f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.24f, 0);
 #elif ROBOT_NATIONAL_GOLD
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.24f, 0);
 #endif
