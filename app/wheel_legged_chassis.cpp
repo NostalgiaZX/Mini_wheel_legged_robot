@@ -577,8 +577,9 @@ float WheelLeggedChassis::DataFusionObserver::calc_s_dot(float velocity,
 
 void WheelLeggedChassis::JumpFSM() {
   // 小陀螺用 NORMAL 的自动切 CRAWL 保护
-  if (chassis_mode_ == ChassisMode::NORMAL ||
-      chassis_mode_ == ChassisMode::SPIN ||
+  if (chassis_mode_ == ChassisMode::NORMAL &&
+      slope_mode_ != SlopeMode::ON ||
+      chassis_mode_ == ChassisMode::SPIN||
       (chassis_mode_ == ChassisMode::STEP_50 &&
         (edge_.get_state() == EdgeState::COOLDOWN ||
         edge_.get_state() == EdgeState::DETECTING))){
