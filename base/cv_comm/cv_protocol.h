@@ -238,7 +238,7 @@ typedef struct GameStatusMsg_Board2PC {
 
 
 namespace custom_client {
-// 自定义客户端数据包(电控->视觉) id-0x14
+// 自定义客户端数据包(电控->视觉) id-0x16
 // TODO: 测试、确定协议，目前包体为 23Byte
 typedef struct CustomClientMsg_Board2PC {
   uint16_t cap_voltage;                 // 超电电压，单位mV
@@ -261,8 +261,6 @@ typedef struct CustomClientMsg_Board2PC {
   struct {
     uint8_t autoaim_mode: 2;            // 自瞄工作线程： 0-Aim， 1-Energy， 2-Anti
     uint8_t status: 2;                  // 自瞄状态： 0-CV_OFF, 1-IDLE, 2-AIM, 3-SHOOT
-    //uint16_t enemy_distance;            // 自瞄估计敌人距离， 单位mm
-    //uint8_t enemy_hp;                   // 敌人血量， （该值x20为真值）
   } __packed autoaim_data;
   struct {
     /* ----------机器人异常情况----------- */
