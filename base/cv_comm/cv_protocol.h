@@ -239,7 +239,7 @@ typedef struct GameStatusMsg_Board2PC {
 
 namespace custom_client {
 // 自定义客户端数据包(电控->视觉) id-0x14
-// TODO: 测试、确定协议，目前包体为 18Byte
+// TODO: 测试、确定协议，目前包体为 23Byte
 typedef struct CustomClientMsg_Board2PC {
   uint16_t cap_voltage;                 // 超电电压，单位mV
   uint8_t velocity_max;                 // 底盘速度上限，单位 m/s （该值/10为真值）
@@ -289,7 +289,15 @@ typedef struct CustomClientMsg_Board2PC {
     bool video_cutoff: 1;                       // 图传黄牌切断
     /* -------------跳跃目标------------- */
     bool jump_target: 1;                        // 0-SLOPE, 1-DOUBLE STEP
+    bool can_jump: 1;                           // 0-未进入跳跃档位， 1-Jump Ready
   }__packed warnings;
+  struct {
+    uint8_t enemy_hero_bullet;                  // 敌方英雄允许发弹量 (0-100), 255为不可用
+    uint8_t enemy_infantry3_bullet;             // 敌方3号步兵允许发弹量 (0-250, 此值乘3为真值), 255为不可用
+    uint8_t enemy_infantry4_bullet;             // 敌方4号步兵允许发弹量 (0-250, 此值乘3为真值), 255为不可用
+    uint8_t enemy_aerial_bullet;                // 敌方飞机允许发弹量 (0-250, 此值乘3为真值), 255为不可用
+    uint8_t enemy_sentry_bullet;                // 敌方哨兵允许发弹量 (0-250, 此值乘3为真值), 255为不可用
+  } __packed enemy_projectile_allowance;
   
 } __packed Board2PC_t;
 }

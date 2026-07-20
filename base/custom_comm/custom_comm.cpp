@@ -205,7 +205,16 @@ void CustomComm::SyncUIData() {
     } else {
       tx_msg.warnings.jump_target = 1;
     }
-    
+    // 跳跃开启
+    tx_msg.warnings.can_jump = chassis.GetChassisState() ==
+                        WheelLeggedChassis::ChassisMode::JUMP_READY && !chassis.tof_data_.reset_flag;
+
+    tx_msg.enemy_projectile_allowance.enemy_hero_bullet = 255;
+    tx_msg.enemy_projectile_allowance.enemy_infantry3_bullet = 255;
+    tx_msg.enemy_projectile_allowance.enemy_infantry4_bullet = 255;
+    tx_msg.enemy_projectile_allowance.enemy_aerial_bullet = 255;
+    tx_msg.enemy_projectile_allowance.enemy_sentry_bullet = 255;
+
     last_tick = HAL_GetTick();
   }
 }
