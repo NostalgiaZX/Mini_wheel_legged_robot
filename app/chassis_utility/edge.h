@@ -21,7 +21,8 @@ enum class EdgeState {
     OFF,
     DETECTING,
     HANDLING,
-    COOLDOWN
+    COOLDOWN,
+    DOWNCOOL
 };
 
 
@@ -63,6 +64,8 @@ private:
   uint32_t right_handling_start_tick_ = 0;
   uint32_t left_cooldown_start_tick_ = 0;
   uint32_t right_cooldown_start_tick_ = 0;
+  uint32_t left_downcool_start_tick_ = 0;
+  uint32_t right_downcool_start_tick_ = 0;
 
   struct EdgeDetectParameter {
     int detect_time = 10;                 // ms
@@ -70,7 +73,8 @@ private:
     float speed_min_threshold = 200.f;      // deg/s
     float leg_force_compensate = 300.f;   // N
     float leg_compensate_time = 25;       // ms
-    float cooldown_time = 1000;            // ms
+    float cooldown_time = 150;            // ms
+    float downcool_time = 300;            // ms
   } param_;
 };
 
