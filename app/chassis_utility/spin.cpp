@@ -144,7 +144,7 @@ void Spin::reference(WheelLeggedChassis& chassis) {
 
   switch (mode_) {
     case SpinMode::NORMAL:
-      w_d = max_top_speed_use;
+      w_d = math::limitMax(max_top_speed_use * 0.7, chassis.x_.phi_dot + 5.f);
       break;
     case SpinMode::ON_FORTRESS:
       w_d = 0.5f * max_top_speed_use;
@@ -172,19 +172,31 @@ void Spin::reference(WheelLeggedChassis& chassis) {
       break;
   }
 
-  float compensate = 0.f;
-  compensate = -110.f * w_d / max_top_speed_use;
+  if (mode_ == SpinMode::NORMAL) {
+    float compensate = -110.f * 0.9;
 
-  if (param_.v > 0.05f) {
-    auto v = param_.v;
-    if (mode_ == SpinMode::ON_FORTRESS) {
-      v = math::limit(v, 0.f, 1.3f);
+    if (param_.v > 0.05f) {
+      auto v = param_.v;
+      chassis.x_d_.s_dot =
+          math::limit(v * 0.7f *
+                          cosf(math::deg2rad(param_.delta_angle + compensate)),
+                      -1.2f, 1.2f);
+      w_d = 0.9f * max_top_speed_use * 0.55f;
     }
-    chassis.x_d_.s_dot =
-        math::limit(v * 0.7f *
-                        cosf(math::deg2rad(param_.delta_angle + compensate)),
-                    -1.2f, 1.2f);
-    w_d = w_d * 0.55f;
+  } else {
+    float compensate = -110.f * w_d / max_top_speed_use;
+
+    if (param_.v > 0.05f) {
+      auto v = param_.v;
+      if (mode_ == SpinMode::ON_FORTRESS) {
+        v = math::limit(v, 0.f, 1.3f);
+      }
+      chassis.x_d_.s_dot =
+          math::limit(v * 0.7f *
+                          cosf(math::deg2rad(param_.delta_angle + compensate)),
+                      -1.2f, 1.2f);
+      w_d = w_d * 0.55f;
+    }
   }
 
   chassis.x_d_.phi_dot =
