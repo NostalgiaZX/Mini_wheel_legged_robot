@@ -553,8 +553,8 @@ class WheelLeggedChassis {
     float m_inertia = 0.f;   // 惯量等效质量 m_w + m_l/4 (kg), 构造时由整车参数赋值
     float m_grav = 0.f;      // 重力等效质量 m_w + m_l/2 (kg), 构造时由整车参数赋值
     float m_wheel = 0.f;     // 轮质量 m_w (kg), 用于摆动通道末端点质量惯量 m_w*l^2
-    float k_o_F = 30.f;      // 径向力通道观测增益 (rad/s), 即估计带宽
-    float k_o_Th = 30.f;     // 摆动扭矩通道观测增益 (rad/s)
+    float k_o_F = 3.f;      // 径向力通道观测增益 (rad/s), 即估计带宽
+    float k_o_Th = 5.f;     // 摆动扭矩通道观测增益 (rad/s)
     float integral_F = 0.f;  // 径向通道积分项 ∫(F_app + coriolis−gravity + r) dt
     float integral_Th = 0.f; // 摆动通道积分项
     float bias_F = 0.f;      // 径向通道自动纠偏偏置估计 (N)
