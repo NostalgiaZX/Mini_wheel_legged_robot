@@ -1383,15 +1383,8 @@ void WheelLeggedChassis::ExternalVirtualForce() {
   //   两档都不做"测量−指令"相减 —— 观测器扣除的是模型(重力+科氏/离心), 而非
   //   伺服指令, 故理想力矩源下仍能检出外力。
   //
-  //   自动纠偏: 该腿离地(ground_factor 低)时不存在真实外载, 残差应为 0,
-  //     此时把残余偏置缓慢学入 bias_ 并在输出扣除, 消除稳态漂移;
-  //     落地时门控关闭, 避免把地面支持力当偏置学掉。
   //   依赖 v_l_/v_r_ 或控制指令, 必须在 VirtualModelControl() 之后调用。
   constexpr float dt = 1e-3f;  // 主循环 1kHz
-  // 地面支持力占比低于阈值视为该腿腾空, 允许纠偏
-  constexpr float kAirborneGroundFactor = 0.05f;
-  const bool airborne_l = ground_factor_l_ < kAirborneGroundFactor;
-  const bool airborne_r = ground_factor_r_ < kAirborneGroundFactor;
 
   // 按档位选择 applied 广义力来源
   VirtualVector f_app_l, f_app_r;
@@ -1410,11 +1403,9 @@ void WheelLeggedChassis::ExternalVirtualForce() {
   }
 
   UpdateMomentumObserver(momentum_observer_l_, f_app_l, v_l_ext_, l_.l_l,
-                         l_.l_l_dot, x_.theta_ll, x_.theta_ll_dot, airborne_l,
-                         dt);
+                         l_.l_l_dot, x_.theta_ll, x_.theta_ll_dot, dt);
   UpdateMomentumObserver(momentum_observer_r_, f_app_r, v_r_ext_, l_.l_r,
-                         l_.l_r_dot, x_.theta_lr, x_.theta_lr_dot, airborne_r,
-                         dt);
+                         l_.l_r_dot, x_.theta_lr, x_.theta_lr_dot, dt);
 }
 
 void WheelLeggedChassis::UpdateMomentumObserver(MomentumObserver& obs,
@@ -1422,7 +1413,6 @@ void WheelLeggedChassis::UpdateMomentumObserver(MomentumObserver& obs,
                                                 VirtualVector& v_ext, float l,
                                                 float l_dot, float theta,
                                                 float theta_dot,
-                                                bool allow_bias_update,
                                                 float dt) {
   const float m_I = obs.m_inertia;  // 惯量等效质量 m_w + m_l/4
   const float m_g = obs.m_grav;     // 重力等效质量 m_w + m_l/2
@@ -1461,18 +1451,10 @@ void WheelLeggedChassis::UpdateMomentumObserver(MomentumObserver& obs,
   // integral += (tau_app + (Cᵀq̇ − G) + r) dt
   obs.integral_F += (v_applied.F + coriolis_gravity_F + r_F) * dt;
   obs.integral_Th += (v_applied.T_h + coriolis_gravity_Th + r_Th) * dt;
-  constexpr float kBiasQuasiStaticLDot = 0.03f;    // m/s
-  constexpr float kBiasQuasiStaticThDot = 0.15f;   // rad/s
-  constexpr float kBiasAdaptGain = 1.f;           // rad/s, 偏置学习带宽(时间常数~2s)
-  if (allow_bias_update && fabsf(l_dot) < kBiasQuasiStaticLDot &&
-      fabsf(theta_dot) < kBiasQuasiStaticThDot) {
-    obs.bias_F += kBiasAdaptGain * (r_F - obs.bias_F) * dt;
-    obs.bias_Th += kBiasAdaptGain * (r_Th - obs.bias_Th) * dt;
-  }
 
-  // 扣除偏置后输出净外部广义力
-  v_ext.F = r_F - obs.bias_F;
-  v_ext.T_h = r_Th - obs.bias_Th;
+  // 输出净外部广义力
+  v_ext.F = r_F;
+  v_ext.T_h = r_Th;
 }
 
 void WheelLeggedChassis::AddLegLength(float delta) {

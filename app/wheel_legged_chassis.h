@@ -557,20 +557,16 @@ class WheelLeggedChassis {
     float k_o_Th = 5.f;     // 摆动扭矩通道观测增益 (rad/s)
     float integral_F = 0.f;  // 径向通道积分项 ∫(F_app + coriolis−gravity + r) dt
     float integral_Th = 0.f; // 摆动通道积分项
-    float bias_F = 0.f;      // 径向通道自动纠偏偏置估计 (N)
-    float bias_Th = 0.f;     // 摆动通道自动纠偏偏置估计 (N·m)
     bool initialized = false;
     void reset() {
       integral_F = integral_Th = 0.f;
       initialized = false;
-      // 注: bias_ 不在此清零, 跨起身/模式切换保留已学到的偏置
     }
   } momentum_observer_l_, momentum_observer_r_;
   void UpdateMomentumObserver(MomentumObserver& obs,
                               const VirtualVector& v_applied,
                               VirtualVector& v_ext, float l, float l_dot,
-                              float theta, float theta_dot,
-                              bool allow_bias_update, float dt);
+                              float theta, float theta_dot, float dt);
   LegState l_;            // Feedback leg state
   LegState l_d_;          // Reference leg state
   float target_height_;   // User target leg length
