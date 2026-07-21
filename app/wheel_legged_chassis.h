@@ -658,44 +658,18 @@ class WheelLeggedChassis {
 
  private:
   IMU* body_imu_;
-
-
-  // ******************** Initialization ********************
-  // BATTERY SIDE ON THE GROUND
-  // Hip motor rotation angle when the robot is laid down
-  // For motor initialization
-  // Unit: Degree
-  const float kLaidDownHipPosition = -73.f + 5.4f;
-
-  // The angle between thigh and the connection between hip and wheel when
-  // the leg is released
-  const float kLaidDownKneePosition = 126.f + 5.4f;
-  // ******************** Initialization ********************
-
   // ******************** Startup ********************
   StartupState startup_state_;
-
-  const float kStartupHipAngle =
-      -(-kLaidDownHipPosition + kLaidDownKneePosition) / 2.0f;
-  const float kStartupKneeAngle =
-      (-kLaidDownHipPosition + kLaidDownKneePosition) / 2.0f;
-
-  const float kStartupThreshold = 5.0f;
   const float kRotateBlockTorque = 24.f;
   bool is_startup_blocked = false;
-  // ******************** Startup ********************
-
   // ******************** Crawl **********************
   // manual or auto
   bool auto_crawl_ = false;
-  // ******************** Crawl *********************
-
   // ******************** Stop ***********************
   const uint16_t kStopTime = 800;
   uint16_t stop_time_count_ = 0;
   uint16_t extend_start_tick_ = 0;
   float extend_start_leg_length_ = 0;
-  // ******************** Stop ***********************
 
   // The leg will fully recover when the angle of the body is above this value
   const float kStartRecoveryAngle = math::deg2rad(7.f);
