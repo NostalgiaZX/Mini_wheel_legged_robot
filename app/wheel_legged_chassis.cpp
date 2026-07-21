@@ -155,18 +155,6 @@ void WheelLeggedChassis::StartupController() {
                                 adjustlegangledamp * x_.theta_lr_dot,
                             -50.f, 50.f);
     }
-  } else if (startup_state_ == StartupState::ADJUST_LEG_ANGLE_ROTATE) {
-    l_d_.l_l = l_.l_l;
-    l_d_.l_r = l_.l_r;
-    SupportForce(SupportForceMode::STARTUP);
-    u_.T_hl = math::limit(
-        adjust_leg_angle_l_.calc(kAdjustLegRotateTarget, x_.theta_ll) -
-            adjustlegangledamp * x_.theta_ll_dot,
-        -50.f, 50.f);
-    u_.T_hr = math::limit(
-        adjust_leg_angle_r_.calc(kAdjustLegRotateTarget, x_.theta_lr) -
-            adjustlegangledamp * x_.theta_lr_dot,
-        -50.f, 50.f);
   } else if (startup_state_ == StartupState::PITCH_OVERTURNED_BACK_ROTATE_LEG) {
     // BACK_ROTATE_LEG
     F_v_l_ = F_v_r_ = 0.f;
@@ -1819,11 +1807,6 @@ void WheelLeggedChassis::StartupFSM() {
     }
 
   } else if (startup_state_ == StartupState::ADJUST_LEG_ANGLE) {
-    if (v_l_ext_.F > kAdjustLegBlockForce ||
-        v_r_ext_.F > kAdjustLegBlockForce) {
-      startup_state_ = StartupState::ADJUST_LEG_ANGLE_ROTATE;
-      adjust_leg_angle_l_.reset();
-      adjust_leg_angle_r_.reset();}
     if (fabs(x_.theta_ll) < 0.4f && fabs(x_.theta_lr) < 0.4f &&
         l_.l_l < 0.22f && l_.l_r < 0.22f) {
       chassis_start_tick_ = HAL_GetTick();
@@ -1886,14 +1869,6 @@ void WheelLeggedChassis::StartupFSM() {
           startup_state_ = StartupState::PITCH_OVERTURNED_FRONT_TURN_BODY;
         }
       }
-    }
-
-  } else if (startup_state_ == StartupState::ADJUST_LEG_ANGLE_ROTATE) {
-    if (fabsf(x_.theta_ll - kAdjustLegRotateTarget) < kAdjustLegRotatedTol &&
-        fabsf(x_.theta_lr - kAdjustLegRotateTarget) < kAdjustLegRotatedTol) {
-      startup_state_ = StartupState::ADJUST_LEG_ANGLE;
-      adjust_leg_angle_l_.reset();
-      adjust_leg_angle_r_.reset();
     }
 
   } else if (startup_state_ == StartupState::STARTUP_FINISHED) {
@@ -2904,7 +2879,6 @@ bool WheelLeggedChassis::IsWideRangeStartupState() const {
   return startup_state_ != StartupState::PITCH_RECOVERED &&
          startup_state_ != StartupState::ROTATE &&
          startup_state_ != StartupState::ADJUST_LEG_ANGLE &&
-         startup_state_ != StartupState::ADJUST_LEG_ANGLE_ROTATE &&
          startup_state_ != StartupState::STARTUP_FINISHED;
 }
 
