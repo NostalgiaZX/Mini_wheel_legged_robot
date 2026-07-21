@@ -120,7 +120,7 @@ class WheelLeggedChassis {
 
   // Robot power on initialization / STOP mode handle
   void Initialize();
-
+  void ResetControlVector();
   void Handle();
 
   void AddLegLength(float);  // Function setting the height of the body
