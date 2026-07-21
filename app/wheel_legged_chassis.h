@@ -732,7 +732,7 @@ class WheelLeggedChassis {
   uint16_t step_angle_count_ = 0;
   const uint16_t kStepAngleTime = 50;
   uint16_t step_length_count_ = 0;
-  const uint16_t kStepLengthTime = 300;
+  const uint16_t kStepLengthTime = 100;
   uint16_t jump_hold_count_ = 0;
   const uint16_t kJumpHoldShorterTime = 220;
   const uint16_t kJumpDoubleStepHoldTime = 220;
