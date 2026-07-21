@@ -578,9 +578,15 @@ float WheelLeggedChassis::DataFusionObserver::calc_s_dot(float velocity,
 }
 
 void WheelLeggedChassis::JumpFSM() {
+  if (chassis_mode_ == ChassisMode::NORMAL) {
+    crawl_cd_count_++;
+  } else {
+    crawl_cd_count_ = 0;
+  }
   // 小陀螺用 NORMAL 的自动切 CRAWL 保护
   if (chassis_mode_ == ChassisMode::NORMAL &&
-      slope_mode_ != SlopeMode::ON ||
+      slope_mode_ != SlopeMode::ON &&
+      crawl_cd_count_ > kCrawlCDTime ||
       chassis_mode_ == ChassisMode::SPIN||
       (chassis_mode_ == ChassisMode::STEP_50 &&
         (edge_.get_state() == EdgeState::COOLDOWN ||
