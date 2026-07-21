@@ -1743,13 +1743,17 @@ void WheelLeggedChassis::StartupFSM() {
     }
   } else if (startup_state_ == StartupState::ROTATE) {
     if (!IfRotateNeeded() && fabs(x_.theta_ll_dot) < 0.1f &&
-        fabs(x_.theta_lr_dot) < 0.1f ||
-        fabs(v_l_ext_.T_h) > kRotateBlockTorque && fabs(v_r_ext_.T_h) > kRotateBlockTorque) {
+        fabs(x_.theta_lr_dot) < 0.1f) {
       startup_state_ = StartupState::ADJUST_LEG_ANGLE;
       adjust_leg_angle_l_.reset();
       adjust_leg_angle_r_.reset();
     }
-
+    if (fabs(v_l_ext_.T_h) > kRotateBlockTorque || fabs(v_r_ext_.T_h) > kRotateBlockTorque) {
+      is_startup_blocked = true;
+      startup_state_ = StartupState::ADJUST_LEG_ANGLE;
+      adjust_leg_angle_l_.reset();
+      adjust_leg_angle_r_.reset();
+    }
     if (absolute_pose_.pitch > turn_over_criticality_.pitch_angle) {
       if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
         // BACK and LEFT
@@ -1811,7 +1815,8 @@ void WheelLeggedChassis::StartupFSM() {
         l_.l_l < 0.22f && l_.l_r < 0.22f) {
       chassis_start_tick_ = HAL_GetTick();
       startup_state_ = StartupState::STARTUP_FINISHED;
-    } else if (IfRotateNeeded()) {
+      is_startup_blocked = false;
+    } else if (IfRotateNeeded() && !is_startup_blocked) {
       startup_state_ = StartupState::ROTATE;
     }
 
