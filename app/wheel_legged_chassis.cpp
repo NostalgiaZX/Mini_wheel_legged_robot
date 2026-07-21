@@ -1012,7 +1012,7 @@ void WheelLeggedChassis::ReferenceLegLength() {
     l = 0.05f;
   } else if (chassis_mode_ == ChassisMode::JUMP_READY &&
              fabs(reference_.delta_yaw) < 1.6f) {
-    l = 0.118f;
+    l = 0.105f;
   } else if (chassis_mode_ == ChassisMode::JUMP_READY_HAND) {
     l = 0.07f;
   } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
