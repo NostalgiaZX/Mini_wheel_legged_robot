@@ -1022,7 +1022,7 @@ void WheelLeggedChassis::ReferenceLegLength() {
       l = 0.08f;
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
-    l = 0.25f + (l - 0.25f) * (jump_brake_count_ / kJumpBrakeTime);
+    l = 0.25f + (l - 0.25f) * ((float)jump_brake_count_ / (float)kJumpBrakeTime);
   } else if (chassis_mode_ == ChassisMode::CRAWL) {
     l = kLimit_.leg_length_min;
   } else if (chassis_mode_ == ChassisMode::SQUAT) {
