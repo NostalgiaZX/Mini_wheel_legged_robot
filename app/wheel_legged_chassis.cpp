@@ -917,7 +917,7 @@ void WheelLeggedChassis::ReferenceJump() {
 #if ROBOT_NATIONAL_SILVER
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.20f, 0);
 #elif ROBOT_NATIONAL_BLACK
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.24f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.28f, 0);
 #elif ROBOT_NATIONAL_GOLD
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.24f, 0);
 #endif
@@ -1017,10 +1017,8 @@ void WheelLeggedChassis::ReferenceLegLength() {
     }else {
       l = 0.08f;
     }
-    // } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
-    //   l = 0.3f;
   } else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
-    l = 0.25f+(float)jump_brake_count_/kJumpBrakeTime*(l-0.25f);
+    l = 0.25f + (l - 0.25f) * (jump_brake_count_ / kJumpBrakeTime);
   } else if (chassis_mode_ == ChassisMode::CRAWL) {
     l = kLimit_.leg_length_min;
   } else if (chassis_mode_ == ChassisMode::SQUAT) {
@@ -1229,7 +1227,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       } else if (jump_target_ == JumpTarget::STEP300) {
         jump_accel = 5.5f;
       } else if (jump_target_ == JumpTarget::SLOPE) {
-        jump_accel = 3.8f;
+        jump_accel = 3.5f;
       } else if (jump_target_ == JumpTarget::JUMP_STAIR) {
         jump_accel = 4.2f;
       }
