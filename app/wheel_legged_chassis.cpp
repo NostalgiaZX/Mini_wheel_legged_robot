@@ -1249,8 +1249,8 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       F_v_l_ = F_l_l_land + F_g * 1.6f;
       F_v_r_ = F_l_r_land + F_g * 1.6f;
     } else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
-      F_v_l_ = F_l_brake + F_g * 1.2f;
-      F_v_r_ = F_l_brake + F_g * 1.2f;
+      F_v_l_ = F_l_brake + F_g * 1.0f;
+      F_v_r_ = F_l_brake + F_g * 1.0f;
     } else if (chassis_mode_ == ChassisMode::STEP_50 ) {
       if ( edge_.get_state() != EdgeState::COOLDOWN) {
         F_v_l_ = -F_psi + F_l_balanced + F_g;
