@@ -946,12 +946,10 @@ void WheelLeggedChassis::ReferenceJump() {
     x_d_.theta_ll /= 2.5f;
     x_d_.theta_lr /= 2.5f;
 #elif ROBOT_NATIONAL_BLACK
-    x_d_.s_dot = 0.f;
-    x_d_.theta_b = math::deg2rad(-15.f);
+    x_d_.theta_b = math::deg2rad(-25.f);
     x_d_.theta_ll = math::deg2rad(0.f);
     x_d_.theta_lr = math::deg2rad(0.f);
 #elif ROBOT_NATIONAL_GOLD
-    // x_d_.s_dot = 0.f;
     x_d_.theta_b = math::deg2rad(-25.f);
     x_d_.theta_ll /= 1.f;
     x_d_.theta_lr /= 1.f;
@@ -986,8 +984,8 @@ void WheelLeggedChassis::ReferenceJump() {
     x_d_.theta_ll = math::deg2rad(8.0f);
     x_d_.theta_lr = math::deg2rad(8.0f);
 #elif ROBOT_NATIONAL_BLACK
-    x_d_.theta_ll = math::deg2rad(0.0f);
-    x_d_.theta_lr = math::deg2rad(0.0f);
+    x_d_.theta_ll = math::deg2rad(2.0f);
+    x_d_.theta_lr = math::deg2rad(2.0f);
 #elif ROBOT_NATIONAL_GOLD
     x_d_.theta_ll = math::deg2rad(0.0f);
     x_d_.theta_lr = math::deg2rad(0.0f);
