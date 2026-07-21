@@ -115,10 +115,10 @@ void Spin::fsm(WheelLeggedChassis& chassis) {
   }
 
   // 站上堡垒地形 -> 锁定 ON_FORTRESS 并保持
-  if (mode_ != SpinMode::ON_FORTRESS &&
-      detect_fortress(chassis.l_.l_l, chassis.l_.l_r)) {
-    mode_ = SpinMode::ON_FORTRESS;
-  }
+  //if (mode_ != SpinMode::ON_FORTRESS &&
+  //    detect_fortress(chassis.l_.l_l, chassis.l_.l_r)) {
+  //  mode_ = SpinMode::ON_FORTRESS;
+  //}
 }
 
 // ============================================================================
