@@ -121,6 +121,7 @@ class WheelLeggedChassis {
   // Robot power on initialization / STOP mode handle
   void Initialize();
   void ResetControlVector();
+
   void Handle();
 
   void AddLegLength(float);  // Function setting the height of the body
@@ -741,7 +742,7 @@ class WheelLeggedChassis {
   uint16_t jump_land_count_ = 0;
   const uint16_t kJumpLandTime = 0;
   uint16_t jump_brake_count_ = 0;
-  const uint16_t kJumpBrakeTime = 270;
+  const uint16_t kJumpBrakeTime = 220;
   uint16_t crawl_count_ = 0;
   const uint16_t kCrawlTime = 300;
   uint16_t squat_count_ = 0;
