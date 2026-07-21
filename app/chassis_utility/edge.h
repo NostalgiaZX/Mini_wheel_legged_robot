@@ -68,9 +68,9 @@ private:
   uint32_t right_downcool_start_tick_ = 0;
 
   struct EdgeDetectParameter {
-    int detect_time = 10;                 // ms
+    int detect_time = 5;                 // ms
     float speed_decrease_threshold = 500.f; // deg/s
-    float speed_min_threshold = 200.f;      // deg/s
+    float speed_min_threshold = 100.f;      // deg/s
     float leg_force_compensate = 300.f;   // N
     float leg_compensate_time = 25;       // ms
     float cooldown_time = 150;            // ms
