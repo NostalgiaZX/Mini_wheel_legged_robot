@@ -833,7 +833,7 @@ class WheelLeggedChassis {
     void reset(TOFComm* tof_comm);  // 重置tof数据, called when prepare for jump
     bool IsTofAvailable(uint8_t& reject_count, float new_dis, bool working_flag,
                         bool& need_reset);
-    bool IsResetFrameValid(uint16_t raw_left, uint16_t raw_right) const;
+    bool IsResetFrameValid(float raw_left, float raw_right) const;
   } tof_data_;
 
   struct PowerControl {

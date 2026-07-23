@@ -3164,20 +3164,16 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
   }
 
   if (new_measurement) {
-    uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
-        raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
 
     // left and right distance (raw measurements, only refresh on new frame)
     left_dis = tof_comm->tof_distance_left_m+tof_offset + left_offset;
     right_dis = tof_comm->tof_distance_right_m + tof_offset + right_offset;
-    if (left_dis > tof_error_distance || left_dis < tof_error_distance_min ||
-        raw_dis_left == 0) {
+    if (left_dis > tof_error_distance || left_dis < tof_error_distance_min) {
       tof_left_working_flag = false;
     } else {
       tof_left_working_flag = true;
     }
-    if (right_dis > tof_error_distance || right_dis < tof_error_distance_min ||
-        raw_dis_right == 0) {
+    if (right_dis > tof_error_distance || right_dis < tof_error_distance_min) {
       tof_right_working_flag = false;
     } else {
       tof_right_working_flag = true;
@@ -3228,12 +3224,12 @@ bool WheelLeggedChassis::TofData::IsTofAvailable(uint8_t& reject_count,
                                                  float new_dis,
                                                  bool working_flag,
                                                  bool& need_reset) {
-  const uint8_t max_abandon_num = 15;
+  constexpr uint8_t max_abandon_num = 15;
   if (!working_flag) {
     return false;
   }
   const bool is_aligned =
-      fabs(new_dis - center_dis) < 0.2f + reject_count * 0.01f;
+      fabs(new_dis - center_dis) < 0.2f + (float)reject_count * 0.01f;
   if (is_aligned) {
     reject_count = 0;
     return true;
@@ -3247,13 +3243,10 @@ bool WheelLeggedChassis::TofData::IsTofAvailable(uint8_t& reject_count,
   return false;
 }
 
-bool WheelLeggedChassis::TofData::IsResetFrameValid(uint16_t raw_left,
-                                                    uint16_t raw_right) const {
-  if (raw_left == 0 || raw_right == 0) {
-    return false;
-  }
-  float l = raw_left * 0.001f + tof_offset + left_offset;
-  float r = raw_right * 0.001f + tof_offset + right_offset;
+bool WheelLeggedChassis::TofData::IsResetFrameValid(float raw_left,
+                                                    float raw_right) const {
+  float l = raw_left;
+  float r = raw_right;
   if (fabs(l - r) > tof_max_difference) {
     return false;
   }
@@ -3267,18 +3260,17 @@ bool WheelLeggedChassis::TofData::IsResetFrameValid(uint16_t raw_left,
 }
 
 void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
-  const uint16_t raw_dis_left = tof_comm->rx_msg_.tof_distance_left,
-                 raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
 
-  if (!IsResetFrameValid(raw_dis_left, raw_dis_right)) {
+  float raw_left_dis = tof_comm->tof_distance_left_m + tof_offset + left_offset;
+  float raw_right_dis = tof_comm->tof_distance_right_m + tof_offset + right_offset;
+
+  if (!IsResetFrameValid(raw_left_dis, raw_right_dis)) {
     reset_flag = true;
     return;
   }
   reset_flag = false;
-
-  // reset left and right distance
-  left_dis = raw_dis_left * 0.001f + tof_offset + left_offset;
-  right_dis = raw_dis_right * 0.001f + tof_offset + right_offset;
+  left_dis = raw_left_dis;
+  right_dis = raw_right_dis;
 
   left_dis = left_dis < tof_distance_maximum + tof_offset + left_offset ? left_dis : tof_distance_maximum + tof_offset + left_offset;
   right_dis = right_dis < tof_distance_maximum + tof_offset + right_offset ? right_dis : tof_distance_maximum + tof_offset + right_offset;
