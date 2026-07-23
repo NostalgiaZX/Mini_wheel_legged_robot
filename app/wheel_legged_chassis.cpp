@@ -3168,8 +3168,8 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
         raw_dis_right = tof_comm->rx_msg_.tof_distance_right;
 
     // left and right distance (raw measurements, only refresh on new frame)
-    left_dis = raw_dis_left * 0.001f + tof_offset + left_offset;
-    right_dis = raw_dis_right * 0.001f + tof_offset + right_offset;
+    left_dis = tof_comm->tof_distance_left_m+tof_offset + left_offset;
+    right_dis = tof_comm->tof_distance_right_m + tof_offset + right_offset;
     if (left_dis > tof_error_distance || left_dis < tof_error_distance_min ||
         raw_dis_left == 0) {
       tof_left_working_flag = false;

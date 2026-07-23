@@ -406,6 +406,8 @@ void robotControl(void) {
     chassis.race_mode_ = WheelLeggedChassis::RaceMode::OFF;
   }
 
+  tof_comm.setTof(rc.switch_.r != RC::DOWN);
+
   float l_col = math::deadBand((float)rc.channel_.l_col, -10, 10);
   float l_row = math::deadBand((float)rc.channel_.l_row, -10, 10);
   float r_col = math::deadBand((float)rc.channel_.r_col, -10, 10);

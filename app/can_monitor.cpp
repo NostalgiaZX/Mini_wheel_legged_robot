@@ -17,6 +17,8 @@
 #include "app/board_comm.h"
 #include "app/motor_monitor.h"
 #include "base/cap_comm/cap_comm.h"
+#include "base/tof_comm/tof_comm.h"
+extern TOFComm tof_comm;
 
 extern DJIMotorDriver dji_motor_driver;
 extern MITMotorDriver mit_motor_driver[];
@@ -56,7 +58,9 @@ void canTxMonitor(void) {
     dji_motor_driver.canTxMsg(1, djimotor::ID_5_8);
     dji_motor_driver.canTxMsg(1, djimotor::ID_9_11);
   }
-
+  if (HAL_GetTick() % 10 == 0) {
+  tof_comm.canTxMsg();
+  }
   // note: 每个通道一次只能发送3个包
 #if ROBOT_LEAGUE_HERO
   if (HAL_GetTick() % 2 == 0) {
