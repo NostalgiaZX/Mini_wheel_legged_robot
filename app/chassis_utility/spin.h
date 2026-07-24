@@ -11,12 +11,16 @@
 
 #ifndef WHEEL_LEGGED_ROBOT_2026_SPIN_H
 #define WHEEL_LEGGED_ROBOT_2026_SPIN_H
-#include <vector>
+#include <cstdint>
+
+#include "main.h"
 
 class WheelLeggedChassis;  // 前向声明，避免循环依赖
 
 enum class SpinMode {
   OFF,
+  SWITCH_IN,
+  SWITCH_OUT,
   NORMAL,       // 匀速
   MANUAL,       // 手动
   VARIABLE,     // 变速
@@ -39,7 +43,8 @@ class Spin {
   void reset();
 
   // 子模式设置（纯状态，不改变 chassis_mode_）
-  void set_mode(SpinMode mode);
+  void start(SpinMode target_mode);
+  void stop();
   SpinMode get_mode() const { return mode_; }
 
   // 参数设置（供 control.cpp 通过 chassis 转发调用）
@@ -60,7 +65,12 @@ class Spin {
   void reset_fortress_detection();
 
   SpinMode mode_ = SpinMode::OFF;
+  SpinMode target_mode_ = SpinMode::OFF;
   SpinParam param_;
+
+  static constexpr uint32_t kSwitchInDuration = 300;   // ms，切入缓冲时间
+  static constexpr uint32_t kSwitchOutTimeout = 1000;  // ms，切出回正超时
+  uint32_t switch_start_tick_ = 0;
 
   // 堡垒检测状态（从 OnFortTest 迁移）
   struct FortressDetector {

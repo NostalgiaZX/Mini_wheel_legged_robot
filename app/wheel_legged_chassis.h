@@ -131,14 +131,27 @@ class WheelLeggedChassis {
   void SetTarget(float, float, float);  // Set chassis kinematics target
 
   // Chassis Mode setting functions
-  // 统一退出所有特殊模式，恢复到正常平衡状态
+  // 统一退出所有特殊模式，恢复到正常平衡状态（立即生效，不走缓冲）
   void ForceNormal() {
-    spin_.set_mode(SpinMode::OFF);
+    spin_.stop();
     slope_mode_ = SlopeMode::OFF;
     fly_mode_ = FlyMode::OFF;
     displacement_mode_ = Displacement::NO_CONTROL;
     tall_mode_ = TallMode::OFF;
     chassis_mode_ = ChassisMode::NORMAL;
+  }
+  // 安全退出所有特殊模式（SPIN 先回正再切 NORMAL，其余立即清 OFF）
+  void SafeNormal() {
+    if (chassis_mode_ == ChassisMode::SPIN) {
+      spin_.stop();  // 走 SWITCH_OUT 缓冲回正，fsm 完成后切 NORMAL
+    }
+    slope_mode_ = SlopeMode::OFF;
+    fly_mode_ = FlyMode::OFF;
+    displacement_mode_ = Displacement::NO_CONTROL;
+    tall_mode_ = TallMode::OFF;
+    if (chassis_mode_ != ChassisMode::SPIN) {
+      chassis_mode_ = ChassisMode::NORMAL;
+    }
   }
   void StepStart() {
     if (chassis_mode_ == ChassisMode::NORMAL) {
@@ -193,21 +206,22 @@ class WheelLeggedChassis {
   FlyMode GetFlyMode() { return fly_mode_; }
 
   // 小陀螺子模式设置（纯状态，不改变 chassis_mode_）
-  void SetSpinMode(SpinMode mode) { spin_.set_mode(mode); }
+  void SetSpinMode(SpinMode mode) { spin_.start(mode); }
   SpinMode GetSpinMode() const { return spin_.get_mode(); }
 
   // 开启小陀螺
   void SpinOn(SpinMode mode = SpinMode::NORMAL) {
-    if (chassis_mode_ == ChassisMode::NORMAL) {
-          chassis_mode_ = ChassisMode::SPIN;
-    spin_.set_mode(mode);
+    if (chassis_mode_ == ChassisMode::SPIN) {
+      spin_.start(mode);  // 已在 SPIN，直接切子模式
+    } else if (chassis_mode_ == ChassisMode::NORMAL) {
+      chassis_mode_ = ChassisMode::SPIN;
+      spin_.start(mode);
     }
   }
-  // 退出小陀螺（保留 slope/fly/displacement/tall 等其他状态）
+  // 退出小陀螺（chassis_mode_ 由 Spin::fsm() 在 SWITCH_OUT 回正完成后切换）
   void SpinOff() {
     if (chassis_mode_ == ChassisMode::SPIN) {
-      chassis_mode_ = ChassisMode::NORMAL;
-      spin_.set_mode(SpinMode::OFF);
+      spin_.stop();  // 进入 SWITCH_OUT，chassis_mode_ 保持 SPIN
     }
   }
   void SetSpinVariables(float w, float gimbal_chassis_angle, float v,

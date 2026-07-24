@@ -11,27 +11,48 @@
 
 #include "spin.h"
 
-#include <cmath>
-
+#include "app/motor_monitor.h"
 #include "app/wheel_legged_chassis.h"
 #include "base/common/math.h"
 
-Spin::Spin() : mode_(SpinMode::OFF), param_{0.f, 0.f, 0.f, 0.f} {}
+Spin::Spin()
+    : param_{0.f, 0.f, 0.f, 0.f}
+    {}
 
 void Spin::init() { reset(); }
 
 void Spin::reset() {
   mode_ = SpinMode::OFF;
+  target_mode_ = SpinMode::OFF;
   param_ = {0.f, 0.f, 0.f, 0.f};
-  // fort_ = FortressDetector{};
+  switch_start_tick_ = 0;
 }
 
-void Spin::set_mode(SpinMode mode) {
-  // ON_FORTRESS 锁定：堡垒模式下不允许切换到其他非 OFF 模式
-  if (mode_ == SpinMode::ON_FORTRESS && mode != SpinMode::OFF) {
-    return;
+void Spin::start(SpinMode target_mode) {
+  // // ON_FORTRESS 锁定：堡垒模式下不允许切换到其他非 OFF 模式
+  // if (mode_ == SpinMode::ON_FORTRESS && mode != SpinMode::OFF) {
+  //   return;
+  // }
+  if (target_mode != SpinMode::OFF &&
+      (mode_ == SpinMode::OFF || mode_ == SpinMode::SWITCH_IN)) {
+    // 先切入 SWITCH_IN 模式，减速后再切入目标模式
+    target_mode_ = target_mode;
+    mode_ = SpinMode::SWITCH_IN;
+    switch_start_tick_ = HAL_GetTick();
+  } else if (target_mode == SpinMode::OFF) {
+    // 先切入 SWITCH_OUT 模式，底盘回正后再切入 OFF 模式
+    mode_ = SpinMode::SWITCH_OUT;
+    switch_start_tick_ = HAL_GetTick();
+  } else {
+    // 已经开始陀螺则直接切入目标模式
+    mode_ = target_mode;
   }
-  mode_ = mode;
+}
+
+void Spin::stop() {
+  if (mode_ == SpinMode::OFF || mode_ == SpinMode::SWITCH_OUT) return;
+  mode_ = SpinMode::SWITCH_OUT;
+  switch_start_tick_ = HAL_GetTick();
 }
 
 void Spin::set_param(const SpinParam& param) { param_ = param; }
@@ -105,20 +126,49 @@ void Spin::reset_fortress_detection() {
 // ============================================================================
 
 void Spin::fsm(WheelLeggedChassis& chassis) {
-  // 只在小陀螺模式内做子模式转移
+  // 不在 SPIN 模式则清理（从外部被切走，如 JumpFSM 自动切 CRAWL）
   if (chassis.chassis_mode_ != WheelLeggedChassis::ChassisMode::SPIN) {
     chassis.model_adapt_.k = 0.3f;  // 恢复默认值
     reset_fortress_detection();
+    // reset_fortress_detection();
+    // chassis.leg_length_controller_.kp_ = 1.2e3;
+    // chassis.leg_length_controller_.kd_ = 1.5e5;
+    // chassis.roll_position_controller_.kp_ = 40.f;
     return;
   } else {
     chassis.model_adapt_.k = 0.f;
   }
 
+  // === SWITCH_IN 缓冲：减速后再切入目标模式 ===
+  if (mode_ == SpinMode::SWITCH_IN) {
+    if (HAL_GetTick() - switch_start_tick_ > kSwitchInDuration) {
+      mode_ = target_mode_;
+    }
+    return;  // 缓冲期间不做子模式转移
+  }
+
+  // === SWITCH_OUT 缓冲：回正底盘后切出 SPIN ===
+  if (mode_ == SpinMode::SWITCH_OUT) {
+    if (param_.delta_angle > - 90.f && param_.delta_angle < 1.f ||
+        HAL_GetTick() - switch_start_tick_ > kSwitchOutTimeout) {
+      // 回正完成（或超时），切出 SPIN
+      mode_ = SpinMode::OFF;
+      reset();
+      chassis.SetChassisState(WheelLeggedChassis::ChassisMode::NORMAL);
+    }
+    return;  // 缓冲期间不做子模式转移
+  }
+
+
+
   // 站上堡垒地形 -> 锁定 ON_FORTRESS 并保持
-  //if (mode_ != SpinMode::ON_FORTRESS &&
-  //    detect_fortress(chassis.l_.l_l, chassis.l_.l_r)) {
-  //  mode_ = SpinMode::ON_FORTRESS;
-  //}
+  // if (mode_ != SpinMode::ON_FORTRESS &&
+  //     detect_fortress(chassis.l_.l_l, chassis.l_.l_r)) {
+  //   mode_ = SpinMode::ON_FORTRESS;
+  //   // 特调腿部控制 pid
+  //   chassis.leg_length_controller_.kp_ = 0.8e3;
+  //   chassis.leg_length_controller_.kd_ = 1.3e4;
+  // }
 }
 
 // ============================================================================
@@ -129,62 +179,59 @@ void Spin::reference(WheelLeggedChassis& chassis) {
   chassis.ReferenceLocomotion();  // 基线
 
   // state space reference for spin
-  chassis.x_d_.phi = chassis.x_.phi;
-
-  float w_d = 0.f;  // rad/s
-  float max_top_speed_use;
-  float cap_voltage = chassis.cap_comm_->cap_voltage_;
-  if (cap_voltage < 18.f) {
-    max_top_speed_use = 15.f * 0.7f;
-  } else if (chassis.referee_comm_->robot_status_.chassis_power_limit < 80) {
-    max_top_speed_use = 15.f * 0.9f;
+  if (mode_ == SpinMode::SWITCH_IN) {
+    chassis.x_d_.s_dot = 0.f;
+  } else if (mode_ == SpinMode::SWITCH_OUT) {
+    chassis.x_d_.phi = GMY.motor_data_.angle;
   } else {
-    max_top_speed_use = 15.f;
-  }
+    // phi
+    chassis.x_d_.phi = chassis.x_.phi;
 
-  switch (mode_) {
-    case SpinMode::NORMAL:
-      w_d = math::limitMax(max_top_speed_use * 0.7, chassis.x_.phi_dot + 5.f);
-      break;
-    case SpinMode::ON_FORTRESS:
-      w_d = 0.5f * max_top_speed_use;
-      break;
-    case SpinMode::MANUAL:
-      w_d = param_.w;
-      break;
-    case SpinMode::VARIABLE: {
-      static bool accel_flag;
-      if (fabsf(chassis.x_.phi_dot) < max_top_speed_use * 0.5f) {
-        accel_flag = true;
-      } else if (fabsf(chassis.x_.phi_dot) > max_top_speed_use * 0.9f) {
-        accel_flag = false;
+    // phi_dot
+    float w_d = 0.f;  // rad/s
+    float max_top_speed_use;
+    float cap_voltage = chassis.cap_comm_->cap_voltage_;
+    if (cap_voltage < 18.f) {
+      max_top_speed_use = 15.f * 0.7f;
+    } else if (chassis.referee_comm_->robot_status_.chassis_power_limit < 80) {
+      max_top_speed_use = 15.f * 0.9f;
+    } else {
+      max_top_speed_use = 15.f;
+    }
+
+    switch (mode_) {
+      case SpinMode::NORMAL:
+        w_d = max_top_speed_use;
+        break;
+      case SpinMode::ON_FORTRESS:
+        w_d = 0.5f * max_top_speed_use;
+        break;
+      case SpinMode::MANUAL:
+        w_d = param_.w;
+        break;
+      case SpinMode::VARIABLE: {
+        static bool accel_flag;
+        if (fabsf(chassis.x_.phi_dot) < max_top_speed_use * 0.5f) {
+          accel_flag = true;
+        } else if (fabsf(chassis.x_.phi_dot) > max_top_speed_use * 0.9f) {
+          accel_flag = false;
+        }
+        w_d = (accel_flag) ? max_top_speed_use * 1.0f : 0.f;
+        break;
       }
-      w_d = (accel_flag) ? max_top_speed_use * 1.0f : 0.f;
-      break;
+      case SpinMode::INCLINE: {
+        w_d = max_top_speed_use;
+        float alpha = math::deg2rad(param_.delta_angle + 0.f);
+        chassis.x_d_.theta_b = 5.f / 22.5f * sinf(alpha);
+        break;
+      }
+      default:
+        break;
     }
-    case SpinMode::INCLINE: {
-      w_d = max_top_speed_use;
-      float alpha = math::deg2rad(param_.delta_angle + 0.f);
-      chassis.x_d_.theta_b = 5.f / 22.5f * sinf(alpha);
-      break;
-    }
-    default:
-      break;
-  }
 
-  if (mode_ == SpinMode::NORMAL) {
-    float compensate = -110.f * 0.9;
-
-    if (param_.v > 0.05f) {
-      auto v = param_.v;
-      chassis.x_d_.s_dot =
-          math::limit(v * 0.7f *
-                          cosf(math::deg2rad(param_.delta_angle + compensate)),
-                      -1.2f, 1.2f);
-      w_d = 0.9f * max_top_speed_use * 0.55f;
-    }
-  } else {
-    float compensate = -110.f * w_d / max_top_speed_use;
+    // s_dot
+    float compensate = 0.f;
+    compensate = -110.f * w_d / max_top_speed_use;
 
     if (param_.v > 0.05f) {
       auto v = param_.v;
@@ -197,10 +244,10 @@ void Spin::reference(WheelLeggedChassis& chassis) {
                       -1.2f, 1.2f);
       w_d = w_d * 0.55f;
     }
-  }
 
-  chassis.x_d_.phi_dot =
-      math::limit(w_d, chassis.x_.phi_dot - 3.f, chassis.x_.phi_dot + 3.f);
+    chassis.x_d_.phi_dot =
+        math::limit(w_d, chassis.x_.phi_dot - 3.f, chassis.x_.phi_dot + 3.f);
+  }
 }
 
 // ============================================================================
