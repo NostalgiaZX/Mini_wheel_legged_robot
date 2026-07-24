@@ -33,8 +33,7 @@ void Spin::start(SpinMode target_mode) {
   // if (mode_ == SpinMode::ON_FORTRESS && mode != SpinMode::OFF) {
   //   return;
   // }
-  if (target_mode != SpinMode::OFF &&
-      (mode_ == SpinMode::OFF || mode_ == SpinMode::SWITCH_IN)) {
+  if (target_mode != SpinMode::OFF && mode_ == SpinMode::OFF) {
     // 先切入 SWITCH_IN 模式，减速后再切入目标模式
     target_mode_ = target_mode;
     mode_ = SpinMode::SWITCH_IN;
@@ -43,6 +42,9 @@ void Spin::start(SpinMode target_mode) {
     // 先切入 SWITCH_OUT 模式，底盘回正后再切入 OFF 模式
     mode_ = SpinMode::SWITCH_OUT;
     switch_start_tick_ = HAL_GetTick();
+  } else if (mode_ == SpinMode::SWITCH_IN) {
+    // 已经在 SWITCH_IN 模式则直接返回
+    return;
   } else {
     // 已经开始陀螺则直接切入目标模式
     mode_ = target_mode;
@@ -141,7 +143,7 @@ void Spin::fsm(WheelLeggedChassis& chassis) {
 
   // === SWITCH_IN 缓冲：减速后再切入目标模式 ===
   if (mode_ == SpinMode::SWITCH_IN) {
-    if (HAL_GetTick() - switch_start_tick_ > kSwitchInDuration) {
+    if (HAL_GetTick() - switch_start_tick_ > kSwitchInTimeout || fabs(chassis.x_.s_dot) < 0.5f) {
       mode_ = target_mode_;
     }
     return;  // 缓冲期间不做子模式转移
@@ -149,7 +151,8 @@ void Spin::fsm(WheelLeggedChassis& chassis) {
 
   // === SWITCH_OUT 缓冲：回正底盘后切出 SPIN ===
   if (mode_ == SpinMode::SWITCH_OUT) {
-    if (param_.delta_angle > - 90.f && param_.delta_angle < 1.f ||
+    float chassis_gimbal_angle = math::degNormalize180(GMY.motor_data_.angle);
+    if (chassis_gimbal_angle > - 20.f && chassis_gimbal_angle < 20.f && fabs(chassis.x_.phi_dot) < math::deg2rad(20.f)||
         HAL_GetTick() - switch_start_tick_ > kSwitchOutTimeout) {
       // 回正完成（或超时），切出 SPIN
       mode_ = SpinMode::OFF;
@@ -177,12 +180,13 @@ void Spin::fsm(WheelLeggedChassis& chassis) {
 
 void Spin::reference(WheelLeggedChassis& chassis) {
   chassis.ReferenceLocomotion();  // 基线
-
   // state space reference for spin
   if (mode_ == SpinMode::SWITCH_IN) {
     chassis.x_d_.s_dot = 0.f;
   } else if (mode_ == SpinMode::SWITCH_OUT) {
-    chassis.x_d_.phi = GMY.motor_data_.angle;
+    float chassis_gimbal_angle_rad = math::deg2rad(math::degNormalize180(GMY.motor_data_.angle));
+    chassis.x_d_.phi = chassis.x_.phi + math::limit(chassis_gimbal_angle_rad, - 1.5f, 1.5f);
+    chassis.x_d_.phi_dot = 0.f;
   } else {
     // phi
     chassis.x_d_.phi = chassis.x_.phi;

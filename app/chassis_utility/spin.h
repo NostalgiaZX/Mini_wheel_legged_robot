@@ -68,8 +68,8 @@ class Spin {
   SpinMode target_mode_ = SpinMode::OFF;
   SpinParam param_;
 
-  static constexpr uint32_t kSwitchInDuration = 300;   // ms，切入缓冲时间
-  static constexpr uint32_t kSwitchOutTimeout = 1000;  // ms，切出回正超时
+  static constexpr uint32_t kSwitchInTimeout = 500;    // ms，切入缓冲时间
+  static constexpr uint32_t kSwitchOutTimeout = 5000;   // ms，切出回正超时
   uint32_t switch_start_tick_ = 0;
 
   // 堡垒检测状态（从 OnFortTest 迁移）
