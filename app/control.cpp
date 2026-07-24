@@ -597,7 +597,7 @@ void robotControl(void) {
     if (IsPressed(KEY_CONFIGURE)) {
     } else {
       if (IsPressed(KEY_RESET)) {
-        chassis.ForceNormal();
+        chassis.SafeNormal();
       } else if (IsPressed(KEY_TOP)) {
         chassis.ForceNormal();
         chassis.SpinOn(WheelLeggedChassis::SpinMode::VARIABLE);
@@ -684,7 +684,7 @@ void robotControl(void) {
         chassis.SetDisplacementMode(
         WheelLeggedChassis::Displacement::NO_CONTROL);
         } else if (IsPressed(KEY_RESET)) {
-                chassis.ForceNormal();
+                chassis.SafeNormal();
         }
     }
     // 台阶模式
@@ -695,7 +695,7 @@ void robotControl(void) {
           cv_comm.mode_ == CVMode::AUTOAIM && chassis.IfStepReady()) {
         chassis.StepStart();
       } else if (IsPressed(KEY_RESET)) {
-        chassis.ForceNormal();
+        chassis.SafeNormal();
       }
     }
 
@@ -728,7 +728,7 @@ void robotControl(void) {
           cv_comm.mode_ == CVMode::AUTOAIM && chassis.IfJumpReady()) {
         chassis.JumpStart();
       } else if (IsPressed(KEY_RESET)) {
-        chassis.ForceNormal();
+        chassis.SafeNormal();
       }
     }
 
