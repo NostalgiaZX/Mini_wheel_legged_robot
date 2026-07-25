@@ -65,7 +65,7 @@ StepState Step::get_state() const {
 
 bool Step::is_leg_in_step_action(const bool is_left) const {
   const StepState s = is_left ? left_state_ : right_state_;
-  return s == StepState::ANGLE || s == StepState::LENGTH || s == StepState::RECOVER;
+  return s == StepState::ANGLE || s == StepState::LENGTH;
 }
 
 bool Step::detect_step_left(const WheelLeggedChassis& chassis) const {
