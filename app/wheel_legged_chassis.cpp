@@ -1266,9 +1266,12 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
     } else if (chassis_mode_ == ChassisMode::SPIN && spin_.get_mode() == SpinMode::ON_FORTRESS) {
       F_v_l_ = -F_psi + F_l_fortress + F_g - F_I;
       F_v_r_ = F_psi + F_l_fortress + F_g + F_I;
-    } else if (chassis_mode_ == ChassisMode::JUMP_READY){
+    } else if (chassis_mode_ == ChassisMode::JUMP_READY) {
       F_v_l_ = F_l_l_jump + F_g - F_I;
       F_v_r_ = F_l_r_jump + F_g + F_I;
+    } else if (chassis_mode_ == ChassisMode::SPIN) {
+      F_v_l_ = -F_psi + F_l + F_g;
+      F_v_r_ = F_psi + F_l + F_g;
     } else {
       F_v_l_ = -F_psi + F_l + F_g - F_I;
       F_v_r_ = F_psi + F_l + F_g + F_I;
