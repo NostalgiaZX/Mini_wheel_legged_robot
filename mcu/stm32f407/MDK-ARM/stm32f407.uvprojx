@@ -809,6 +809,11 @@
               <FileType>8</FileType>
               <FilePath>..\..\..\app\chassis_utility\spin.cpp</FilePath>
             </File>
+            <File>
+              <FileName>step.cpp</FileName>
+              <FileType>8</FileType>
+              <FilePath>..\..\..\app\chassis_utility\step.cpp</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
