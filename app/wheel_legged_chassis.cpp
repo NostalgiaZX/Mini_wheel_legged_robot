@@ -344,6 +344,7 @@ void WheelLeggedChassis::Handle() {
     if (startup_state_ == StartupState::STARTUP_FINISHED) {
       spin_.fsm(*this);
       edge_.fsm(*this);
+      step_.fsm(*this);
       JumpFSM();
       Controller();
       Predictor();
@@ -587,7 +588,7 @@ void WheelLeggedChassis::JumpFSM() {
   if (chassis_mode_ == ChassisMode::NORMAL &&
       slope_mode_ != SlopeMode::ON &&
       crawl_cd_count_ > kCrawlCDTime ||
-      chassis_mode_ == ChassisMode::SPIN||
+      chassis_mode_ == ChassisMode::SPIN ||
       (chassis_mode_ == ChassisMode::STEP_50 &&
         (edge_.get_state() == EdgeState::COOLDOWN ||
         edge_.get_state() == EdgeState::DETECTING))){
@@ -602,54 +603,6 @@ void WheelLeggedChassis::JumpFSM() {
       crawl_count_ = 0;
     }
     return;
-  }
-  if (chassis_mode_ == ChassisMode::STEP_READY_200) {
-    step_ready_count_++;
-    // if (fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f
-    // &&
-    //     step_ready_count_ >= kStepReadyTime) {
-    if ((fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f ||
-        fabs(x_.theta_ll + x_.theta_lr) / 2.f > math::deg2rad(23.f)) &&
-        step_ready_count_ >= kStepReadyTime) {
-      chassis_mode_ = ChassisMode::STEP_ANGLE;
-      step_flag_ = true;
-      step_angle_count_ = 0;
-      step_ready_count_ = 0;
-    }
-  } else if (chassis_mode_ == ChassisMode::STEP_READY_150) {
-    step_ready_count_++;
-    if ((fabs(x_.theta_b) > (kStartRecoveryAngle + kFullRecoveryAngle) / 2.f ||
-        fabs(x_.theta_ll + x_.theta_lr) / 2.f > math::deg2rad(27.f)) &&
-        step_ready_count_ >= kStepReadyShorterTime) {
-      chassis_mode_ = ChassisMode::STEP_ANGLE;
-      step_flag_ = true;
-      step_angle_count_ = 0;
-      step_ready_count_ = 0;
-        }
-  }else if (chassis_mode_ == ChassisMode::STEP_ANGLE) {
-    step_angle_count_++;
-    if (step_angle_count_ > kStepAngleTime || l_.l_l < 0.2f && l_.l_r < 0.2f) {
-      chassis_mode_ = ChassisMode::STEP_LENGTH;
-    }
-  } else if (chassis_mode_ == ChassisMode::STEP_LENGTH) {
-    step_length_count_++;
-    if (step_length_count_ > kStepLengthTime) {
-      chassis_mode_ = ChassisMode::STEP_RECOVER;
-      step_length_count_ = 0;
-    }
-  } else if (chassis_mode_ == ChassisMode::STEP_RECOVER) {
-    if (fabs(x_.theta_ll - x_d_.theta_ll) < math::deg2rad(20) &&
-        fabs(x_.theta_lr - x_d_.theta_lr) < math::deg2rad(20)) {
-      step_flag_ = false;
-      //      if (jump_target_ == JumpTarget::STEP200) {
-      //        chassis_mode_ = ChassisMode::NORMAL;
-      //        jump_target_ = JumpTarget::STEP300;
-      //      } else if (jump_target_ == JumpTarget::STEP300) {
-      //        chassis_mode_ = ChassisMode::STEP_READY_150;
-      //        jump_target_ = JumpTarget::STEP200;
-      //      }
-      chassis_mode_ = ChassisMode::NORMAL;
-    }
   } else if (chassis_mode_ == ChassisMode::JUMP_READY_HAND) {
     if (l_.height < 0.125f) {
       chassis_mode_ = ChassisMode::JUMP_JUMP;
@@ -725,7 +678,6 @@ void WheelLeggedChassis::JumpFSM() {
       jump_hold_time = kJumpHoldTime;
     } else if (jump_target_ == JumpTarget::DOUBLE_STEP) {
       jump_hold_time = kJumpDoubleStepHoldTime;
-      step_flag_ = true;
     } else if (jump_target_ == JumpTarget::JUMP_STAIR) {
       jump_hold_time = kJumpStairHoldTime;
     }
@@ -740,7 +692,8 @@ void WheelLeggedChassis::JumpFSM() {
     jump_land_count_++;
     if (jump_land_count_ > kJumpLandTime) {
       if (jump_target_ == JumpTarget::DOUBLE_STEP) {
-        chassis_mode_ = ChassisMode::STEP_READY_150;
+        step_.start();
+        chassis_mode_ = ChassisMode::STEP;
       } else if (jump_target_ == JumpTarget::JUMP_STAIR){
         chassis_mode_ = ChassisMode::NORMAL;
       } else {
@@ -783,8 +736,8 @@ void WheelLeggedChassis::Reference() {
   // 单分派：运行时 step / jump / spin / normal 互斥（chassis_mode_ 单一枚举，
   // 且 control.cpp 保证进入 step/jump 前 spin==OFF）。每个模式 ref 内部先调
   // ReferenceLocomotion() 建立基线，再覆盖自己负责的字段，避免重复覆盖 x_d_。
-  if (IsStepMode()) {
-    ReferenceStep();
+  if (chassis_mode_ == ChassisMode::STEP) {
+    step_.reference(*this);
   } else if (IsJumpMode()) {
     ReferenceJump();
   } else if (chassis_mode_ == ChassisMode::SPIN) {
@@ -836,21 +789,6 @@ void WheelLeggedChassis::ReferenceLocomotion() {
   // 非小陀螺时的偏航兜底减速
   if (chassis_mode_ != ChassisMode::SPIN && x_.phi_dot > math::deg2rad(500.f)) {
     x_d_.phi_dot = math::limit(0.f, x_.phi_dot - 8.f, x_.phi_dot + 8.f);
-  }
-}
-
-void WheelLeggedChassis::ReferenceStep() {
-  ReferenceLocomotion();  // 基线
-
-  // reference for step
-  // 台阶模式腿角向后打
-  if (chassis_mode_ == ChassisMode::STEP_ANGLE ||
-      chassis_mode_ == ChassisMode::STEP_LENGTH) {
-    x_d_.theta_lr = math::deg2rad(-70.f);
-    x_d_.theta_ll = math::deg2rad(-70.f);
-  } else if (chassis_mode_ == ChassisMode::STEP_RECOVER) {
-    x_d_.theta_lr = math::deg2rad(-5.f);
-    x_d_.theta_ll = math::deg2rad(-5.f);
   }
 }
 
@@ -996,21 +934,7 @@ void WheelLeggedChassis::ReferenceJump() {
 void WheelLeggedChassis::ReferenceLegLength() {
   // Leg length
   float l = target_height_;
-  if (chassis_mode_ == ChassisMode::STEP_READY_200 &&
-      fabs(reference_.delta_yaw) < 1.6f) {
-    l = 0.338f;
-  } else if (chassis_mode_ == ChassisMode::STEP_READY_150 &&
-             fabs(reference_.delta_yaw) < 1.6f) {
-    l = 0.338f;
-  } else if (chassis_mode_ == ChassisMode::STEP_ANGLE) {
-    l = 0.338f;
-    if ((l_.l_l+l_.l_r)/2<0.3f) {
-      l = 0.26f;
-    }
-  } else if (chassis_mode_ == ChassisMode::STEP_LENGTH ||
-             chassis_mode_ == ChassisMode::STEP_RECOVER) {
-    l = 0.05f;
-  } else if (chassis_mode_ == ChassisMode::JUMP_READY &&
+  if (chassis_mode_ == ChassisMode::JUMP_READY &&
              fabs(reference_.delta_yaw) < 1.6f) {
     l = 0.105f;
   } else if (chassis_mode_ == ChassisMode::JUMP_READY_HAND) {
@@ -1029,6 +953,8 @@ void WheelLeggedChassis::ReferenceLegLength() {
     OscillationSquat(1.2f, 0.2f, 0.065f);
   } else if (chassis_mode_ == ChassisMode::SPIN) {
     l = spin_.reference_leg_length(l);
+  } else if (chassis_mode_ == ChassisMode::STEP) {
+    l = step_.reference_leg_length(true, l);  // 用左腿值占位，后续分腿覆写
   } else if (chassis_mode_ == ChassisMode::STEP_50) {
     l = edge_.reference_leg_length(l);
   } else if (slope_mode_ == SlopeMode::ON) {
@@ -1070,6 +996,12 @@ void WheelLeggedChassis::ReferenceLegLength() {
 
   l_d_.l_l = l_d_.l_r = l_d_.height = l;
 
+  // STEP 模式分腿覆写：左右腿可能处于不同状态，腿长目标不同
+  if (chassis_mode_ == ChassisMode::STEP) {
+    l_d_.l_l = step_.reference_leg_length(true, l);
+    l_d_.l_r = step_.reference_leg_length(false, l);
+  }
+
   l_d_.psi = math::deg2rad(kRollAngleOffset);
 }
 
@@ -1079,6 +1011,8 @@ void WheelLeggedChassis::Controller() {
     SupportForce(SupportForceMode::NORMAL);
   } else if (chassis_mode_ == ChassisMode::SPIN) {
     spin_.controller(*this);
+  } else if (chassis_mode_ == ChassisMode::STEP) {
+    step_.controller(*this);
   } else if (chassis_mode_ == ChassisMode::STEP_50) {
     edge_.controller(*this);
   } else {
@@ -1133,14 +1067,20 @@ void WheelLeggedChassis::LocomotionController() {
                                           {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
                                           {0, 0, 0, 0, 1, 1, 1, 1, 0, 0}};
       apply(fd);
-    } else if (chassis_mode_ == ChassisMode::STEP_RECOVER ||
-               chassis_mode_ == ChassisMode::STEP_ANGLE ||
-               chassis_mode_ == ChassisMode::STEP_LENGTH) {
-      const float r = 0.0f;
-      const float32_t fd[4][10] = {{0, 0, 0, 0, r, r, r, r, 0, 0},
-                                   {0, 0, 0, 0, r, r, r, r, 0, 0},
-                                   {0, 0, 0, 0, 1, 1, 1, 1, 0, 0},
-                                   {0, 0, 0, 0, 1, 1, 1, 1, 0, 0}};
+    } else if (chassis_mode_ == ChassisMode::STEP) {
+      // 分腿蒙版：DETECTING 腿保留完整 LQR，步行动作腿仅髋关节响应腿角
+      const bool l_step = step_.is_leg_in_step_action(true);
+      const bool r_step = step_.is_leg_in_step_action(false);
+      const float wl = l_step ? 0.0f : 1.0f;  // 左轮 LQR：步行动作腿归零
+      const float wr = r_step ? 0.0f : 1.0f;  // 右轮 LQR
+      const float hl = l_step ? 0.0f : 1.0f;  // 左髋 LQR：步行动作腿归零
+      const float hr = r_step ? 0.0f : 1.0f;  // 右髋 LQR
+      const float32_t fd[4][10] = {
+          {wl, wl, wl, wl, wl, wl, wl, wl, wl, wl},    // T_wl
+          {wr, wr, wr, wr, wr, wr, wr, wr, wr, wr},    // T_wr
+          {hl, hl, hl, hl, 1, 1, 1, 1, hl, hl},        // T_hl: 腿角列始终=1
+          {hr, hr, hr, hr, 1, 1, 1, 1, hr, hr},        // T_hr: 腿角列始终=1
+      };
       apply(fd);
     } else {
       const float32_t fd[4][10] = {{1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
@@ -1240,14 +1180,31 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
     } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
       F_v_l_ = F_l_l * 1.2f;
       F_v_r_ = F_l_r * 1.2f;
-    } else if (chassis_mode_ == ChassisMode::STEP_ANGLE ||
-               chassis_mode_ == ChassisMode::STEP_RECOVER ||
-               chassis_mode_ == ChassisMode::CRAWL) {
+    } else if (chassis_mode_ == ChassisMode::CRAWL) {
       F_v_l_ = F_l_l;
       F_v_r_ = F_l_r;
-    } else if (chassis_mode_ == ChassisMode::STEP_LENGTH) {
-       F_v_l_ = math::limit(F_l_l, -step_force_max, step_force_max);
-       F_v_r_ = math::limit(F_l_r, -step_force_max, step_force_max);
+    } else if (chassis_mode_ == ChassisMode::STEP) {
+      // 分腿支撑力：DETECTING 用标准平衡力，步行动作腿用直接腿长 PID（LENGTH 限幅）
+      // 任一腿进入步行动作后：关 roll 控制 + 切换分腿 PID（两腿目标腿长不同，平均无意义）
+      const bool any_stepping = step_.is_leg_in_step_action(true) || step_.is_leg_in_step_action(false);
+
+      if (step_.left_state() == StepState::DETECTING || step_.left_state() == StepState::OFF) {
+        const float leg_force = any_stepping ? F_l_balanced_l : F_l;
+        F_v_l_ = (any_stepping ? 0.f : -F_psi) + leg_force + F_g - F_I;
+      } else if (step_.left_state() == StepState::LENGTH) {
+        F_v_l_ = math::limit(F_l_l, -step_force_max, step_force_max);
+      } else {
+        F_v_l_ = F_l_l;  // ANGLE / RECOVER: 直接腿长力
+      }
+
+      if (step_.right_state() == StepState::DETECTING || step_.right_state() == StepState::OFF) {
+        const float leg_force = any_stepping ? F_l_balanced_r : F_l;
+        F_v_r_ = (any_stepping ? 0.f : F_psi) + leg_force + F_g + F_I;
+      } else if (step_.right_state() == StepState::LENGTH) {
+        F_v_r_ = math::limit(F_l_r, -step_force_max, step_force_max);
+      } else {
+        F_v_r_ = F_l_r;  // ANGLE / RECOVER: 直接腿长力
+      }
     } else if (chassis_mode_ == ChassisMode::JUMP_LAND) {
       // 防止伸腿速度不一样
       F_v_l_ = F_l_l_land + F_g * 1.6f;
@@ -1881,7 +1838,8 @@ void WheelLeggedChassis::StartupFSM() {
     // If the leg is too far away from balance state, go back to startup mode
     if ((fabs(x_.theta_ll) > kThetaLSafetyThreshold ||
          fabs(x_.theta_lr) > kThetaLSafetyThreshold) &&
-        (HAL_GetTick() - chassis_start_tick_) > 500 && !step_flag_) {
+        (HAL_GetTick() - chassis_start_tick_) > 500 &&
+        step_.get_state() == StepState::OFF) {
       if (IfRotateNeeded()) {
         startup_state_ = StartupState::ROTATE;
       } else {
@@ -2889,7 +2847,7 @@ bool WheelLeggedChassis::IsWideRangeStartupState() const {
 }
 
 bool WheelLeggedChassis::IsChassisForceFrontState() const {
-  return chassis_mode_ == ChassisMode::STEP_READY_200 ||
+  return chassis_mode_ == ChassisMode::STEP ||
          chassis_mode_ == ChassisMode::STEP_50 ||
          chassis_mode_ == ChassisMode::JUMP_READY ||
          fly_mode_ == FlyMode::ON;
@@ -3051,6 +3009,9 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
       limit.velocity_max = kLimit_.velocity_max_jump_stair;
       limit.acceleration_max = kLimit_.acceleration_max_jump_stair;
     }
+  } else if (chassis_mode_ == ChassisMode::STEP) {
+    limit.velocity_max = kLimit_.velocity_max_step;
+    limit.acceleration_max = kLimit_.acceleration_max_50mm;  // 复用 50mm 加速度限制
   } else if (chassis_mode_ == ChassisMode::STEP_50) {
     limit.velocity_max = kLimit_.velocity_max_50mm;
     limit.acceleration_max = kLimit_.acceleration_max_50mm;

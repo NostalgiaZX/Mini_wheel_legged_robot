@@ -7,6 +7,7 @@
 #include "app/_robot_switch.h"
 #include "app/chassis_utility/spin.h"
 #include "app/chassis_utility/edge.h"
+#include "app/chassis_utility/step.h"
 #include "app/imu_monitor.h"
 #include "app/rtt_view.h"
 #include "base/cap_comm/cap_comm.h"
@@ -15,13 +16,13 @@
 #include "base/motor/motor.h"
 #include "base/referee_comm/referee_comm.h"
 #include "base/tof_comm/tof_comm.h"
-#include "app/chassis_utility/edge.h"
 
 
 class WheelLeggedChassis {
   friend class SeggerRtt;
   friend class Spin;
   friend class Edge;
+  friend class Step;
 
  public:
   float d_l, d_r, c_l, c_r;
@@ -134,6 +135,7 @@ class WheelLeggedChassis {
   // 统一退出所有特殊模式，恢复到正常平衡状态（立即生效，不走缓冲）
   void ForceNormal() {
     spin_.stop();
+    step_.stop();
     slope_mode_ = SlopeMode::OFF;
     fly_mode_ = FlyMode::OFF;
     displacement_mode_ = Displacement::NO_CONTROL;
@@ -145,6 +147,7 @@ class WheelLeggedChassis {
     if (chassis_mode_ == ChassisMode::SPIN) {
       spin_.stop();  // 走 SWITCH_OUT 缓冲回正，fsm 完成后切 NORMAL
     }
+    step_.stop();
     slope_mode_ = SlopeMode::OFF;
     fly_mode_ = FlyMode::OFF;
     displacement_mode_ = Displacement::NO_CONTROL;
@@ -155,8 +158,8 @@ class WheelLeggedChassis {
   }
   void StepStart() {
     if (chassis_mode_ == ChassisMode::NORMAL) {
-      step_ready_count_=0;
-      chassis_mode_ = ChassisMode::STEP_READY_200;
+      step_.start();
+      chassis_mode_ = ChassisMode::STEP;
       leg_length_controller_.reset();
     }
   }
@@ -193,12 +196,7 @@ class WheelLeggedChassis {
   void SetJumpTarget(JumpTarget target) { jump_target_ = target; }
   JumpTarget GetJumpTarget() { return jump_target_; }
 
-  void SetSlopeMode(SlopeMode mode) {
-    if (mode!=slope_mode_) {
-      step_ready_count_=0;
-    }
-    slope_mode_ = mode;
-  }
+  void SetSlopeMode(SlopeMode mode) { slope_mode_ = mode; }
 
   void SetDisplacementMode(Displacement mode) { displacement_mode_ = mode; }
 
@@ -333,12 +331,8 @@ class WheelLeggedChassis {
   enum class ChassisMode {
     NORMAL,  // Normal mode, whole robot model control
 
-    STEP_READY_200,  // Extend legs
-    STEP_READY_150,
+    STEP,    // 磕台阶模式，左右腿独立触发（步行动作由 Step 类管理）
     STEP_50,
-    STEP_ANGLE,    // leg lift back
-    STEP_LENGTH,   // shorten the leg length
-    STEP_RECOVER,  // adjust leg angle
     JUMP_READY,    // Squat down, ready to jump
     JUMP_JUMP,     // Jumping
     JUMP_HOLD,     // Hold its legs in the air
@@ -433,7 +427,6 @@ class WheelLeggedChassis {
   void Reference();      // Calculate x_d vector (dispatch to per-mode refs)
   // Reference 分派子函数：各自只负责写自己那部分 x_d_ / l_d_ 字段，
   void ReferenceLocomotion();  // 基础平移 + 平衡目标
-  void ReferenceStep();        // 台阶目标
   void ReferenceJump();        // 跳跃目标: 姿态 / 目标距离 / 空中落地姿态
   void ReferenceLegLength();   // 腿长选择 (含 stop / 恢复 / incline 腿长)
   void Controller();     // Function calculating torques of all motors
@@ -456,13 +449,6 @@ class WheelLeggedChassis {
   void JumpFSM();                  // Jump finite state machine
   void StopFSM();                  // Stop finite state machine
   // chassis_mode_ 归类判定，供 Reference() 单分派使用
-  bool IsStepMode() const {
-    return chassis_mode_ == ChassisMode::STEP_READY_200 ||
-           chassis_mode_ == ChassisMode::STEP_READY_150 ||
-           chassis_mode_ == ChassisMode::STEP_ANGLE ||
-           chassis_mode_ == ChassisMode::STEP_LENGTH ||
-           chassis_mode_ == ChassisMode::STEP_RECOVER;
-  }
   bool IsJumpMode() const {
     return chassis_mode_ == ChassisMode::JUMP_READY ||
            chassis_mode_ == ChassisMode::JUMP_JUMP ||
@@ -646,6 +632,7 @@ class WheelLeggedChassis {
   TOFComm* tof_comm_;
 
   Edge edge_;
+  Step step_;
 
   // The results of these PIDs contribute to the support force
   //PID leg_length_controller_balanced_= PID(0.7e3, 0, 1.6e5, 0, 100, 0.2);
@@ -709,17 +696,7 @@ class WheelLeggedChassis {
   const JointMotorOffset joint_motor_offset_;
   JointMotorZeroCalibration joint_motor_zero_calibration_;
 
-  // Terrain crossing: Step and jump
-  bool step_flag_ = false;
-  uint16_t step_ready_count_ = 0;
-  const uint16_t kStepReadyTime = 500;
-  const uint16_t kStepReadyShorterTime = 300;
-  uint16_t step_sample_count_ = 0;
-  const uint16_t kStepSampleTime = 100;
-  uint16_t step_angle_count_ = 0;
-  const uint16_t kStepAngleTime = 50;
-  uint16_t step_length_count_ = 0;
-  const uint16_t kStepLengthTime = 100;
+  // Terrain crossing: Jump
   uint16_t jump_hold_count_ = 0;
   const uint16_t kJumpHoldShorterTime = 220;
   const uint16_t kJumpDoubleStepHoldTime = 220;
@@ -738,7 +715,6 @@ class WheelLeggedChassis {
 
   float jump_target_distance_;
   const float kJumpTime = 0.39f;
-  const float kStepTime = 0.4f;
 
   JumpTarget jump_target_ = JumpTarget::STEP300;
 
