@@ -1130,11 +1130,13 @@ void WheelLeggedChassis::LocomotionController() {
 }
 
 void WheelLeggedChassis::HipTorqueCompensation() {
-  const float torque =
-      leg_angle_difference_limit_.calc(0.f, x_.theta_ll - x_.theta_lr) *
-      math::limit((l_.height - 0.09f) * 30.f, 0, 1);
-  u_.T_hl += torque;
-  u_.T_hr -= torque;
+  if (chassis_mode_ != ChassisMode::STEP) {
+    const float torque =
+        leg_angle_difference_limit_.calc(0.f, x_.theta_ll - x_.theta_lr) *
+        math::limit((l_.height - 0.09f) * 30.f, 0, 1);
+    u_.T_hl += torque;
+    u_.T_hr -= torque;
+  }
 }
 void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
   float F_psi = roll_velocity_controller_.calc(
