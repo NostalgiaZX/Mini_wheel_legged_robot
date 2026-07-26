@@ -763,10 +763,10 @@ class WheelLeggedChassis {
     // filter
     LowPassFilter closest_dis_filter{0.88};
     float tolerate_k = 1.1f;  // 变化率系数
-    float tof_distance_maximum = 3.0f;  // tof测距最大值，超过这个值认为tof失效
-    float tof_error_distance = 3.0f; //VL53L4CX检测到的距离误差较大时，认为tof失效时返回的数据
+    float tof_error_distance_max = 5.5f; //VL53L4CX检测到的距离误差较大时，认为tof失效时返回的数据
     float tof_error_distance_min = 0.4f; // tof测距最小值，低于此值不会触发跳跃
-    float tof_max_difference = 0.4f;
+    uint16_t tof_error_confidence_min = 960; // tof测距最小置信度，低于此值不会认为数据正确
+    float tof_max_difference = 0.5f;
     // 单位 度
     float angle;  // 台阶法向与底盘前进方向的夹角
 

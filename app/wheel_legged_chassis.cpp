@@ -3171,12 +3171,14 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
     // left and right distance (raw measurements, only refresh on new frame)
     left_dis = tof_comm->tof_distance_left_m+tof_offset + left_offset;
     right_dis = tof_comm->tof_distance_right_m + tof_offset + right_offset;
-    if (left_dis > tof_error_distance || left_dis < tof_error_distance_min) {
+    if (left_dis > tof_error_distance_max || left_dis < tof_error_distance_min
+      || tof_comm->rx_msg_.tof_confidence_left < tof_error_confidence_min) {
       tof_left_working_flag = false;
     } else {
       tof_left_working_flag = true;
     }
-    if (right_dis > tof_error_distance || right_dis < tof_error_distance_min) {
+    if (right_dis > tof_error_distance_max || right_dis < tof_error_distance_min
+      || tof_comm->rx_msg_.tof_confidence_right < tof_error_confidence_min) {
       tof_right_working_flag = false;
     } else {
       tof_right_working_flag = true;
@@ -3232,7 +3234,7 @@ bool WheelLeggedChassis::TofData::IsTofAvailable(uint8_t& reject_count,
     return false;
   }
   const bool is_aligned =
-      fabs(new_dis - center_dis) < 0.2f + (float)reject_count * 0.01f;
+      fabs(new_dis - center_dis) < 0.3f + (float)reject_count * 0.01f;
   if (is_aligned) {
     reject_count = 0;
     return true;
@@ -3253,10 +3255,14 @@ bool WheelLeggedChassis::TofData::IsResetFrameValid(float raw_left,
   if (fabs(l - r) > tof_max_difference) {
     return false;
   }
-  if (l > tof_error_distance || r > tof_error_distance) {
+  if (l > tof_error_distance_max || r > tof_error_distance_max) {
     return false;
   }
   if (l < tof_error_distance_min || r < tof_error_distance_min) {
+    return false;
+  }
+  if (tof_comm_->rx_msg_.tof_confidence_left < tof_error_confidence_min ||)
+      tof_comm_->rx_msg_.tof_confidence_right < tof_error_confidence_min) {
     return false;
   }
   return true;
@@ -3275,8 +3281,8 @@ void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
   left_dis = raw_left_dis;
   right_dis = raw_right_dis;
 
-  left_dis = left_dis < tof_distance_maximum + tof_offset + left_offset ? left_dis : tof_distance_maximum + tof_offset + left_offset;
-  right_dis = right_dis < tof_distance_maximum + tof_offset + right_offset ? right_dis : tof_distance_maximum + tof_offset + right_offset;
+  left_dis = left_dis < tof_error_distance_max + tof_offset + left_offset ? left_dis : tof_error_distance_max + tof_offset + left_offset;
+  right_dis = right_dis < tof_error_distance_max + tof_offset + right_offset ? right_dis : tof_error_distance_max + tof_offset + right_offset;
   // reset error distance
   error_dis = fabs(left_dis - right_dis);
   // reset angle
