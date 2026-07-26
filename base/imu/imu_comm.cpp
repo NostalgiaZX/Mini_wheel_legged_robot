@@ -13,7 +13,7 @@
 #include <string.h>
 #include "app/imu_monitor.h"
 
-const uint32_t imu_comm_timeout = 50;
+ const uint32_t imu_comm_timeout = 165;
 
 ImuComm::ImuComm(CAN_HandleTypeDef* hcan)
    : connect_(imu_comm_timeout), hcan_(hcan) {}
