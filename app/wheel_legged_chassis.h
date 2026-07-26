@@ -8,6 +8,7 @@
 #include "app/chassis_utility/spin.h"
 #include "app/chassis_utility/edge.h"
 #include "app/chassis_utility/step.h"
+#include "app/chassis_utility/incline.h"
 #include "app/imu_monitor.h"
 #include "app/rtt_view.h"
 #include "base/cap_comm/cap_comm.h"
@@ -22,6 +23,7 @@ class WheelLeggedChassis {
   friend class SeggerRtt;
   friend class Spin;
   friend class Edge;
+  friend class Incline;
   friend class Step;
 
  public:
@@ -134,8 +136,8 @@ class WheelLeggedChassis {
   // Chassis Mode setting functions
   // 统一退出所有特殊模式，恢复到正常平衡状态（立即生效，不走缓冲）
   void ForceNormal() {
-    spin_.stop();
-    step_.stop();
+    spin_module.stop();
+    step_module.stop();
     slope_mode_ = SlopeMode::OFF;
     fly_mode_ = FlyMode::OFF;
     displacement_mode_ = Displacement::NO_CONTROL;
@@ -145,9 +147,9 @@ class WheelLeggedChassis {
   // 安全退出所有特殊模式（SPIN 先回正再切 NORMAL，其余立即清 OFF）
   void SafeNormal() {
     if (chassis_mode_ == ChassisMode::SPIN) {
-      spin_.stop();  // 走 SWITCH_OUT 缓冲回正，fsm 完成后切 NORMAL
+      spin_module.stop();  // 走 SWITCH_OUT 缓冲回正，fsm 完成后切 NORMAL
     }
-    step_.stop();
+    step_module.stop();
     slope_mode_ = SlopeMode::OFF;
     fly_mode_ = FlyMode::OFF;
     displacement_mode_ = Displacement::NO_CONTROL;
@@ -158,7 +160,7 @@ class WheelLeggedChassis {
   }
   void StepStart() {
     if (chassis_mode_ == ChassisMode::NORMAL) {
-      step_.start();
+      step_module.start();
       chassis_mode_ = ChassisMode::STEP;
       leg_length_controller_.reset();
     }
@@ -166,7 +168,7 @@ class WheelLeggedChassis {
   void Step50Start() {
     if (chassis_mode_ == ChassisMode::NORMAL) {
       chassis_mode_ = ChassisMode::STEP_50;
-      edge_.detect_on();
+      edge_module.detect_on();
     }
   }
   void JumpStart() {
@@ -204,27 +206,54 @@ class WheelLeggedChassis {
   FlyMode GetFlyMode() { return fly_mode_; }
 
   // 小陀螺子模式设置（纯状态，不改变 chassis_mode_）
-  void SetSpinMode(SpinMode mode) { spin_.start(mode); }
-  SpinMode GetSpinMode() const { return spin_.get_mode(); }
+  void SetSpinMode(SpinMode mode) { spin_module.start(mode); }
+  SpinMode GetSpinMode() const { return spin_module.get_mode(); }
 
   // 开启小陀螺
   void SpinOn(SpinMode mode = SpinMode::NORMAL) {
     if (chassis_mode_ == ChassisMode::SPIN) {
-      spin_.start(mode);  // 已在 SPIN，直接切子模式
+      spin_module.start(mode);  // 已在 SPIN，直接切子模式
     } else if (chassis_mode_ == ChassisMode::NORMAL) {
       chassis_mode_ = ChassisMode::SPIN;
-      spin_.start(mode);
+      spin_module.start(mode);
     }
   }
   // 退出小陀螺（chassis_mode_ 由 Spin::fsm() 在 SWITCH_OUT 回正完成后切换）
   void SpinOff() {
     if (chassis_mode_ == ChassisMode::SPIN) {
-      spin_.stop();  // 进入 SWITCH_OUT，chassis_mode_ 保持 SPIN
+      spin_module.stop();  // 进入 SWITCH_OUT，chassis_mode_ 保持 SPIN
     }
   }
   void SetSpinVariables(float w, float gimbal_chassis_angle, float v,
                         float v_angle) {
-    spin_.set_param(w, v, v_angle, gimbal_chassis_angle);
+    spin_module.set_param(w, v, v_angle, gimbal_chassis_angle);
+  }
+
+  // 倾斜模式（独立 ChassisMode::INCLINE，不走小陀螺子模式）
+  void InclineOn() {
+    if (chassis_mode_ == ChassisMode::NORMAL) {
+      chassis_mode_ = ChassisMode::INCLINE;
+    }
+  }
+  void InclineOff() {
+    if (chassis_mode_ == ChassisMode::INCLINE) {
+      chassis_mode_ = ChassisMode::NORMAL;
+    }
+  }
+  void SetInclineTarget(float target_incline_angle) {
+    incline_module.SetInclineAngle(target_incline_angle);
+  }
+  void AddInclineTarget(float delta_incline_angle) {
+    incline_module.AddInclineAngle(delta_incline_angle);
+  }
+  float GetInclineTarget() {
+    return incline_module.GetTargetInclineAngle();
+  }
+  void SetInclineYaw(float barrel_chassis_error) {
+    incline_module.SetBarrelChassisError(barrel_chassis_error);
+  }
+  void AddInclineYaw(float delta_barrel_chassis_error) {
+    incline_module.AddBarrelChassisError(delta_barrel_chassis_error);
   }
 
   // 状态向量 x
@@ -340,6 +369,7 @@ class WheelLeggedChassis {
     JUMP_BRAKE,
     JUMP_READY_HAND,  // jump by hand
     SPIN,             // 小陀螺，子模式见 SpinMode
+    INCLINE,          // 倾斜平衡，无陀螺
     CRAWL,  // Two Wheels Mode (keep stable, save energy or quickly recover)
     SQUAT,
   };
@@ -518,8 +548,6 @@ class WheelLeggedChassis {
 
   AppliedForceSource f_app_source_ = AppliedForceSource::CONTROL_TARGET;
 
-  Spin spin_;
-
   DataFusionObserver data_fusion_observer_;
 
   ChassisKinematics feedback_, reference_;
@@ -631,8 +659,10 @@ class WheelLeggedChassis {
   RefereeComm* referee_comm_;
   TOFComm* tof_comm_;
 
-  Edge edge_;
-  Step step_;
+  Spin spin_module;
+  Edge edge_module;
+  Incline incline_module;
+  Step step_module.;
 
   // The results of these PIDs contribute to the support force
   //PID leg_length_controller_balanced_= PID(0.7e3, 0, 1.6e5, 0, 100, 0.2);

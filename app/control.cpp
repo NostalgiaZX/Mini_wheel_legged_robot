@@ -388,9 +388,42 @@ void ChassisTargetCalculation(float vx, float vy, float manual_dial = 0.f) {
     target_velocity = desired_velocity;
     target_yaw_velocity = 0.f;
     spin_w = manual_dial * 15.f / 660.f;
-    spin_delta_angle = target_chassis_diff;
+    spin_delta_angle = GMY.motor_data_.angle;
     spin_v_angle = target_gimbal_diff;
   }
+}
+
+/**
+ * @brief 倾斜模式下云台-底盘俯仰分配
+ * @note  倾斜模式时优先调底盘倾角，超出范围再调云台
+ */
+void YawPitchCalculation(float delta_yaw, float delta_pitch) {
+  if (chassis.GetChassisState() == WheelLeggedChassis::ChassisMode::INCLINE) {
+    float pitch_max = gimbal.limit_.pitch_max;
+    float gimbal_pitch = GMP.control_data_.target_angle;
+    float body_pitch = chassis.GetInclineTarget();
+
+    if (delta_pitch >= 0.f) {
+      if (gimbal_pitch + delta_pitch <= pitch_max) {
+        gimbal.addAngle(delta_yaw, delta_pitch);
+      } else {
+        gimbal.addAngle(delta_yaw, delta_pitch);
+        chassis.AddInclineTarget(delta_pitch + gimbal_pitch - pitch_max);
+      }
+    } else if (delta_pitch < 0.f) {
+      if (body_pitch + delta_pitch >= 0.f) {
+        chassis.AddInclineTarget(delta_pitch);
+        gimbal.addAngle(delta_yaw, 0.f);
+      } else {
+        chassis.SetInclineTarget(0.f);
+        gimbal.addAngle(delta_yaw, body_pitch + delta_pitch);
+      }
+    }
+  } else {
+    gimbal.addAngle(delta_yaw, delta_pitch);
+  }
+
+  chassis.SetInclineYaw(GMY.motor_data_.angle + delta_yaw);
 }
 
 // 机器人控制
@@ -435,7 +468,7 @@ void robotControl(void) {
       // chassis.SetSlopeMode(WheelLeggedChassis::SlopeMode::OFF);
     }
 
-    gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
+    YawPitchCalculation(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
 
     shoot.fricOff();
 
@@ -465,12 +498,12 @@ void robotControl(void) {
 
     if (rc.channel_.l_col < -600 && last_rc_channel.l_col > -600) {
       chassis.ForceNormal();
-      chassis.CrawlStart();
+      chassis.InclineOn();
     } else if (rc.channel_.l_col > -200 && last_rc_channel.l_col < -200) {
       chassis.ForceNormal();
     }
 
-    gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
+    YawPitchCalculation(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
 
     shoot.fricOff();
     autoaim.setState(false, false);
@@ -480,9 +513,9 @@ void robotControl(void) {
   else if (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::UP) {
     gimbalChassisStartup();
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
-    const bool rc_spin_enabled = fabs(rc.channel_.dial_wheel) > 10;
+    const bool rc_spin_enabled = fabs(rc.channel_.dial_wheel) > 20;
     if (rc_spin_enabled) {
-      chassis.SpinOn(WheelLeggedChassis::SpinMode::MANUAL);
+      chassis.SpinOn(WheelLeggedChassis::SpinMode::INCLINE);
     } else {
       chassis.SpinOff();
     }
@@ -506,7 +539,7 @@ void robotControl(void) {
     else if (rc.channel_.l_col < -600) {
       chassis.ForceNormal();
     }
-    gimbal.addAngle(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
+    YawPitchCalculation(-l_row * remote::gimbal_rate, -l_col * remote::gimbal_rate);
 
     shoot.fricOff();
 
@@ -812,8 +845,8 @@ void robotControl(void) {
 
     // 云台控制
     // ------------------------------------------------------------------------
-    gimbal.addAngle(-(float)rc.mouse_.x * keyboard::gimbal_rate,
-                    -(float)rc.mouse_.y * keyboard::gimbal_rate);
+    YawPitchCalculation(-(float)rc.mouse_.x * keyboard::gimbal_rate,
+                        -(float)rc.mouse_.y * keyboard::gimbal_rate);
 
     // 发射
     // ------------------------------------------------------------------------

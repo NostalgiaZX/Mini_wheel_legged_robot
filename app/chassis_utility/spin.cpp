@@ -10,22 +10,31 @@
 */
 
 #include "spin.h"
+#include "incline_math.h"
 
 #include "app/motor_monitor.h"
 #include "app/wheel_legged_chassis.h"
 #include "base/common/math.h"
 
 Spin::Spin()
-    : param_{0.f, 0.f, 0.f, 0.f}
+    : param_{0.f, 0.f, 0.f, 0.f},
+      incline_protector_(kInclineWThreshold, kStopWThreshold)
     {}
 
-void Spin::init() { reset(); }
+void Spin::init() {
+  reset();
+}
 
 void Spin::reset() {
   mode_ = SpinMode::OFF;
   target_mode_ = SpinMode::OFF;
   param_ = {0.f, 0.f, 0.f, 0.f};
   switch_start_tick_ = 0;
+  oscillate_target_ = 0.f;
+  oscillate_nod_flag_ = true;
+  oscillate_start_tick_ = HAL_GetTick();
+  incline_start_tick_ = HAL_GetTick();
+  incline_protector_.SetState(false);
 }
 
 void Spin::start(SpinMode target_mode) {
@@ -52,7 +61,11 @@ void Spin::start(SpinMode target_mode) {
 }
 
 void Spin::stop() {
-  if (mode_ == SpinMode::OFF || mode_ == SpinMode::SWITCH_OUT) return;
+  if (mode_ == SpinMode::OFF) {
+    reset();
+    return;
+  }
+  if (mode_ == SpinMode::SWITCH_OUT) return;
   mode_ = SpinMode::SWITCH_OUT;
   switch_start_tick_ = HAL_GetTick();
 }
@@ -131,6 +144,7 @@ void Spin::fsm(WheelLeggedChassis& chassis) {
   // 不在 SPIN 模式则清理（从外部被切走，如 JumpFSM 自动切 CRAWL）
   if (chassis.chassis_mode_ != WheelLeggedChassis::ChassisMode::SPIN) {
     chassis.model_adapt_.k = 0.3f;  // 恢复默认值
+    reset();
     reset_fortress_detection();
     // reset_fortress_detection();
     // chassis.leg_length_controller_.kp_ = 1.2e3;
@@ -145,6 +159,11 @@ void Spin::fsm(WheelLeggedChassis& chassis) {
   if (mode_ == SpinMode::SWITCH_IN) {
     if (HAL_GetTick() - switch_start_tick_ > kSwitchInTimeout || fabs(chassis.x_.s_dot) < 0.5f) {
       mode_ = target_mode_;
+      if (target_mode_ == SpinMode::OSCILLATE) {
+        oscillate_start_tick_ = HAL_GetTick();
+      } else if (target_mode_ == SpinMode::INCLINE) {
+        incline_start_tick_ = HAL_GetTick();
+      }
     }
     return;  // 缓冲期间不做子模式转移
   }
@@ -162,7 +181,17 @@ void Spin::fsm(WheelLeggedChassis& chassis) {
     return;  // 缓冲期间不做子模式转移
   }
 
+  // 离开倾斜/震荡子模式时复位保护器和累加器
+  if (mode_ != SpinMode::INCLINE && mode_ != SpinMode::OSCILLATE) {
+    incline_protector_.SetState(false);
+    oscillate_target_ = 0.f;
+    oscillate_nod_flag_ = true;
+  }
 
+  // 倾斜/震荡陀螺子模式跳过堡垒检测（倾斜时检测无意义）
+  if (mode_ == SpinMode::INCLINE || mode_ == SpinMode::OSCILLATE) {
+    return;
+  }
 
   // 站上堡垒地形 -> 锁定 ON_FORTRESS 并保持
   // if (mode_ != SpinMode::ON_FORTRESS &&
@@ -187,6 +216,16 @@ void Spin::reference(WheelLeggedChassis& chassis) {
     float chassis_gimbal_angle_rad = math::deg2rad(math::degNormalize180(GMY.motor_data_.angle));
     chassis.x_d_.phi = chassis.x_.phi + math::limit(chassis_gimbal_angle_rad, - 1.5f, 1.5f);
     chassis.x_d_.phi_dot = 0.f;
+    if (target_mode_ == SpinMode::INCLINE) {
+      float incline_angle = math::limitMin(kInclineAngle * (1 - static_cast<float>(HAL_GetTick() - switch_start_tick_) * 1e-3f * kOscillateSpeed / 3.f), 0.f);
+      auto att = incline_math::CalcInclineAttitude(incline_angle, param_.delta_angle);
+      chassis.x_d_.theta_b += att.pitch_rad;
+      chassis.l_d_.psi += att.roll_rad;
+      chassis.x_d_.theta_ll = incline_math::MapLegAngle(
+          chassis.x_d_.theta_ll, chassis.l_.l_l, att.pitch_rad, incline_math::kDefaultZCom);
+      chassis.x_d_.theta_lr = incline_math::MapLegAngle(
+          chassis.x_d_.theta_lr, chassis.l_.l_r, att.pitch_rad, incline_math::kDefaultZCom);
+    }
   } else {
     // phi
     chassis.x_d_.phi = chassis.x_.phi;
@@ -225,8 +264,44 @@ void Spin::reference(WheelLeggedChassis& chassis) {
       }
       case SpinMode::INCLINE: {
         w_d = max_top_speed_use;
-        float alpha = math::deg2rad(param_.delta_angle + 0.f);
-        chassis.x_d_.theta_b = 5.f / 22.5f * sinf(alpha);
+        if (incline_protector_.isTriggered(chassis.x_.phi_dot)) {
+          float incline_angle = math::limitMax(kInclineAngle * static_cast<float>(HAL_GetTick() - incline_start_tick_) * 1e-3f * kOscillateSpeed / 3.f, kInclineAngle);
+          auto att = incline_math::CalcInclineAttitude(incline_angle, param_.delta_angle);
+          chassis.x_d_.theta_b += att.pitch_rad;
+          chassis.l_d_.psi += att.roll_rad;
+          chassis.x_d_.theta_ll = incline_math::MapLegAngle(
+              chassis.x_d_.theta_ll, chassis.l_.l_l, att.pitch_rad, incline_math::kDefaultZCom);
+          chassis.x_d_.theta_lr = incline_math::MapLegAngle(
+              chassis.x_d_.theta_lr, chassis.l_.l_r, att.pitch_rad, incline_math::kDefaultZCom);
+          float compensate = 18.f; // 经验值
+          chassis.x_d_.s_dot = math::limit(1.2f * cosf(math::deg2rad(param_.delta_angle + compensate)),
+                -1.2f, 1.2f); // 1.2f 经验值
+        } else {
+          incline_start_tick_ = HAL_GetTick();  // 重置计时器
+        }
+        break;
+      }
+      case SpinMode::OSCILLATE: {
+        w_d = max_top_speed_use;
+        if (incline_protector_.isTriggered(chassis.x_.phi_dot)) {
+          static constexpr float DT = 1e-3f;
+          float t = static_cast<float>(HAL_GetTick() - oscillate_start_tick_) * 1e-3f;
+          // if (oscillate_target_ >= kOscillateAmplitude) {
+          //   oscillate_nod_flag_ = false;
+          // } else if (oscillate_target_ <= -kOscillateAmplitude) {
+          //   oscillate_nod_flag_ = true;
+          // }
+          // oscillate_target_ += (oscillate_nod_flag_ ? kOscillateSpeed : -kOscillateSpeed) * DT;
+          oscillate_target_ = sinf(PI / 2 / (kOscillateAmplitude / kOscillateSpeed) * t) * kOscillateAmplitude;
+          t += DT;
+          auto att = incline_math::CalcInclineAttitude(oscillate_target_, param_.delta_angle);
+          chassis.x_d_.theta_b += att.pitch_rad;
+          chassis.l_d_.psi += att.roll_rad;
+          chassis.x_d_.theta_ll = incline_math::MapLegAngle(
+              chassis.x_d_.theta_ll, chassis.l_.l_l, att.pitch_rad, incline_math::kDefaultZCom);
+          chassis.x_d_.theta_lr = incline_math::MapLegAngle(
+              chassis.x_d_.theta_lr, chassis.l_.l_r, att.pitch_rad, incline_math::kDefaultZCom);
+        }
         break;
       }
       default:
@@ -244,7 +319,7 @@ void Spin::reference(WheelLeggedChassis& chassis) {
       }
       chassis.x_d_.s_dot =
           math::limit(v * 0.7f *
-                          cosf(math::deg2rad(param_.delta_angle + compensate)),
+                          cosf(math::deg2rad(param_.delta_angle + compensate + param_.v_angle)),
                       -1.2f, 1.2f);
       w_d = w_d * 0.55f;
     }
@@ -270,8 +345,18 @@ void Spin::controller(WheelLeggedChassis& chassis) {
 
 float Spin::reference_leg_length(float base_length) const {
   float l = base_length;
-  if (mode_ == SpinMode::ON_FORTRESS) {
-    l = 0.24f;
+  switch (mode_) {
+    case SpinMode::INCLINE:
+      l = 0.20f;
+      break;
+    case SpinMode::OSCILLATE:
+      l = 0.15f;
+      break;
+    case SpinMode::ON_FORTRESS:
+        l = 0.24f;
+      break;
+    default:
+      break;
   }
   return l;
 }

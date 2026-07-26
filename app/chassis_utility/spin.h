@@ -14,6 +14,7 @@
 #include <cstdint>
 
 #include "main.h"
+#include "base/common/trigger.h"
 
 class WheelLeggedChassis;  // 前向声明，避免循环依赖
 
@@ -25,6 +26,7 @@ enum class SpinMode {
   MANUAL,       // 手动
   VARIABLE,     // 变速
   INCLINE,      // 倾斜
+  OSCILLATE,    // 震荡
   ON_FORTRESS,  // 堡垒地形（检测到站上堡垒后锁定并保持）
 };
 
@@ -71,6 +73,18 @@ class Spin {
   static constexpr uint32_t kSwitchInTimeout = 500;    // ms，切入缓冲时间
   static constexpr uint32_t kSwitchOutTimeout = 5000;   // ms，切出回正超时
   uint32_t switch_start_tick_ = 0;
+
+  // 倾斜/震荡陀螺参数（调参在此修改）
+  static constexpr float kInclineAngle = 10.f;          // deg, 倾斜陀螺目标倾角
+  static constexpr float kOscillateAmplitude = 7.f;     // deg, 震荡幅度
+  static constexpr float kOscillateSpeed = 20.f;        // dps, 震荡速度
+  static constexpr float kInclineWThreshold = 12.f;     // rad/s, 倾斜保护开启阈值
+  static constexpr float kStopWThreshold = 9.f;         // rad/s, 倾斜保护关闭阈值
+  SchmittTrigger<float> incline_protector_;
+  float oscillate_target_ = 0.f;    // 震荡模式当前目标倾角 (deg)
+  bool  oscillate_nod_flag_ = true; // 震荡方向
+  uint32_t incline_start_tick_ = 0;    // 倾斜模式开始时间
+  uint32_t oscillate_start_tick_ = 0;  // 震荡模式开始时间
 
   // 堡垒检测状态（从 OnFortTest 迁移）
   struct FortressDetector {
