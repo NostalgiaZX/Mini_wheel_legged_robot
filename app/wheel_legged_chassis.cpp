@@ -3183,7 +3183,8 @@ void WheelLeggedChassis::TofData::handle(float s_dot, float phi_dot,
     } else {
       tof_right_working_flag = true;
     }
-    if (fabs(right_dis-left_dis) > tof_max_difference) {
+    if (tof_left_working_flag && tof_right_working_flag &&
+        fabs(right_dis - left_dis) > tof_max_difference) {
       tof_left_working_flag = false;
       tof_right_working_flag = false;
     }
@@ -3248,21 +3249,12 @@ bool WheelLeggedChassis::TofData::IsTofAvailable(uint8_t& reject_count,
   return false;
 }
 
-bool WheelLeggedChassis::TofData::IsResetFrameValid(float raw_left,
-                                                    float raw_right) const {
-  float l = raw_left;
-  float r = raw_right;
-  if (fabs(l - r) > tof_max_difference) {
+bool WheelLeggedChassis::TofData::IsSideValid(float dis,
+                                              uint16_t confidence) const {
+  if (dis > tof_error_distance_max || dis < tof_error_distance_min) {
     return false;
   }
-  if (l > tof_error_distance_max || r > tof_error_distance_max) {
-    return false;
-  }
-  if (l < tof_error_distance_min || r < tof_error_distance_min) {
-    return false;
-  }
-  if (tof_comm_->rx_msg_.tof_confidence_left < tof_error_confidence_min ||)
-      tof_comm_->rx_msg_.tof_confidence_right < tof_error_confidence_min) {
+  if (confidence < tof_error_confidence_min) {
     return false;
   }
   return true;
@@ -3273,7 +3265,17 @@ void WheelLeggedChassis::TofData::reset(TOFComm* tof_comm) {
   float raw_left_dis = tof_comm->tof_distance_left_m + tof_offset + left_offset;
   float raw_right_dis = tof_comm->tof_distance_right_m + tof_offset + right_offset;
 
-  if (!IsResetFrameValid(raw_left_dis, raw_right_dis)) {
+  const bool left_valid =
+      IsSideValid(raw_left_dis, tof_comm->rx_msg_.tof_confidence_left);
+  const bool right_valid =
+      IsSideValid(raw_right_dis, tof_comm->rx_msg_.tof_confidence_right);
+
+  // 单侧tof离线时用另一侧数据顶替, 保证仍能完成reset
+  if (left_valid && !right_valid) {
+    raw_right_dis = raw_left_dis;
+  } else if (!left_valid && right_valid) {
+    raw_left_dis = raw_right_dis;
+  } else if (!left_valid && !right_valid) {
     reset_flag = true;
     return;
   }
