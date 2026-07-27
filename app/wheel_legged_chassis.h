@@ -662,7 +662,7 @@ class WheelLeggedChassis {
   Spin spin_module;
   Edge edge_module;
   Incline incline_module;
-  Step step_module.;
+  Step step_module;
 
   // The results of these PIDs contribute to the support force
   //PID leg_length_controller_balanced_= PID(0.7e3, 0, 1.6e5, 0, 100, 0.2);
