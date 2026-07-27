@@ -514,9 +514,9 @@ void robotControl(void) {
     gimbalChassisStartup();
     chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
     const bool rc_spin_enabled = fabs(rc.channel_.dial_wheel) > 20;
-    if (rc_spin_enabled) {
-      chassis.SpinOn(WheelLeggedChassis::SpinMode::INCLINE);
-    } else {
+    if (rc.channel_.dial_wheel > 50 && last_rc_channel.dial_wheel < 50) {
+      chassis.SpinOn(WheelLeggedChassis::SpinMode::NORMAL);
+    } else if (rc.channel_.dial_wheel < -50 && last_rc_channel.dial_wheel > -50) {
       chassis.SpinOff();
     }
     ChassisTargetCalculation(r_col * remote::chassis_speed_rate,

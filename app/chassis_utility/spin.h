@@ -25,8 +25,9 @@ enum class SpinMode {
   NORMAL,       // 匀速
   MANUAL,       // 手动
   VARIABLE,     // 变速
-  INCLINE,      // 倾斜
-  OSCILLATE,    // 震荡
+  INCLINE,       // 倾斜
+  AUTO_INCLINE,  // 自动倾斜（云台压低自动触发）
+  OSCILLATE,     // 震荡
   ON_FORTRESS,  // 堡垒地形（检测到站上堡垒后锁定并保持）
 };
 
@@ -75,16 +76,24 @@ class Spin {
   uint32_t switch_start_tick_ = 0;
 
   // 倾斜/震荡陀螺参数（调参在此修改）
-  static constexpr float kInclineAngle = 10.f;          // deg, 倾斜陀螺目标倾角
-  static constexpr float kOscillateAmplitude = 7.f;     // deg, 震荡幅度
-  static constexpr float kOscillateSpeed = 20.f;        // dps, 震荡速度
-  static constexpr float kInclineWThreshold = 12.f;     // rad/s, 倾斜保护开启阈值
-  static constexpr float kStopWThreshold = 9.f;         // rad/s, 倾斜保护关闭阈值
+  static constexpr float kInclineOmegaGain = 0.66f;         // 倾斜陀螺转速增益
+  static constexpr float kInclineAngle = 15.f;              // deg, 倾斜陀螺目标倾角
+  static constexpr float kInclineRampRate = 15.f;           // dps, 倾角缓变速率
+  static constexpr float kOscillateAmplitude = 15.f;         // deg, 震荡幅度
+  static constexpr float kOscillatePeriod = 2.5f;           // s, 震荡周期
+  static constexpr float kInclineWThreshold = 5.f;          // rad/s, 倾斜保护开启阈值
+  static constexpr float kStopWThreshold = 3.f;             // rad/s, 倾斜保护关闭阈值
+  // 自动倾斜参数（调参在此修改）
+  static constexpr float kAutoInclineTriggerPitch = 15.f;   // deg, 云台俯角触发阈值
+  static constexpr float kAutoInclineReleasePitch = 15.f;   // deg, 云台俯角恢复阈值
+  static constexpr float kAutoInclineMaxPitch = kInclineAngle + kAutoInclineTriggerPitch;        // deg, 对应最大倾角的云台俯角
+
   SchmittTrigger<float> incline_protector_;
-  float oscillate_target_ = 0.f;    // 震荡模式当前目标倾角 (deg)
-  bool  oscillate_nod_flag_ = true; // 震荡方向
-  uint32_t incline_start_tick_ = 0;    // 倾斜模式开始时间
   uint32_t oscillate_start_tick_ = 0;  // 震荡模式开始时间
+
+  // 统一倾角管理：各模式只写 target，current 缓变追踪实现缓入缓出
+  float target_incline_angle_ = 0.f;   // 目标倾角 (deg)
+  float current_incline_angle_ = 0.f;  // 当前倾角 (deg)
 
   // 堡垒检测状态（从 OnFortTest 迁移）
   struct FortressDetector {

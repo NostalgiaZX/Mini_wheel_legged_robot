@@ -30,11 +30,10 @@ void Spin::reset() {
   target_mode_ = SpinMode::OFF;
   param_ = {0.f, 0.f, 0.f, 0.f};
   switch_start_tick_ = 0;
-  oscillate_target_ = 0.f;
-  oscillate_nod_flag_ = true;
   oscillate_start_tick_ = HAL_GetTick();
-  incline_start_tick_ = HAL_GetTick();
   incline_protector_.SetState(false);
+  target_incline_angle_ = 0.f;
+  current_incline_angle_ = 0.f;
 }
 
 void Spin::start(SpinMode target_mode) {
@@ -161,8 +160,6 @@ void Spin::fsm(WheelLeggedChassis& chassis) {
       mode_ = target_mode_;
       if (target_mode_ == SpinMode::OSCILLATE) {
         oscillate_start_tick_ = HAL_GetTick();
-      } else if (target_mode_ == SpinMode::INCLINE) {
-        incline_start_tick_ = HAL_GetTick();
       }
     }
     return;  // 缓冲期间不做子模式转移
@@ -181,15 +178,28 @@ void Spin::fsm(WheelLeggedChassis& chassis) {
     return;  // 缓冲期间不做子模式转移
   }
 
-  // 离开倾斜/震荡子模式时复位保护器和累加器
-  if (mode_ != SpinMode::INCLINE && mode_ != SpinMode::OSCILLATE) {
+  // === 自动倾斜陀螺：云台压低→NORMAL 自动切入 AUTO_INCLINE ===
+  if (mode_ == SpinMode::NORMAL) {
+    float gimbal_pitch = GMP.control_data_.target_angle;
+    if (gimbal_pitch > kAutoInclineTriggerPitch) {
+      mode_ = SpinMode::AUTO_INCLINE;
+    }
+  } else if (mode_ == SpinMode::AUTO_INCLINE) {
+    float gimbal_pitch = GMP.control_data_.target_angle;
+    if (gimbal_pitch < kAutoInclineReleasePitch) {
+      mode_ = SpinMode::NORMAL;  // 切回 NORMAL，倾角由统一缓变自动归零
+    }
+  }
+
+  // 离开倾斜子模式时复位保护器（target 由各模式 reference 自行清零）
+  if (mode_ != SpinMode::INCLINE && mode_ != SpinMode::OSCILLATE
+      && mode_ != SpinMode::AUTO_INCLINE) {
     incline_protector_.SetState(false);
-    oscillate_target_ = 0.f;
-    oscillate_nod_flag_ = true;
   }
 
   // 倾斜/震荡陀螺子模式跳过堡垒检测（倾斜时检测无意义）
-  if (mode_ == SpinMode::INCLINE || mode_ == SpinMode::OSCILLATE) {
+  if (mode_ == SpinMode::INCLINE || mode_ == SpinMode::OSCILLATE
+      || mode_ == SpinMode::AUTO_INCLINE) {
     return;
   }
 
@@ -216,16 +226,7 @@ void Spin::reference(WheelLeggedChassis& chassis) {
     float chassis_gimbal_angle_rad = math::deg2rad(math::degNormalize180(GMY.motor_data_.angle));
     chassis.x_d_.phi = chassis.x_.phi + math::limit(chassis_gimbal_angle_rad, - 1.5f, 1.5f);
     chassis.x_d_.phi_dot = 0.f;
-    if (target_mode_ == SpinMode::INCLINE) {
-      float incline_angle = math::limitMin(kInclineAngle * (1 - static_cast<float>(HAL_GetTick() - switch_start_tick_) * 1e-3f * kOscillateSpeed / 3.f), 0.f);
-      auto att = incline_math::CalcInclineAttitude(incline_angle, param_.delta_angle);
-      chassis.x_d_.theta_b += att.pitch_rad;
-      chassis.l_d_.psi += att.roll_rad;
-      chassis.x_d_.theta_ll = incline_math::MapLegAngle(
-          chassis.x_d_.theta_ll, chassis.l_.l_l, att.pitch_rad, incline_math::kDefaultZCom);
-      chassis.x_d_.theta_lr = incline_math::MapLegAngle(
-          chassis.x_d_.theta_lr, chassis.l_.l_r, att.pitch_rad, incline_math::kDefaultZCom);
-    }
+    target_incline_angle_ = 0.f;
   } else {
     // phi
     chassis.x_d_.phi = chassis.x_.phi;
@@ -245,12 +246,15 @@ void Spin::reference(WheelLeggedChassis& chassis) {
     switch (mode_) {
       case SpinMode::NORMAL:
         w_d = max_top_speed_use;
+        target_incline_angle_ = 0.f;
         break;
       case SpinMode::ON_FORTRESS:
         w_d = 0.5f * max_top_speed_use;
+        target_incline_angle_ = 0.f;
         break;
       case SpinMode::MANUAL:
         w_d = param_.w;
+        target_incline_angle_ = 0.f;
         break;
       case SpinMode::VARIABLE: {
         static bool accel_flag;
@@ -263,48 +267,41 @@ void Spin::reference(WheelLeggedChassis& chassis) {
         break;
       }
       case SpinMode::INCLINE: {
-        w_d = max_top_speed_use;
+        w_d = max_top_speed_use * kInclineOmegaGain;
         if (incline_protector_.isTriggered(chassis.x_.phi_dot)) {
-          float incline_angle = math::limitMax(kInclineAngle * static_cast<float>(HAL_GetTick() - incline_start_tick_) * 1e-3f * kOscillateSpeed / 3.f, kInclineAngle);
-          auto att = incline_math::CalcInclineAttitude(incline_angle, param_.delta_angle);
-          chassis.x_d_.theta_b += att.pitch_rad;
-          chassis.l_d_.psi += att.roll_rad;
-          chassis.x_d_.theta_ll = incline_math::MapLegAngle(
-              chassis.x_d_.theta_ll, chassis.l_.l_l, att.pitch_rad, incline_math::kDefaultZCom);
-          chassis.x_d_.theta_lr = incline_math::MapLegAngle(
-              chassis.x_d_.theta_lr, chassis.l_.l_r, att.pitch_rad, incline_math::kDefaultZCom);
-          float compensate = 18.f; // 经验值
-          chassis.x_d_.s_dot = math::limit(1.2f * cosf(math::deg2rad(param_.delta_angle + compensate)),
-                -1.2f, 1.2f); // 1.2f 经验值
+          target_incline_angle_ = kInclineAngle;
         } else {
-          incline_start_tick_ = HAL_GetTick();  // 重置计时器
+          target_incline_angle_ = 0.f;
+        }
+        break;
+      }
+      case SpinMode::AUTO_INCLINE: {
+        w_d = max_top_speed_use * (1 - (1 - kInclineOmegaGain) * target_incline_angle_ / kInclineAngle);
+        if (incline_protector_.isTriggered(chassis.x_.phi_dot)) {
+          float gimbal_pitch = GMP.control_data_.target_angle;
+          target_incline_angle_ = math::limit(
+            gimbal_pitch - kAutoInclineTriggerPitch - 3.f,
+              0.f, kInclineAngle);
+        } else {
+          target_incline_angle_ = 0.f;
         }
         break;
       }
       case SpinMode::OSCILLATE: {
-        w_d = max_top_speed_use;
+        w_d = max_top_speed_use * (1 - (1 - kInclineOmegaGain) * fabs(target_incline_angle_) / kInclineAngle);
         if (incline_protector_.isTriggered(chassis.x_.phi_dot)) {
-          static constexpr float DT = 1e-3f;
-          float t = static_cast<float>(HAL_GetTick() - oscillate_start_tick_) * 1e-3f;
-          // if (oscillate_target_ >= kOscillateAmplitude) {
-          //   oscillate_nod_flag_ = false;
-          // } else if (oscillate_target_ <= -kOscillateAmplitude) {
-          //   oscillate_nod_flag_ = true;
-          // }
-          // oscillate_target_ += (oscillate_nod_flag_ ? kOscillateSpeed : -kOscillateSpeed) * DT;
-          oscillate_target_ = sinf(PI / 2 / (kOscillateAmplitude / kOscillateSpeed) * t) * kOscillateAmplitude;
-          t += DT;
-          auto att = incline_math::CalcInclineAttitude(oscillate_target_, param_.delta_angle);
-          chassis.x_d_.theta_b += att.pitch_rad;
-          chassis.l_d_.psi += att.roll_rad;
-          chassis.x_d_.theta_ll = incline_math::MapLegAngle(
-              chassis.x_d_.theta_ll, chassis.l_.l_l, att.pitch_rad, incline_math::kDefaultZCom);
-          chassis.x_d_.theta_lr = incline_math::MapLegAngle(
-              chassis.x_d_.theta_lr, chassis.l_.l_r, att.pitch_rad, incline_math::kDefaultZCom);
+          const float t = static_cast<float>(HAL_GetTick() - oscillate_start_tick_) * 1e-3f;
+          const float omega = 2.f * PI / kOscillatePeriod;
+          target_incline_angle_ = sinf(omega * t) * kOscillateAmplitude;
+          current_incline_angle_ = target_incline_angle_;  // 直接写入，不缓变
+        } else {
+          target_incline_angle_ = 0.f;
+          current_incline_angle_ = 0.f;
         }
         break;
       }
       default:
+        target_incline_angle_ = 0.f;
         break;
     }
 
@@ -321,11 +318,53 @@ void Spin::reference(WheelLeggedChassis& chassis) {
           math::limit(v * 0.7f *
                           cosf(math::deg2rad(param_.delta_angle + compensate + param_.v_angle)),
                       -1.2f, 1.2f);
-      w_d = w_d * 0.55f;
+      if (mode_ == SpinMode::AUTO_INCLINE || mode_ == SpinMode::INCLINE) {
+        w_d = w_d * 1.0f;
+      } else {
+        w_d = w_d * 0.55f;
+      }
     }
 
     chassis.x_d_.phi_dot =
         math::limit(w_d, chassis.x_.phi_dot - 3.f, chassis.x_.phi_dot + 3.f);
+  }
+
+  // 统一倾角缓变 + 应用（所有路径都运行）
+  if (mode_ != SpinMode::SWITCH_IN) {
+    static constexpr float DT = 1e-3f;
+    if (current_incline_angle_ < target_incline_angle_) {
+      current_incline_angle_ = math::limitMax(
+          current_incline_angle_ + kInclineRampRate * DT, target_incline_angle_);
+    } else if (current_incline_angle_ > target_incline_angle_) {
+      current_incline_angle_ = math::limitMin(
+          current_incline_angle_ - kInclineRampRate * DT, target_incline_angle_);
+    }
+    if (fabs(current_incline_angle_) > 0.5f) {
+      auto att = incline_math::CalcInclineAttitude(current_incline_angle_, param_.delta_angle);
+      chassis.x_d_.theta_b += att.pitch_rad;
+      chassis.l_d_.psi += att.roll_rad;
+      chassis.x_d_.theta_ll = incline_math::MapLegAngle(
+          chassis.x_d_.theta_ll, chassis.l_.l_l, att.pitch_rad, incline_math::kDefaultZCom);
+      chassis.x_d_.theta_lr = incline_math::MapLegAngle(
+          chassis.x_d_.theta_lr, chassis.l_.l_r, att.pitch_rad, incline_math::kDefaultZCom);
+      if (mode_ == SpinMode::INCLINE) {
+        float compensate = 20.f;
+        float comp_value = 0.20f * kInclineOmegaGain * current_incline_angle_;
+        chassis.x_d_.s_dot += math::limit(comp_value * cosf(math::deg2rad(param_.delta_angle + compensate)),
+              -1.5f, 1.5f);
+      } else if (mode_ == SpinMode::AUTO_INCLINE) {
+        float compensate = 20.f * (target_incline_angle_/kInclineAngle);
+        float comp_value = 0.35f * (1 - (1 - kInclineOmegaGain) * target_incline_angle_ / kInclineAngle) * (target_incline_angle_/kInclineAngle) * current_incline_angle_;
+        chassis.x_d_.s_dot += math::limit(comp_value * cosf(math::deg2rad(param_.delta_angle + compensate)),
+              -1.5f, 1.5f);
+      } else if (mode_ == SpinMode::OSCILLATE) {
+        float compensate = 20.f * (fabs(target_incline_angle_)/kInclineAngle);
+        float comp_value = 0.35f * (1 - (1 - kInclineOmegaGain) * fabs(target_incline_angle_) / kInclineAngle) * (fabs(target_incline_angle_)/kInclineAngle) * current_incline_angle_;
+        chassis.x_d_.s_dot += math::limit(comp_value * cosf(math::deg2rad(param_.delta_angle + compensate)),
+              -1.5f, 1.5f);
+
+      }
+    }
   }
 }
 
@@ -346,11 +385,14 @@ void Spin::controller(WheelLeggedChassis& chassis) {
 float Spin::reference_leg_length(float base_length) const {
   float l = base_length;
   switch (mode_) {
+    case SpinMode::AUTO_INCLINE:
+      l = 0.15f + 0.05f * target_incline_angle_ / kInclineAngle;
+      break;
     case SpinMode::INCLINE:
       l = 0.20f;
       break;
     case SpinMode::OSCILLATE:
-      l = 0.15f;
+      l = 0.15f + 0.05f * fabs(target_incline_angle_) / kInclineAngle;
       break;
     case SpinMode::ON_FORTRESS:
         l = 0.24f;

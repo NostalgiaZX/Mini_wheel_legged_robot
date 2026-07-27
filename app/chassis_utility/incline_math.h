@@ -15,7 +15,7 @@
 namespace incline_math {
 
 /// @brief 质心与腿轴心高度差 (m)，质心高于轴心为正
-constexpr float kDefaultZCom = 0.02f;
+constexpr float kDefaultZCom = 0.06f;
 
 /// @brief 倾斜姿态计算结果
 struct InclineAttitude {
