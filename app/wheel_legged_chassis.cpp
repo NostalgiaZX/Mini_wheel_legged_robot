@@ -19,6 +19,9 @@
 #include CHASSIS_PARAMETER_PATH
 
 #include "app/chassis_parameter/balanced_version.h"
+#include "base/remote/remote.h"
+
+extern RC rc;
 
 float LinearMapping(float input, const float in_min, const float in_max,
                     const float out_min, const float out_max) {
@@ -562,6 +565,8 @@ void WheelLeggedChassis::Observer() {
   power_control_.Observe(*this);
 
   // tof data process
+  tof_comm_->setTof(rc.switch_.r != RC::DOWN);
+
   tof_data_.handle(x_.s_dot, x_.phi_dot, tof_comm_, l_.height, x_.theta_b,
                    jump_target_);
   /*if (tof_data_.reset_flag) {
