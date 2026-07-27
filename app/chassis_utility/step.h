@@ -52,7 +52,7 @@ class Step {
   /// @brief 按腿返回目标腿长（供 ReferenceLegLength 调用）
   /// @param is_left true=左腿, false=右腿
   /// @param base_length 基线腿长（来自 target_height_）
-  float reference_leg_length(bool is_left, float base_length) const;
+  float reference_leg_length(const WheelLeggedChassis& chassis, bool is_left, float base_length) const;
 
  private:
   /// @brief 单腿台阶碰撞检测

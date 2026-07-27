@@ -966,7 +966,7 @@ void WheelLeggedChassis::ReferenceLegLength() {
   } else if (chassis_mode_ == ChassisMode::SPIN) {
     l = spin_module.reference_leg_length(l);
   } else if (chassis_mode_ == ChassisMode::STEP) {
-    l = step_module.reference_leg_length(true, l);  // 用左腿值占位，后续分腿覆写
+    l = step_module.reference_leg_length(*this, true, l);  // 用左腿值占位，后续分腿覆写
   } else if (chassis_mode_ == ChassisMode::INCLINE) {
     l = incline_module.reference_leg_length(l);
   } else if (chassis_mode_ == ChassisMode::STEP_50) {
@@ -979,9 +979,7 @@ void WheelLeggedChassis::ReferenceLegLength() {
 
   // Recover the leg as the angle of the body gets larger
   // Linear recovery between kStartRecoveryAngle and kFullRecoveryAngle
-  // 小陀螺沿用 NORMAL 的腿长恢复逻辑（旧模型中小陀螺即 chassis_mode_==NORMAL）
-  if (chassis_mode_ == ChassisMode::NORMAL ||
-      chassis_mode_ == ChassisMode::SPIN) {
+  if (chassis_mode_ == ChassisMode::NORMAL) {
     // Recover the leg only when the robot is on the ground
     // When the robot is in the air, legs need to be extended to prepare for
     // landing
@@ -1012,8 +1010,8 @@ void WheelLeggedChassis::ReferenceLegLength() {
 
   // STEP 模式分腿覆写：左右腿可能处于不同状态，腿长目标不同
   if (chassis_mode_ == ChassisMode::STEP) {
-    l_d_.l_l = step_module.reference_leg_length(true, l);
-    l_d_.l_r = step_module.reference_leg_length(false, l);
+    l_d_.l_l = step_module.reference_leg_length(*this, true, l);
+    l_d_.l_r = step_module.reference_leg_length(*this, false, l);
   }
 
 }

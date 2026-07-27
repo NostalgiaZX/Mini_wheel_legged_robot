@@ -188,14 +188,17 @@ void Step::reference(WheelLeggedChassis& chassis) const {
 // 腿长参考：按腿独立返回目标腿长
 // ============================================================================
 
-float Step::reference_leg_length(const bool is_left, const float base_length) const {
+float Step::reference_leg_length(const WheelLeggedChassis& chassis, const bool is_left, const float base_length) const {
   const StepState s = is_left ? left_state_ : right_state_;
   switch (s) {
     case StepState::OFF:
       return base_length;
     case StepState::DETECTING:
     case StepState::ANGLE:
-      return param_.ready_leg_length;  // 0.338m 伸长预备
+      if (fabs(chassis.reference_.delta_yaw) < 1.6f) {
+        return param_.ready_leg_length;  // 0.338m 伸长预备
+      }
+      return base_length;
     case StepState::LENGTH:
     case StepState::RECOVER:
       return param_.lift_leg_length;  // 0.05m 提腿
