@@ -51,6 +51,9 @@ public:
   // 由消费者(WheelLeggedChassis::TofData::handle())读取后清零。
   // 用于在 1kHz 的控制周期里区分"预测步"和"测量修正步"。
   volatile bool has_new_data_ = false;
+  volatile bool tof_activated_ = false;
+  volatile bool tof_tx_pending_ = false;
+  volatile bool tof_command_initialized_ = false;
 
 private:
   CAN_HandleTypeDef* hcan_;
@@ -58,9 +61,6 @@ private:
   uint8_t can_tx_data_[8] = {};
   uint32_t can_tx_mail_box_ = 0U;
 
-  volatile bool tof_activated_ = false;
-  volatile bool tof_tx_pending_ = false;
-  volatile bool tof_command_initialized_ = false;
   volatile uint8_t tof_command_ = 0U;
 };
 
