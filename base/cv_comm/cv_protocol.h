@@ -296,6 +296,24 @@ typedef struct CustomClientMsg_Board2PC {
     uint8_t enemy_aerial_bullet;                // 敌方飞机允许发弹量 (0-250, 此值乘3为真值), 255为不可用
     uint8_t enemy_sentry_bullet;                // 敌方哨兵允许发弹量 (0-250, 此值乘3为真值), 255为不可用
   } __packed enemy_projectile_allowance;
+  uint16_t enemy_coin_remain;                   // 敌方剩余金币
+  uint16_t enemy_total_coin;                    // 敌方总金币
+  struct {
+    // bit 0-2: 敌方哨兵姿态： 1-进攻 2-防御 3-移动 4-强化进攻 5-强化防御 6-强化移动
+    uint8_t enemy_sentry_posture: 3;
+    // bit 3-4: 敌方英雄主要状态： 0-存活 1-战亡 2-无敌但不虚弱 3-无敌且虚弱 （下同）
+    uint8_t enemy_hero_status: 2;
+    // bit 5-6: 敌方工程主要状态
+    uint8_t enemy_engineer_status: 2;
+    // bit 7-8: 敌方3号步兵主要状态
+    uint8_t enemy_infantry3_status: 2;
+    // bit 9-10: 敌方4号步兵主要状态
+    uint8_t enemy_infantry4_status: 2;
+    // bit 11-12: 敌方哨兵主要状态
+    uint8_t enemy_sentry_status: 2;
+    // bit 13-15： 保留位
+    uint8_t reserved: 3;
+  } __packed enemy_robot_status;
   
 } __packed Board2PC_t;
 }

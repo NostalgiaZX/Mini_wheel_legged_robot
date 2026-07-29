@@ -6,6 +6,7 @@
 #include "app/shoot.h"
 #include "app/wheel_legged_chassis.h"
 #include "base/cv_comm/cv_comm.h"
+#include "base/radar_comm/radar_comm.h"
 
 extern RefereeComm referee;
 extern CVComm cv_comm;
@@ -13,6 +14,7 @@ extern CapComm ultra_cap;
 extern WheelLeggedChassis chassis;
 extern Gimbal gimbal;
 extern Shoot shoot;
+extern RadarComm radar_comm;
 
 const uint32_t custom_timeout = 100;
 
@@ -209,11 +211,27 @@ void CustomComm::SyncUIData() {
     tx_msg.warnings.can_jump = chassis.GetChassisState() ==
                         WheelLeggedChassis::ChassisMode::JUMP_READY && !chassis.tof_data_.reset_flag;
 
-    tx_msg.enemy_projectile_allowance.enemy_hero_bullet = 255;
-    tx_msg.enemy_projectile_allowance.enemy_infantry3_bullet = 255;
-    tx_msg.enemy_projectile_allowance.enemy_infantry4_bullet = 255;
-    tx_msg.enemy_projectile_allowance.enemy_aerial_bullet = 255;
-    tx_msg.enemy_projectile_allowance.enemy_sentry_bullet = 255;
+    // 将雷达解析信息波数据转发给自定义客户端
+    tx_msg.enemy_projectile_allowance.enemy_hero_bullet =
+      math::limit(radar_comm.enemy_robot_bullet.enemy_hero_allowance, 0, 255);
+    tx_msg.enemy_projectile_allowance.enemy_infantry3_bullet =
+      math::limit(radar_comm.enemy_robot_bullet.enemy_infantry_3_allowance / 3.f, 0, 255);
+    tx_msg.enemy_projectile_allowance.enemy_infantry4_bullet =
+      math::limit(radar_comm.enemy_robot_bullet.enemy_infantry_4_allowance / 3.f, 0, 255);
+    tx_msg.enemy_projectile_allowance.enemy_aerial_bullet =
+      math::limit(radar_comm.enemy_robot_bullet.enemy_aerial_allowance / 3.f, 0, 255);
+    tx_msg.enemy_projectile_allowance.enemy_sentry_bullet =
+      math::limit(radar_comm.enemy_robot_bullet.enemy_sentry_allowance / 3.f, 0, 255);
+
+    tx_msg.enemy_coin_remain = radar_comm.enemy_coin_rfid.enemy_remaining_gold_coin;
+    tx_msg.enemy_total_coin = radar_comm.enemy_coin_rfid.enemy_total_gold_coin;
+    tx_msg.enemy_robot_status.enemy_sentry_posture = radar_comm.enemy_buff.enemy_sentry_mode;
+    tx_msg.enemy_robot_status.enemy_hero_status = radar_comm.enemy_buff.enemy_hero_main_status;
+    tx_msg.enemy_robot_status.enemy_engineer_status = radar_comm.enemy_buff.enemy_engineer_main_status;
+    tx_msg.enemy_robot_status.enemy_infantry3_status = radar_comm.enemy_buff.enemy_infantry_3_main_status;
+    tx_msg.enemy_robot_status.enemy_infantry4_status = radar_comm.enemy_buff.enemy_infantry_4_main_status;
+    tx_msg.enemy_robot_status.enemy_sentry_status = radar_comm.enemy_buff.enemy_sentry_main_status;
+    
 
     last_tick = HAL_GetTick();
   }
