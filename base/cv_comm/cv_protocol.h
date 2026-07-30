@@ -311,8 +311,10 @@ typedef struct CustomClientMsg_Board2PC {
     uint8_t enemy_infantry4_status: 2;
     // bit 11-12: 敌方哨兵主要状态
     uint8_t enemy_sentry_status: 2;
-    // bit 13-15： 保留位
-    uint8_t reserved: 3;
+    // bit 13：雷达数据帧是否有效  1-数据帧有效，0-无效
+    uint8_t radar_data_valid: 1;
+    // bit 14-15: 保留位
+    uint8_t reserved: 2;
   } __packed enemy_robot_status;
   
 } __packed Board2PC_t;

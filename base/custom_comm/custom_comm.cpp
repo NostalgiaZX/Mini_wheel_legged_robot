@@ -231,6 +231,7 @@ void CustomComm::SyncUIData() {
     tx_msg.enemy_robot_status.enemy_infantry3_status = radar_comm.enemy_buff.enemy_infantry_3_main_status;
     tx_msg.enemy_robot_status.enemy_infantry4_status = radar_comm.enemy_buff.enemy_infantry_4_main_status;
     tx_msg.enemy_robot_status.enemy_sentry_status = radar_comm.enemy_buff.enemy_sentry_main_status;
+    tx_msg.enemy_robot_status.radar_data_valid = radar_comm.connect_.check();
     
 
     last_tick = HAL_GetTick();
