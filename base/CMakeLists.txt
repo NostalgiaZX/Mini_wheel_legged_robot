@@ -13,5 +13,6 @@ aux_source_directory(remote src)
 aux_source_directory(servo src)
 aux_source_directory(tof_comm src)
 aux_source_directory(custom_comm src)
+aux_source_directory(radar_comm src)
 
 add_library(base STATIC ${src})

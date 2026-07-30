@@ -511,7 +511,7 @@ typedef struct {
   // • ID编号详见附录
   uint16_t receiver_id;
   // 内容数据段，x最大为112
-  // uint8_t user_data[x];
+  uint8_t user_data[100];
 } __packed robot_interaction_data_t;
 
 // 机器人ID（机器人->机器人）

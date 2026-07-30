@@ -1007,6 +1007,16 @@
           </Files>
         </Group>
         <Group>
+          <GroupName>base/radar_comm</GroupName>
+          <Files>
+            <File>
+              <FileName>radar_comm.cpp</FileName>
+              <FileType>8</FileType>
+              <FilePath>..\..\..\base\radar_comm\radar_comm.cpp</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
           <GroupName>base/remote</GroupName>
           <Files>
             <File>

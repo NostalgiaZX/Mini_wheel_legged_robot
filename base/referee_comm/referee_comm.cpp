@@ -21,10 +21,11 @@
  */
 
 #include "base/referee_comm/referee_comm.h"
-
+#include "base/radar_comm/radar_comm.h"
 #include "base/common/crc.h"
 
 const uint32_t referee_comm_timout = 1000;  // ms
+extern RadarComm radar_comm;
 
 RefereeComm::RefereeComm(UART_HandleTypeDef* huart)
     : huart_(huart), connect_(referee_comm_timout), unpack_step_(WAIT) {}
@@ -199,6 +200,7 @@ void RefereeComm::rxCallback(void) {
     } else if (rx_.frame.cmd_id == ROBOT_INTERACTION_DATA_ID) {
       memcpy(&robot_interaction_data_, rx_.buf + data_offset,
              rx_.frame.header.data_len);
+      radar_comm.parse(robot_interaction_data_, robot_status_.robot_id);
     } else if (rx_.frame.cmd_id == CUSTOM_ROBOT_DATA_ID) {
       memcpy(&custom_robot_data_, rx_.buf + data_offset,
              rx_.frame.header.data_len);

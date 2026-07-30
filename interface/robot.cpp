@@ -13,7 +13,7 @@
 
 #include "cmsis_os.h"
 #include "hardware_config.h"
-
+#include "base/radar_comm/radar_comm.h"
 #include "app/can_monitor.h"
 #include "app/client_ui.h"
 #include "app/cmsis_view.h"
@@ -58,6 +58,7 @@ CVComm cv_comm;
 #ifdef REFEREE_UART
 RefereeComm referee(REFEREE_UART);
 UI ui(REFEREE_UART, &referee, ui_func, ui_func_num);
+RadarComm radar_comm;
 #else
 RefereeComm referee;
 #endif  // REFEREE_UART
