@@ -1151,7 +1151,7 @@ void WheelLeggedChassis::LocomotionController() {
 }
 
 void WheelLeggedChassis::HipTorqueCompensation() {
-  if (chassis_mode_ != ChassisMode::STEP) {
+  if (chassis_mode_ != ChassisMode::STEP || step_module.get_state() == StepState::TURN_FRONT) {
     const float torque =
         leg_angle_difference_limit_.calc(0.f, x_.theta_ll - x_.theta_lr) *
         math::limit((l_.height - 0.09f) * 30.f, 0, 1);
@@ -1211,7 +1211,9 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       // 任一腿进入步行动作后：关 roll 控制 + 切换分腿 PID（两腿目标腿长不同，平均无意义）
       const bool any_stepping = step_module.is_leg_in_step_action(true) || step_module.is_leg_in_step_action(false);
 
-      if (step_module.left_state() == StepState::DETECTING || step_module.left_state() == StepState::OFF) {
+      if (step_module.left_state() == StepState::DETECTING ||
+          step_module.left_state() == StepState::OFF ||
+          step_module.get_state() == StepState::TURN_FRONT) {
         const float leg_force = any_stepping ? F_l_balanced_l : F_l;
         F_v_l_ = (any_stepping ? 0.f : -F_psi) + leg_force + F_g - F_I;
       } else if (step_module.left_state() == StepState::LENGTH) {
@@ -1220,7 +1222,9 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
         F_v_l_ = F_l_l;  // ANGLE / RECOVER: 直接腿长力
       }
 
-      if (step_module.right_state() == StepState::DETECTING || step_module.right_state() == StepState::OFF) {
+      if (step_module.right_state() == StepState::DETECTING ||
+          step_module.right_state() == StepState::OFF ||
+          step_module.right_state() == StepState::TURN_FRONT) {
         const float leg_force = any_stepping ? F_l_balanced_r : F_l;
         F_v_r_ = (any_stepping ? 0.f : F_psi) + leg_force + F_g + F_I;
       } else if (step_module.right_state() == StepState::LENGTH) {

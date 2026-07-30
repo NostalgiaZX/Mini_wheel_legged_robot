@@ -21,6 +21,7 @@ class WheelLeggedChassis;  // 前向声明，避免循环依赖
 /// @brief 单腿台阶状态（每腿独立）
 enum class StepState {
     OFF,         // 未启用
+    TURN_FRONT,  // 身体摆正
     DETECTING,   // 等待台阶碰撞检测（监控单腿角度）
     ANGLE,       // 腿向后摆动
     LENGTH,      // 缩短腿长（收腿过程）

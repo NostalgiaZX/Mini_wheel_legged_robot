@@ -11,6 +11,7 @@
 
 #include "step.h"
 
+#include "app/motor_monitor.h"
 #include "app/wheel_legged_chassis.h"
 #include "base/common/math.h"
 
@@ -38,8 +39,8 @@ void Step::reset() {
 }
 
 void Step::start() {
-  left_state_ = StepState::DETECTING;
-  right_state_ = StepState::DETECTING;
+  left_state_ = StepState::TURN_FRONT;
+  right_state_ = StepState::TURN_FRONT;
   left_ready_start_tick_ = HAL_GetTick();
   right_ready_start_tick_ = HAL_GetTick();
   left_length_ok_ = false;
@@ -52,6 +53,8 @@ void Step::stop() { reset(); }
 
 StepState Step::get_state() const {
   // 聚合状态：任一腿在步行动作中则返回对应状态（优先级：ANGLE > LENGTH > RECOVER > DETECTING > OFF）
+  if (left_state_ == StepState::TURN_FRONT || right_state_ == StepState::TURN_FRONT)
+    return StepState::TURN_FRONT;
   if (left_state_ == StepState::ANGLE || right_state_ == StepState::ANGLE)
     return StepState::ANGLE;
   if (left_state_ == StepState::LENGTH || right_state_ == StepState::LENGTH)
@@ -99,7 +102,12 @@ void Step::fsm(WheelLeggedChassis& chassis) {
   const uint32_t now = HAL_GetTick();
 
   // ---- 左腿 FSM ----------------------------------------------------------
-  if (left_state_ == StepState::DETECTING) {
+  if (left_state_ == StepState::TURN_FRONT) {
+    if (fabs(math::degNormalize180(GMY.motor_data_.angle)) < 30.f) {
+      left_state_ = StepState::DETECTING;
+      left_ready_start_tick_ = now;
+    }
+  } else if (left_state_ == StepState::DETECTING) {
     if (detect_step_left(chassis)) {
       if (now - left_ready_start_tick_ >= param_.ready_time) {
         left_state_ = StepState::ANGLE;
@@ -127,7 +135,12 @@ void Step::fsm(WheelLeggedChassis& chassis) {
   }
 
   // ---- 右腿 FSM ----------------------------------------------------------
-  if (right_state_ == StepState::DETECTING) {
+  if (right_state_ == StepState::TURN_FRONT) {
+    if (fabs(math::degNormalize180(GMY.motor_data_.angle)) < 30.f) {
+      right_state_ = StepState::DETECTING;
+      right_ready_start_tick_ = now;
+    }
+  } else if (right_state_ == StepState::DETECTING) {
     if (detect_step_right(chassis)) {
       if (now - right_ready_start_tick_ >= param_.ready_time) {
         right_state_ = StepState::ANGLE;
@@ -193,12 +206,11 @@ float Step::reference_leg_length(const WheelLeggedChassis& chassis, const bool i
   switch (s) {
     case StepState::OFF:
       return base_length;
+    case StepState::TURN_FRONT:
+      return 0.13f;
     case StepState::DETECTING:
     case StepState::ANGLE:
-      if (fabs(chassis.reference_.delta_yaw) < 1.6f) {
-        return param_.ready_leg_length;  // 0.338m 伸长预备
-      }
-      return base_length;
+      return param_.ready_leg_length;  // 0.338m 伸长预备
     case StepState::LENGTH:
     case StepState::RECOVER:
       return param_.lift_leg_length;  // 0.05m 提腿
