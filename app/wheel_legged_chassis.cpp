@@ -780,7 +780,7 @@ void WheelLeggedChassis::ReferenceLocomotion() {
   x_d_.phi_dot =
       math::limit(reference_.yaw_velocity, -kinematic_limit_.yaw_velocity_max,
                   kinematic_limit_.yaw_velocity_max);
-  if (slope_mode_ == SlopeMode::ON) {
+  if (slope_mode_ == SlopeMode::ON || chassis_mode_ == ChassisMode::JUMP_READY) {
     x_d_.phi_dot = 3.f * reference_.delta_yaw; // 3.f 飞坡档提高响应
   }
   // balance
@@ -875,7 +875,7 @@ void WheelLeggedChassis::ReferenceJump() {
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.24f, 0);
 #elif ROBOT_NATIONAL_GOLD
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.28f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.18f, 0);
 #endif
   }
   // 跳上二级台阶
@@ -939,6 +939,7 @@ void WheelLeggedChassis::ReferenceJump() {
 #elif ROBOT_NATIONAL_GOLD
     x_d_.theta_ll = math::deg2rad(0.0f);
     x_d_.theta_lr = math::deg2rad(0.0f);
+    x_d_.theta_b = math::deg2rad(-10.f);
 #endif
   }
 }
@@ -948,17 +949,17 @@ void WheelLeggedChassis::ReferenceLegLength() {
   float l = target_height_;
   if (chassis_mode_ == ChassisMode::JUMP_READY &&
              fabs(reference_.delta_yaw) < 1.6f) {
-    l = 0.105f;
+    l = 0.12f;
   } else if (chassis_mode_ == ChassisMode::JUMP_READY_HAND) {
     l = 0.07f;
   } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
     if (jump_target_ == JumpTarget::DOUBLE_STEP) {
       l = 0.34f;
     }else {
-      l = 0.08f;
+      l = 0.0f;
     }
   } else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
-    l = 0.25f + (l - 0.25f) * ((float)jump_brake_count_ / (float)kJumpBrakeTime);
+    l = 0.30f + (l - 0.30f) * ((float)jump_brake_count_ / (float)kJumpBrakeTime);
   } else if (chassis_mode_ == ChassisMode::CRAWL) {
     l = kLimit_.leg_length_min;
   } else if (chassis_mode_ == ChassisMode::SQUAT) {
@@ -1194,15 +1195,15 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       } else if (jump_target_ == JumpTarget::STEP300) {
         jump_accel = 5.5f;
       } else if (jump_target_ == JumpTarget::SLOPE) {
-        jump_accel = 3.7f;
+        jump_accel = 4.0f;
       } else if (jump_target_ == JumpTarget::JUMP_STAIR) {
         jump_accel = 4.2f;
       }
       F_v_l_ = -F_psi + F_g * jump_accel;
       F_v_r_ = F_psi + F_g * jump_accel;
     } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
-      F_v_l_ = F_l_l * 1.2f;
-      F_v_r_ = F_l_r * 1.2f;
+      F_v_l_ = F_l_l * 1.8f;
+      F_v_r_ = F_l_r * 1.8f;
     } else if (chassis_mode_ == ChassisMode::CRAWL) {
       F_v_l_ = F_l_l;
       F_v_r_ = F_l_r;
@@ -1237,8 +1238,8 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       F_v_l_ = F_l_l_land + F_g * 1.6f;
       F_v_r_ = F_l_r_land + F_g * 1.6f;
     } else if (chassis_mode_ == ChassisMode::JUMP_BRAKE) {
-      F_v_l_ = F_l_brake + F_g * 1.0f;
-      F_v_r_ = F_l_brake + F_g * 1.0f;
+      F_v_l_ = F_l_brake + F_g * 1.4f;
+      F_v_r_ = F_l_brake + F_g * 1.4f;
     } else if (chassis_mode_ == ChassisMode::STEP_50 ) {
       if ( edge_module.get_state() != EdgeState::COOLDOWN) {
         F_v_l_ = -F_psi + F_l_balanced + F_g;
@@ -1616,8 +1617,10 @@ void WheelLeggedChassis::WheelTorqueCompensation() {
     model_adapt_.T_wl_compensate = model_adapt_.k * (predictor_.wheel_speed_l - model_adapt_.wheel_speed_actual_l);
     model_adapt_.T_wr_compensate = model_adapt_.k * (predictor_.wheel_speed_r - model_adapt_.wheel_speed_actual_r);
     //给腿部加补偿力矩，保持腿角不过调
+  if (chassis_mode_ != ChassisMode::JUMP_JUMP) {
     u_.T_wl += model_adapt_.T_wl_compensate;
     u_.T_wr += model_adapt_.T_wr_compensate;
+  }
 }
 
 void WheelLeggedChassis::GroundSupportForce() {

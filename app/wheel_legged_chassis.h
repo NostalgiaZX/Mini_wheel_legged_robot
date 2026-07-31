@@ -622,7 +622,7 @@ class WheelLeggedChassis {
     float velocity_max_slope = 2.2f;
     float velocity_max_jump_step300 = 3.f;
     float velocity_max_jump_step200 = 2.5f;
-    float velocity_max_jump_slope = 2.4f;
+    float velocity_max_jump_slope = 2.8f;
     float velocity_max_jump_stair = 2.4f;
     float velocity_max_step = 1.5f;
     float velocity_max_double_step = 2.0f;
@@ -675,8 +675,8 @@ class WheelLeggedChassis {
   PID leg_length_controller_ = PID(1.0e3, 0, 1.0e5, 0, 150, 0.2);
   PID leg_length_controller_l_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
   PID leg_length_controller_r_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
-  PID leg_length_controller_l_jump_ = PID(1.5e3, 0, 1.5e5, 0, 300, 0.2);
-  PID leg_length_controller_r_jump_ = PID(1.5e3, 0, 1.5e5, 0, 300, 0.2);
+  PID leg_length_controller_l_jump_ = PID(1.5e3, 15, 1.5e5, 3, 300, 0.2);
+  PID leg_length_controller_r_jump_ = PID(1.5e3, 15, 1.5e5, 3, 300, 0.2);
   PID leg_length_controller_l_land_ = PID(0.8e3, 0, 1e5, 0, 150, 0.05);
   PID leg_length_controller_r_land_ = PID(0.8e3, 0, 1e5, 0, 150, 0.05);
   PID roll_position_controller_ = PID(80, 0, 80, 0, 10, 0.1);
@@ -732,11 +732,11 @@ class WheelLeggedChassis {
   const uint16_t kJumpHoldShorterTime = 220;
   const uint16_t kJumpDoubleStepHoldTime = 220;
   const uint16_t kJumpStairHoldTime = 320;
-  const uint16_t kJumpHoldTime = 280;
+  const uint16_t kJumpHoldTime = 300;
   uint16_t jump_land_count_ = 0;
   const uint16_t kJumpLandTime = 0;
   uint16_t jump_brake_count_ = 0;
-  const uint16_t kJumpBrakeTime = 220;
+  const uint16_t kJumpBrakeTime = 280;
   uint16_t crawl_count_ = 0;
   uint16_t crawl_cd_count_ = 0;
   const uint16_t kCrawlTime = 300;
@@ -745,7 +745,7 @@ class WheelLeggedChassis {
   const uint16_t kSquatTime = 10;
 
   float jump_target_distance_;
-  const float kJumpTime = 0.39f;
+  const float kJumpTime = 0.37f;
 
   JumpTarget jump_target_ = JumpTarget::STEP300;
 
