@@ -40,7 +40,7 @@ const float gimbal_block_speed_thres = 9;    // dps
 // Gimbal angle limit 云台角度限位
 // const float yaw_min = -60;
 // const float yaw_max = 60;
-const float pitch_min = -31.4f;
+const float pitch_min = -32.5f;
 const float pitch_max = 23.5f;
 
 Gimbal::Gimbal(Motor* gm_yaw, Motor* gm_pitch, IMU* imu)
