@@ -65,6 +65,10 @@ void Spin::stop() {
     return;
   }
   if (mode_ == SpinMode::SWITCH_OUT) return;
+  if (mode_ == SpinMode::SWITCH_IN) {
+    mode_ = SpinMode::OFF;
+    return;
+  }
   mode_ = SpinMode::SWITCH_OUT;
   switch_start_tick_ = HAL_GetTick();
 }
@@ -168,7 +172,7 @@ void Spin::fsm(WheelLeggedChassis& chassis) {
   // === SWITCH_OUT 缓冲：回正底盘后切出 SPIN ===
   if (mode_ == SpinMode::SWITCH_OUT) {
     float chassis_gimbal_angle = math::degNormalize180(GMY.motor_data_.angle);
-    if (chassis_gimbal_angle > - 20.f && chassis_gimbal_angle < 20.f && fabs(chassis.x_.phi_dot) < math::deg2rad(20.f)||
+    if (chassis_gimbal_angle > - 90.f && chassis_gimbal_angle < 20.f && fabs(chassis.x_.phi_dot) < math::deg2rad(100.f) ||
         HAL_GetTick() - switch_start_tick_ > kSwitchOutTimeout) {
       // 回正完成（或超时），切出 SPIN
       mode_ = SpinMode::OFF;
@@ -350,17 +354,17 @@ void Spin::reference(WheelLeggedChassis& chassis) {
       if (mode_ == SpinMode::INCLINE) {
         float compensate = 20.f;
         float comp_value = 0.20f * kInclineOmegaGain * current_incline_angle_;
-        chassis.x_d_.s_dot += math::limit(comp_value * cosf(math::deg2rad(param_.delta_angle + compensate)),
+        chassis.x_d_.s_dot = math::limit(comp_value * cosf(math::deg2rad(param_.delta_angle + compensate)),
               -1.5f, 1.5f);
       } else if (mode_ == SpinMode::AUTO_INCLINE) {
         float compensate = 20.f * (target_incline_angle_/kInclineAngle);
         float comp_value = 0.35f * (1 - (1 - kInclineOmegaGain) * target_incline_angle_ / kInclineAngle) * (target_incline_angle_/kInclineAngle) * current_incline_angle_;
-        chassis.x_d_.s_dot += math::limit(comp_value * cosf(math::deg2rad(param_.delta_angle + compensate)),
+        chassis.x_d_.s_dot = math::limit(comp_value * cosf(math::deg2rad(param_.delta_angle + compensate)),
               -1.5f, 1.5f);
       } else if (mode_ == SpinMode::OSCILLATE) {
         float compensate = 20.f * (fabs(target_incline_angle_)/kInclineAngle);
         float comp_value = 0.35f * (1 - (1 - kInclineOmegaGain) * fabs(target_incline_angle_) / kInclineAngle) * (fabs(target_incline_angle_)/kInclineAngle) * current_incline_angle_;
-        chassis.x_d_.s_dot += math::limit(comp_value * cosf(math::deg2rad(param_.delta_angle + compensate)),
+        chassis.x_d_.s_dot = math::limit(comp_value * cosf(math::deg2rad(param_.delta_angle + compensate)),
               -1.5f, 1.5f);
 
       }
