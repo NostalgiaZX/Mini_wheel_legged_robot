@@ -239,7 +239,7 @@ typedef struct GameStatusMsg_Board2PC {
 
 namespace custom_client {
 // 自定义客户端数据包(电控->视觉) id-0x16
-// TODO: 测试、确定协议，目前包体为 23Byte
+// TODO: 测试、确定协议，目前包体为 29Byte
 typedef struct CustomClientMsg_Board2PC {
   uint16_t cap_voltage;                 // 超电电压，单位mV
   uint8_t velocity_max;                 // 底盘速度上限，单位 m/s （该值/10为真值）
@@ -252,11 +252,11 @@ typedef struct CustomClientMsg_Board2PC {
   }__packed jump_data;
   struct {
     uint8_t length_l;                   // 左腿长度 （cm）
-    uint8_t phi_l;                      // 左腿大腿与髋关节的夹角 （deg）（该值x2为真值）
-    uint8_t theta_l;                    // 左轮与髋关节的夹角 （deg）（该值x2为真值）
+    int8_t phi_l;                      // 左腿大腿与髋关节的夹角 （deg）（该值x2为真值）
+    int8_t theta_l;                    // 左轮与髋关节的夹角 （deg）（该值x2为真值）
     uint8_t length_r;                   // 右腿长度 （cm）
-    uint8_t phi_r;                      // 右腿大腿与髋关节的夹角 （deg）（该值x2为真值）
-    uint8_t theta_r;                    // 右轮与髋关节的夹角 （deg）（该值x2为真值）
+    int8_t phi_r;                      // 右腿大腿与髋关节的夹角 （deg）（该值x2为真值）
+    int8_t theta_r;                    // 右轮与髋关节的夹角 （deg）（该值x2为真值）
   } __packed leg_data;
   struct {
     uint8_t autoaim_mode: 2;            // 自瞄工作线程： 0-Aim， 1-Energy， 2-Anti

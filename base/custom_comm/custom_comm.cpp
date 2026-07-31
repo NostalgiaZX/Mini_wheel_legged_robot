@@ -97,14 +97,15 @@ void CustomComm::SyncUIData() {
     float theta_l = chassis.x().theta_ll;
     float phi_2_r = chassis.l().phi_2_r;
     float theta_r = chassis.x().theta_lr;
-    tx_msg.leg_data.theta_l = static_cast<uint8_t>(
-      math::rad2deg(theta_l - 0.5f * PI) / 2);
-    tx_msg.leg_data.theta_r = static_cast<uint8_t>(
-      math::rad2deg(theta_r - 0.5f * PI) / 2);
-    tx_msg.leg_data.phi_l = static_cast<uint8_t>(
-      math::rad2deg(theta_l - 0.5f * PI - phi_2_l) / 2);
-    tx_msg.leg_data.phi_r = static_cast<uint8_t>(
-      math::rad2deg(theta_r - 0.5f * PI - phi_2_r) / 2);
+    // 为防止数值溢出，需要限制原始角度在(-180, 180)范围内
+    tx_msg.leg_data.theta_l = static_cast<int8_t>(
+      math::rad2deg(math::radNormalizePI(theta_l - 0.5f * PI)) / 2);
+    tx_msg.leg_data.theta_r = static_cast<int8_t>(
+      math::rad2deg(math::radNormalizePI(theta_r - 0.5f * PI)) / 2);
+    tx_msg.leg_data.phi_l = static_cast<int8_t>(
+      math::rad2deg(math::radNormalizePI(theta_l - phi_2_l - 0.5f * PI)) / 2);
+    tx_msg.leg_data.phi_r = static_cast<int8_t>(
+      math::rad2deg(math::radNormalizePI(theta_r - phi_2_r - 0.5f * PI)) / 2);
     
     if (cv_comm.mode_ == CVMode::ENERGY) {
       tx_msg.autoaim_data.autoaim_mode = 1;
