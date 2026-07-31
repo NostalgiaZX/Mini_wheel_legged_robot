@@ -202,6 +202,7 @@ void Shoot::blockHandle(void) {
     block_state_ = false;
     stir_->targetAngle() -= stir_step_angle * 0.5f;
     stir_->regulateAngleTo360();
+    block_count_++;
   }
 }
 

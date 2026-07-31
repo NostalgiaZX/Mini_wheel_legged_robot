@@ -81,6 +81,7 @@ class Shoot {
   uint16_t over_torque_tick_;  // 高扭矩时间记录(ms)
   uint32_t shoot_delay_;       // 发弹延迟(ms)
   float calc_heat_;            // 计算热量
+  uint16_t block_count_ = 0;   // 卡弹次数统计
 #if ROBOT_NATIONAL_SILVER
   uint8_t delay_ = 32;            // 发弹延迟(控制+机械延迟，ms)
   float max_fric_speed_ = 33100;  // 最大摩擦轮转速
