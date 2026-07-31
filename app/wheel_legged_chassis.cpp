@@ -1218,7 +1218,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
         const float leg_force = any_stepping ? F_l_balanced_l : F_l;
         F_v_l_ = (any_stepping ? 0.f : -F_psi) + leg_force + F_g - F_I;
       } else if (step_module.left_state() == StepState::LENGTH) {
-        F_v_l_ = math::limit(F_l_l, -step_force_max, step_force_max);
+        F_v_l_ = math::limit(F_l_l, -step_force_max, step_force_max) * 1.5f;
       } else {
         F_v_l_ = F_l_l;  // ANGLE / RECOVER: 直接腿长力
       }
