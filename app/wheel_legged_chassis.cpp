@@ -873,7 +873,7 @@ void WheelLeggedChassis::ReferenceJump() {
 #if ROBOT_NATIONAL_SILVER
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.20f, 0);
 #elif ROBOT_NATIONAL_BLACK
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.24f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.18f, 0);
 #elif ROBOT_NATIONAL_GOLD
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.18f, 0);
 #endif
@@ -934,8 +934,9 @@ void WheelLeggedChassis::ReferenceJump() {
     x_d_.theta_ll = math::deg2rad(8.0f);
     x_d_.theta_lr = math::deg2rad(8.0f);
 #elif ROBOT_NATIONAL_BLACK
-    x_d_.theta_ll = math::deg2rad(2.0f);
-    x_d_.theta_lr = math::deg2rad(2.0f);
+    x_d_.theta_ll = math::deg2rad(4.0f);
+    x_d_.theta_lr = math::deg2rad(4.0f);
+    x_d_.theta_b = math::deg2rad(-10.f);
 #elif ROBOT_NATIONAL_GOLD
     x_d_.theta_ll = math::deg2rad(0.0f);
     x_d_.theta_lr = math::deg2rad(0.0f);

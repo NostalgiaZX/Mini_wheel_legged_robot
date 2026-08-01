@@ -675,8 +675,8 @@ class WheelLeggedChassis {
   PID leg_length_controller_ = PID(1.0e3, 0, 1.0e5, 0, 150, 0.2);
   PID leg_length_controller_l_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
   PID leg_length_controller_r_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
-  PID leg_length_controller_l_jump_ = PID(1.5e3, 15, 1.5e5, 3, 300, 0.2);
-  PID leg_length_controller_r_jump_ = PID(1.5e3, 15, 1.5e5, 3, 300, 0.2);
+  PID leg_length_controller_l_jump_ = PID(1.8e3, 0, 1.8e5, 0, 300, 0.2);
+  PID leg_length_controller_r_jump_ = PID(1.8e3, 0, 1.8e5, 0, 300, 0.2);
   PID leg_length_controller_l_land_ = PID(0.8e3, 0, 1e5, 0, 150, 0.05);
   PID leg_length_controller_r_land_ = PID(0.8e3, 0, 1e5, 0, 150, 0.05);
   PID roll_position_controller_ = PID(80, 0, 80, 0, 10, 0.1);
@@ -710,7 +710,7 @@ class WheelLeggedChassis {
   const float kRollAngleOffset = 0.55f;
   const float kPitchAngleOffset = 1.32f;
 #elif ROBOT_NATIONAL_BLACK
-  const float kRollAngleOffset = 1.20f;
+  const float kRollAngleOffset = 1.34f;
   const float kPitchAngleOffset = -0.15f;
 #elif ROBOT_LEAGUE_HERO
   const float kRollAngleOffset = 0.f;
@@ -732,7 +732,7 @@ class WheelLeggedChassis {
   const uint16_t kJumpHoldShorterTime = 220;
   const uint16_t kJumpDoubleStepHoldTime = 220;
   const uint16_t kJumpStairHoldTime = 320;
-  const uint16_t kJumpHoldTime = 300;
+  const uint16_t kJumpHoldTime = 275;
   uint16_t jump_land_count_ = 0;
   const uint16_t kJumpLandTime = 0;
   uint16_t jump_brake_count_ = 0;
