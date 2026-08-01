@@ -820,10 +820,11 @@ void WheelLeggedChassis::ReferenceJump() {
       x_d_.theta_b = math::deg2rad(3.f) - k * delta_theta_b;
     }
 #elif ROBOT_NATIONAL_BLACK
+    auto v_max = kinematic_limit_.velocity_max;
     if (jump_target_ == JumpTarget::SLOPE) {
-      x_d_.theta_b = math::deg2rad(4.f) - k * delta_theta_b;
+      x_d_.theta_b = math::deg2rad(3.f + 6 * (v_max - x_.s_dot) / v_max);
     } else {
-      x_d_.theta_b = math::deg2rad(3.f) - k * delta_theta_b;
+      x_d_.theta_b = math::deg2rad(3.f + 6 * (v_max - x_.s_dot) / v_max);
     }
 #elif ROBOT_NATIONAL_GOLD
     auto v_max = kinematic_limit_.velocity_max;
