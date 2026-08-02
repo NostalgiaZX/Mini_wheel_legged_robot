@@ -23,12 +23,12 @@ const float stir_step_angle = 360.f / 10.f;
 #if ROBOT_NATIONAL_SILVER
 float stir_zero_ecd = 22.f;
 #elif ROBOT_NATIONAL_BLACK
-float stir_zero_ecd = 10.f;
+float stir_zero_ecd = 9.f;
 #elif ROBOT_LEAGUE_HERO
 float stir_zero_ecd = 7.5f;
 #elif ROBOT_NATIONAL_GOLD
 // + 3.f 为经验值
-float stir_zero_ecd = 11.f;
+float stir_zero_ecd = 6.f;
 #endif
 
 const float heat_17mm_bullet = 10;
