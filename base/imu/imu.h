@@ -50,12 +50,16 @@ class IMU {
       const float gyro_bias[3], const float accel_bias[3],
       const float mag_bias[3], const float accel_sen,
       void (*readSensor)(imu::RawData_t&) = nullptr);
-
+  int calibratecount = 0;
+  int calibrate_num = 0;
   // IMU sensor initialization, bias calibrate, set initial pose
   // IMU传感器初始化，校准偏移，设置初始姿态
   void init(EulerAngle_t euler_deg_init, bool is_calibrated,
             uint16_t calibrate_time_ms = 0);
 
+  float gyro_bias[3] = {0};
+
+  float accel_sen = 0;
   // Update IMU data. 更新IMU数据
   void update(void);
 

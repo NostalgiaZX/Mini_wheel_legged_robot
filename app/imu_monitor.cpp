@@ -119,11 +119,11 @@ namespace cameraimu {
 
     // 传感器偏移
     // TODO: 调参
-    const float gyro_bias[3] = {0.0, 0.0, 0.0};
+    const float gyro_bias[3] = {-0.002874, -0.000025, 0.003425};
     const float accel_bias[3] = {0, 0, 0};
     const float mag_bias[3] = {0, 0, 0};
     // 加速度计比例
-    const float accel_sen = 1;
+    const float accel_sen = 1.00353;
   } param;
 }  // namespace cameraimu
 

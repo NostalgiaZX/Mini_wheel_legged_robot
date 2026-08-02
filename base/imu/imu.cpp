@@ -90,6 +90,25 @@ void IMU::update(void) {
   if (readSensor_ != nullptr) {
     readSensor_(raw_data_);
   }
+/*
+  if (calibratecount==0 || HAL_GetTick()>calibratecount+10000) {
+    calibratecount=HAL_GetTick();
+    gyro_bias[0] = 0;
+        gyro_bias[1] = 0;
+        gyro_bias[2] = 0;
+    accel_sen = 0;
+    calibrate_num = 0;
+  }
+  if (HAL_GetTick()< calibratecount+8000) {
+    gyro_bias[0] += gyro_sensor_[0] ;
+    gyro_bias[1] += gyro_sensor_[1] ;
+    gyro_bias[2] += gyro_sensor_[2] ;
+    accel_sen += gravity_accel /
+                 sqrtf(accel_sensor_[0] * accel_sensor_[0] +
+                       accel_sensor_[1] * accel_sensor_[1] +
+                       accel_sensor_[2] * accel_sensor_[2]) ;
+    calibrate_num++;
+  }*/
   // Sensor data transform(orientation&bias). 坐标变换(方向&偏移)
   sensorDataTransform();
   // Mahony algorithm
