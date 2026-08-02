@@ -238,8 +238,8 @@ float Gimbal::PitchCompensate(const float pitch) {
   pitch_compensate_ = 0.0261f * powf(pitch, 3) - 0.0576f * powf(pitch, 2) -
                       120.47f * pitch - 459.98f;
 #elif ROBOT_NATIONAL_GOLD
-  pitch_compensate_ = -0.0006f * powf(pitch, 4) - 0.0122f * powf(pitch, 3) +
-                      0.7757f * powf(pitch, 2) - 93.88f * pitch - 434.34f;
+  pitch_compensate_ = 0.00036f * powf(pitch, 4) + 0.1597f * powf(pitch, 3) +
+                      1.6288f * powf(pitch, 2) - 263.65f * pitch - 988.60f;
 #else
   pitch_compensate_ = -81.71f * pitch - 608.6f;
 #endif
