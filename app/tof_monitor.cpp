@@ -71,6 +71,13 @@ void TofMonitor::handle(float s_dot, float phi_dot, TOFComm* tof_comm,
       tof_left_working_flag = false;
       tof_right_working_flag = false;
     }
+    // 机体下倾时拒绝数据 + 强制reset
+    if (theta_b < math::deg2rad(4.f)) {
+      tof_left_working_flag = false;
+      tof_right_working_flag = false;
+      reset_flag = true;
+    }
+
     bool need_reset = false;
     left_data_available_flag = IsTofAvailable(
         left_reject_count, left_dis, tof_left_working_flag, need_reset);
@@ -140,7 +147,12 @@ bool TofMonitor::IsSideValid(float dis, uint16_t confidence) const {
   return true;
 }
 
-void TofMonitor::reset(TOFComm* tof_comm) {
+void TofMonitor::reset(TOFComm* tof_comm, float theta_b) {
+  // 机体下倾时拒绝reset
+  if (theta_b < math::deg2rad(4.f)) {
+    reset_flag = true;
+    return;
+  }
 
   float raw_left_dis = tof_comm->tof_distance_left_m + tof_offset + left_offset;
   float raw_right_dis = tof_comm->tof_distance_right_m + tof_offset + right_offset;
