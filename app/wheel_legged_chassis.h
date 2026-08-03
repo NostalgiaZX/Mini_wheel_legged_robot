@@ -619,7 +619,7 @@ class WheelLeggedChassis {
     float velocity_max_economy = 1.0f;
     float velocity_max_displacement = 1.0f;
     float velocity_max_fly = 2.0f;
-    float velocity_max_slope = 2.2f;
+    float velocity_max_slope = 2.3f;
     float velocity_max_jump_step300 = 3.f;
     float velocity_max_jump_step200 = 2.5f;
     float velocity_max_jump_slope = 2.8f;
