@@ -34,9 +34,6 @@ Str必须设置成STATIC!!!
 */
 
 #include "client_ui.h"
-
-#include <string>
-
 #include "app/_robot_switch.h"
 #include "app/autoaim.h"
 #include "app/control.h"
@@ -77,7 +74,6 @@ extern BoardBuzzer buzzer;
 void DrawCap();
 void DrawError();
 void DrawAmmo();
-void DrawMode();
 void DrawJumping();
 void DrawAutoAim();
 void DrawHeading();
@@ -91,10 +87,10 @@ void DrawPosture();
 
 int loopcount = 0;
 
-const uint8_t ui_func_num = 12;
+const uint8_t ui_func_num = 11;
 UIFunc_t ui_func[]{DrawCap,     DrawAmmo,     DrawError,      DrawAutoAim,
                    DrawHeading, DrawTof,      DrawJumping,    DrawId,
-                   DrawPosture, DrawFortress, DrawCounterHero,DrawMode    };
+                   DrawPosture, DrawFortress, DrawCounterHero};
 
 // layer数字小的在上面 覆盖下面的
 // float的有效位数没用 实际上发出去的就是数字*1000 客户端把收到的数/1000再显示
@@ -244,68 +240,13 @@ void DrawAmmo() {
              ->setPriorityCalcFunc(defaultPriRule));
   if (projectile_allowance < 5) {
     ui.add((new Str("dn1", 7, PURPLE, 20, 7, 4, 880, 650, "NO AMMO"))
-               ->setPriority(10)
-               ->setPriorityCalcFunc(relativeStaticPriRule)
+               ->setPriority(20)
+               ->setPriorityCalcFunc(defaultPriRule)
                ->setStaticContent());
   } else {
     ui.del("dn1");
   }
 }
-
-void DrawMode() {
-  // 机器人模式
-  // 文字 + 箭头 + 变色
-  const char* mode_str[7]{"NRML-F", "JUMP-C", "STEP-Z", "EDGE-R", "SPIN-E", "INCL--", "CRWL-V"};
-  Color mode_color[7]{YELLOW};
-  int mode_choose = 0;
-
-  WheelLeggedChassis::ChassisMode chassis_mode = chassis.GetChassisState();
-  switch (chassis_mode) {
-    case WheelLeggedChassis::ChassisMode::NORMAL:
-      mode_color[0] = TEAM_COLOR;
-      mode_choose = 0;
-      break;
-    case WheelLeggedChassis::ChassisMode::JUMP_READY:
-      mode_color[1] = TEAM_COLOR;
-      mode_choose = 1;
-      break;
-    case WheelLeggedChassis::ChassisMode::STEP:
-      mode_color[2] = TEAM_COLOR;
-      mode_choose = 2;
-      break;
-    case WheelLeggedChassis::ChassisMode::STEP_50:
-      mode_color[3] = TEAM_COLOR;
-      mode_choose = 3;
-      break;
-    case WheelLeggedChassis::ChassisMode::SPIN:
-      mode_color[4] = TEAM_COLOR;
-      mode_choose = 4;
-      break;
-    case WheelLeggedChassis::ChassisMode::INCLINE:
-      mode_color[5] = TEAM_COLOR;
-      mode_choose = 5;
-      break;
-    case WheelLeggedChassis::ChassisMode::CRAWL:
-      mode_color[6] = TEAM_COLOR;
-      mode_choose = 6;
-      break;
-    default:
-      break;
-  }
-  for (int i = 0; i < 7; i++) {
-    ui.add((new Str(("md" + std::to_string(i)).c_str(), 7,
-      mode_color[i], 20, 4, 6, 570, 500 - i * 40, mode_str[i]))
-               ->setPriority(5)
-               ->setPriorityCalcFunc(relativeStaticPriRule)
-               ->setStaticContent());
-  }
-  ui.add((new Str("arw", 7, TEAM_COLOR, 20, 2,
-    4, 520, 500 - mode_choose * 40, "->"))
-             ->setPriority(5)
-             ->setPriorityCalcFunc(relativeStaticPriRule)
-             ->setStaticContent());
-}
-
 
 void DrawJumping() {
   // 静态文字
@@ -318,7 +259,7 @@ void DrawJumping() {
                ->setPriority(2)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
-    ui.add((new Str("jt2", 4, ORANGE, 20, 5, 4, 900, 120, "STAIR"))
+    ui.add((new Str("jt2", 4, ORANGE, 20, 7, 4, 900, 120, "STAIR"))
                ->setPriority(2)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
@@ -564,7 +505,13 @@ void DrawGrid() {
 void DrawTof() {
   int left_dis = chassis.tof_data_.left_dis * 1000;
   int right_dis = chassis.tof_data_.right_dis * 1000;
+  int closet_dis = chassis.tof_data_.closet_dis * 1000;
   int center_dis = chassis.tof_data_.center_dis * 1000;
+  int kf_r = chassis.tof_data_.r_data_.r;
+  int delta_theta_b =
+      math::rad2deg(chassis.x().theta_b + chassis.tof_data_.r_data_.theta_tof -
+                    chassis.tof_data_.r_data_.theta_0) *
+      10;
   int s_dot = chassis.x().s_dot * 1000;
   ui.add((new IntNum("ldt", 7, YELLOW, 3, 20, 50, 800, left_dis))
              ->setPriority(5)
@@ -572,10 +519,16 @@ void DrawTof() {
   ui.add((new IntNum("rdt", 7, YELLOW, 3, 20, 50, 770, right_dis))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
-  ui.add((new IntNum("edt", 7, YELLOW, 3, 20, 50, 740, center_dis))
+  ui.add((new IntNum("edt", 7, TEAM_COLOR, 3, 20, 50, 740, center_dis))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
-  ui.add((new IntNum("sdt", 7, YELLOW, 3, 20, 50, 710, s_dot))
+  ui.add((new IntNum("kfr", 7, YELLOW, 3, 20, 50, 710, kf_r))
+             ->setPriority(5)
+             ->setPriorityCalcFunc(defaultPriRule));
+  ui.add((new IntNum("sdt", 7, YELLOW, 3, 20, 50, 680, s_dot))
+             ->setPriority(5)
+             ->setPriorityCalcFunc(defaultPriRule));
+  ui.add((new IntNum("dth", 7, YELLOW, 3, 20, 50, 650, delta_theta_b))
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
 }
