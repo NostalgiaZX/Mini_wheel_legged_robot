@@ -822,16 +822,16 @@ void WheelLeggedChassis::ReferenceJump() {
 #elif ROBOT_NATIONAL_BLACK
     auto v_max = kinematic_limit_.velocity_max;
     if (jump_target_ == JumpTarget::SLOPE) {
-      x_d_.theta_b = math::deg2rad(6.f + 4 * math::limitMin(v_max - fabs(x_.s_dot), 0.f) / v_max);
+      x_d_.theta_b = math::deg2rad(2.f + 3 * math::limitMin(v_max - fabs(x_.s_dot), 0.f) / v_max);
     } else {
-      x_d_.theta_b = math::deg2rad(6.f + 4 * math::limitMin(v_max - fabs(x_.s_dot), 0.f) / v_max);
+      x_d_.theta_b = math::deg2rad(2.f + 3 * math::limitMin(v_max - fabs(x_.s_dot), 0.f) / v_max);
     }
 #elif ROBOT_NATIONAL_GOLD
     auto v_max = kinematic_limit_.velocity_max;
     if (jump_target_ == JumpTarget::SLOPE) {
-      x_d_.theta_b = math::deg2rad(6.f + 4 * math::limitMin(v_max - fabs(x_.s_dot), 0.f) / v_max);
+      x_d_.theta_b = math::deg2rad(2.f + 3 * math::limitMin(v_max - fabs(x_.s_dot), 0.f) / v_max);
     } else {
-      x_d_.theta_b = math::deg2rad(6.f + 4 * math::limitMin(v_max - fabs(x_.s_dot), 0.f) / v_max);
+      x_d_.theta_b = math::deg2rad(2.f + 3 * math::limitMin(v_max - fabs(x_.s_dot), 0.f) / v_max);
     }
 #endif
   }
@@ -897,11 +897,11 @@ void WheelLeggedChassis::ReferenceJump() {
     x_d_.theta_ll /= 2.5f;
     x_d_.theta_lr /= 2.5f;
 #elif ROBOT_NATIONAL_BLACK
-    x_d_.theta_b = math::deg2rad(-20.f);
+    x_d_.theta_b = math::deg2rad(-25.f);
     x_d_.theta_ll = math::deg2rad(0.f);
     x_d_.theta_lr = math::deg2rad(0.f);
 #elif ROBOT_NATIONAL_GOLD
-    x_d_.theta_b = math::deg2rad(-20.f);
+    x_d_.theta_b = math::deg2rad(-25.f);
     x_d_.theta_ll /= 1.f;
     x_d_.theta_lr /= 1.f;
 #endif
