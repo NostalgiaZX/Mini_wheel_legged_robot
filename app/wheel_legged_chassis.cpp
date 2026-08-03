@@ -776,7 +776,7 @@ void WheelLeggedChassis::ReferenceLocomotion() {
   x_d_.phi_dot =
       math::limit(reference_.yaw_velocity, -kinematic_limit_.yaw_velocity_max,
                   kinematic_limit_.yaw_velocity_max);
-  if (slope_mode_ == SlopeMode::ON || chassis_mode_ == ChassisMode::JUMP_READY) {
+  if (slope_mode_ == SlopeMode::ON) {
     x_d_.phi_dot = 3.f * reference_.delta_yaw; // 3.f 飞坡档提高响应
   }
   // balance
