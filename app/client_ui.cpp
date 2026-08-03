@@ -260,7 +260,7 @@ void DrawJumping() {
                ->setPriority(2)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
-    ui.add((new Str("jt2", 4, ORANGE, 20, 5, 4, 900, 120, "STAIR"))
+    ui.add((new Str("jt2", 4, ORANGE, 20, 5, 4, 900, 120, "400MM"))
                ->setPriority(2)
                ->setPriorityCalcFunc(relativeStaticPriRule)
                ->setStaticContent());
@@ -285,7 +285,7 @@ void DrawJumping() {
   if (jump_target == WheelLeggedChassis::JumpTarget::SLOPE) {
     x_ = x[0] - 40;
     y_ = y[0] - 10;
-  } else if (jump_target == WheelLeggedChassis::JumpTarget::JUMP_STAIR) {
+  } else if (jump_target == WheelLeggedChassis::JumpTarget::SLOPE400) {
     x_ = x[1] - 40;
     y_ = y[1] - 10;
   } else if (jump_target == WheelLeggedChassis::JumpTarget::STEP200) {

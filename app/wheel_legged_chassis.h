@@ -95,7 +95,7 @@ class WheelLeggedChassis {
     STEP300,
     STEP200,
     SLOPE,
-    JUMP_STAIR,
+    SLOPE400,
     DOUBLE_STEP,
     BY_HAND
   };  // 跳台阶 or 倒飞坡
@@ -636,7 +636,7 @@ class WheelLeggedChassis {
     float acceleration_max_slope = 1.0f;
     float acceleration_max_jump_step300 = 1.6f;
     float acceleration_max_jump_step200 = 1.3f;  // TODO:
-    float acceleration_max_jump_slope = 1.4f;
+    float acceleration_max_jump_slope = 2.3f;
     float acceleration_max_jump_stair = 2.f;
     float acceleration_max_double_step = 1.3f;
     float acceleration_max_50mm = 1.6f;
@@ -745,7 +745,7 @@ class WheelLeggedChassis {
   const uint16_t kSquatTime = 10;
 
   float jump_target_distance_;
-  const float kJumpTime = 0.37f;
+  const float kJumpTime = 0.39f;
 
   JumpTarget jump_target_ = JumpTarget::STEP300;
 

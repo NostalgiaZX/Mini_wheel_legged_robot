@@ -644,7 +644,7 @@ void WheelLeggedChassis::JumpFSM() {
       jump_speed_threshold = 1.5f;
     } else if (jump_target_ == JumpTarget::SLOPE) {
       jump_speed_threshold = 1.2f;
-    } else if (jump_target_ == JumpTarget::JUMP_STAIR) {
+    } else if (jump_target_ == JumpTarget::SLOPE400) {
       jump_speed_threshold = 2.f;
     }
     // TOF数据重置后, 进行跳跃判断
@@ -682,17 +682,13 @@ void WheelLeggedChassis::JumpFSM() {
       jump_hold_time = kJumpHoldShorterTime;
     } else if (jump_target_ == JumpTarget::SLOPE ||
                jump_target_ == JumpTarget::STEP300 ||
-               jump_target_ == JumpTarget::BY_HAND) {
+               jump_target_ == JumpTarget::BY_HAND ||
+               jump_target_ == JumpTarget::SLOPE400) {
       jump_hold_time = kJumpHoldTime;
     } else if (jump_target_ == JumpTarget::DOUBLE_STEP) {
       jump_hold_time = kJumpDoubleStepHoldTime;
-    } else if (jump_target_ == JumpTarget::JUMP_STAIR) {
-      jump_hold_time = kJumpStairHoldTime;
     }
     if (jump_hold_count_ > jump_hold_time) {
-      if (jump_target_ == JumpTarget::JUMP_STAIR) {
-        chassis_mode_ = ChassisMode::NORMAL;
-      }
       chassis_mode_ = ChassisMode::JUMP_LAND;
       jump_land_count_ = 0;
     }
@@ -702,7 +698,7 @@ void WheelLeggedChassis::JumpFSM() {
       if (jump_target_ == JumpTarget::DOUBLE_STEP) {
         step_module.start();
         chassis_mode_ = ChassisMode::STEP;
-      } else if (jump_target_ == JumpTarget::JUMP_STAIR){
+      } else if (jump_target_ == JumpTarget::SLOPE400){
         chassis_mode_ = ChassisMode::NORMAL;
       } else {
         chassis_mode_ = ChassisMode::JUMP_BRAKE;
@@ -876,17 +872,17 @@ void WheelLeggedChassis::ReferenceJump() {
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.18f, 0);
 #elif ROBOT_NATIONAL_GOLD
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.18f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.25f, 0);
 #endif
   }
   // 跳上二级台阶
-  else if (jump_target_ == JumpTarget::JUMP_STAIR) {
+  else if (jump_target_ == JumpTarget::SLOPE400) {
 #if ROBOT_NATIONAL_SILVER
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.20f, 0);
 #elif ROBOT_NATIONAL_BLACK
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime - 0.08f, 0);
 #elif ROBOT_NATIONAL_GOLD
-    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime - 0.16f, 0);
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.f, 0);
 #endif
   }
 
@@ -1198,7 +1194,7 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
         jump_accel = 5.5f;
       } else if (jump_target_ == JumpTarget::SLOPE) {
         jump_accel = 4.0f;
-      } else if (jump_target_ == JumpTarget::JUMP_STAIR) {
+      } else if (jump_target_ == JumpTarget::SLOPE400) {
         jump_accel = 4.2f;
       }
       F_v_l_ = -F_psi + F_g * jump_accel;
@@ -3034,12 +3030,10 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
     } else if (jump_target_ == JumpTarget::DOUBLE_STEP) {
       limit.velocity_max = kLimit_.velocity_max_double_step;
       limit.acceleration_max = kLimit_.acceleration_max_double_step;
-    } else if (jump_target_ == JumpTarget::SLOPE) {
+    } else if (jump_target_ == JumpTarget::SLOPE ||
+               jump_target_ == JumpTarget::SLOPE400) {
       limit.velocity_max = kLimit_.velocity_max_jump_slope;
       limit.acceleration_max = kLimit_.acceleration_max_jump_slope;
-    } else if (jump_target_ == JumpTarget::JUMP_STAIR) {
-      limit.velocity_max = kLimit_.velocity_max_jump_stair;
-      limit.acceleration_max = kLimit_.acceleration_max_jump_stair;
     }
   } else if (chassis_mode_ == ChassisMode::STEP) {
     limit.velocity_max = kLimit_.velocity_max_step;

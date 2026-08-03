@@ -731,14 +731,14 @@ void robotControl(void) {
         chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::SLOPE);
       } else if (!IsLastPressed(KEY_JUMP_STAIR) &&
                  IsPressed(KEY_JUMP_STAIR)) {
-        chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::JUMP_STAIR);
+        chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::SLOPE400);
       }
     } else {
       if (rc.mouse_.z >= 50 && last_mouse_z < 50 &&
           HAL_GetTick() - last_change_time > 250) {
         last_change_time = HAL_GetTick();
         if (chassis.GetJumpTarget() ==
-            WheelLeggedChassis::JumpTarget::JUMP_STAIR) {
+            WheelLeggedChassis::JumpTarget::SLOPE400) {
           chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::SLOPE);
         }
       }
@@ -746,7 +746,7 @@ void robotControl(void) {
           HAL_GetTick() - last_change_time > 250) {
         last_change_time = HAL_GetTick();
         if (chassis.GetJumpTarget() == WheelLeggedChassis::JumpTarget::SLOPE) {
-          chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::JUMP_STAIR);
+          chassis.SetJumpTarget(WheelLeggedChassis::JumpTarget::SLOPE400);
         }
       }
       if (IsPressed(KEY_JUMP) &&
