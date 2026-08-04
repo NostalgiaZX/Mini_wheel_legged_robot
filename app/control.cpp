@@ -96,7 +96,7 @@ const float leg_length_rate = 2e-4f;
 
 namespace keyboard {
 const float gimbal_rate = 3e-3f;
-const float chassis_default_speed = 2.5f;
+const float chassis_default_speed = 3.0f;
 const float autoaim_adjust_rate = 0.2f;
 const float leg_length_rate = 2e-4f;
 }  // namespace keyboard
