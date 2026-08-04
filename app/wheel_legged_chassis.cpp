@@ -1620,6 +1620,10 @@ void WheelLeggedChassis::WheelTorqueCompensation() {
     u_.T_wl += model_adapt_.T_wl_compensate;
     u_.T_wr += model_adapt_.T_wr_compensate;
   }
+  if (chassis_mode_ == ChassisMode::SPIN) {
+    u_.T_wl += model_adapt_.T_wl_compensate * 1.05f;
+    u_.T_wr += model_adapt_.T_wr_compensate * 1.05f;
+  }
 }
 
 void WheelLeggedChassis::GroundSupportForce() {

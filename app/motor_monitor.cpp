@@ -298,7 +298,7 @@ Motor STIR(Motor::LK_MG4005, -10, Motor::POSITION_SPEED,
 Motor GMY(Motor::GM6020_VOLTAGE, -1, Motor::POSITION_SPEED,
           PID(32, 0.31, 65, 15, 480, 0.1), PID(300, 0, 0, 500, 30000), false);
 Motor GMP(Motor::GM6020_VOLTAGE, 1, Motor::POSITION_SPEED,
-          PID(32, 0.8, 375, 23, 1800, 0.1), PID(145, 1.2, 0, 500, 30000), false);
+          PID(38, 0.3, 360, 8, 1800, 0.1), PID(145, 0, 0, 0, 30000), false);
 // DJI电机ID配置，M3508，M2006可配置范围为1~8，GM6020可配置范围为5~11
 Motor* can1_dji_motor[11] = {
     nullptr,  // id:1
