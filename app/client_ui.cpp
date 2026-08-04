@@ -240,7 +240,7 @@ void DrawAmmo() {
              ->setPriority(5)
              ->setPriorityCalcFunc(defaultPriRule));
   if (projectile_allowance < 5) {
-    ui.add((new Str("dn1", 7, PURPLE, 20, 7, 4, 880, 650, "NO AMMO"))
+    ui.add((new Str("dn1", 7, PURPLE, 20, 7, 4, 880, 550, "NO AMMO"))
                ->setPriority(20)
                ->setPriorityCalcFunc(defaultPriRule)
                ->setStaticContent());
@@ -623,51 +623,44 @@ void DrawLane() {
 
 void DrawMode() {
   // 机器人模式
-  // 文字 + 箭头 + 变色
-  const char* mode_str[7]{"NRML-F", "JUMP-C", "STEP-Z", "EDGE-R", "SPIN-E", "INCL--", "CRWL-V"};
-  Color mode_color[7]{YELLOW};
+  // 文字 + 箭头
+  const char* mode_str[5]{"NRML-F", "JUMP-C", "EDGE-R", "SPIN-E", "CRWL-V"};
+  // Color mode_color[7]{YELLOW};
   int mode_choose = 0;
 
   WheelLeggedChassis::ChassisMode chassis_mode = chassis.GetChassisState();
   switch (chassis_mode) {
     case WheelLeggedChassis::ChassisMode::NORMAL:
-      mode_color[0] = TEAM_COLOR;
+      // mode_color[0] = TEAM_COLOR;
       mode_choose = 0;
       break;
     case WheelLeggedChassis::ChassisMode::JUMP_READY:
-      mode_color[1] = TEAM_COLOR;
+      // mode_color[1] = TEAM_COLOR;
       mode_choose = 1;
       break;
-    case WheelLeggedChassis::ChassisMode::STEP:
-      mode_color[2] = TEAM_COLOR;
+    case WheelLeggedChassis::ChassisMode::STEP_50:
+      // mode_color[2] = TEAM_COLOR;
       mode_choose = 2;
       break;
-    case WheelLeggedChassis::ChassisMode::STEP_50:
-      mode_color[3] = TEAM_COLOR;
+    case WheelLeggedChassis::ChassisMode::SPIN:
+      // mode_color[3] = TEAM_COLOR;
       mode_choose = 3;
       break;
-    case WheelLeggedChassis::ChassisMode::SPIN:
-      mode_color[4] = TEAM_COLOR;
-      mode_choose = 4;
-      break;
-    case WheelLeggedChassis::ChassisMode::INCLINE:
-      mode_color[5] = TEAM_COLOR;
-      mode_choose = 5;
-      break;
     case WheelLeggedChassis::ChassisMode::CRAWL:
-      mode_color[6] = TEAM_COLOR;
-      mode_choose = 6;
+      // mode_color[4] = TEAM_COLOR;
+      mode_choose = 4;
       break;
     default:
       break;
   }
 
-  const char* g_name[7] = {"md0", "md1", "md2", "md3", "md4", "md5", "md6"};
-  for (int i = 0; i < 7; i++) {
+  const char* g_name[5] = {"md0", "md1", "md2", "md3", "md4"};
+  for (int i = 0; i < 5; i++) {
     ui.add((new Str(g_name[i], 7,
-                    mode_color[i], 20, 4, 4, 470, 500 - i * 40, mode_str[i]))
+                    YELLOW, 20, 6, 4, 570, 500 - i * 40, mode_str[i]))
            ->setPriority(5)
-           ->setPriorityCalcFunc(defaultPriRule));
+           ->setPriorityCalcFunc(relativeStaticPriRule)
+           ->setStaticContent());
   }
   ui.add((new Str("arw", 7, TEAM_COLOR, 20, 2,
     4, 520, 500 - mode_choose * 40, "->"))
