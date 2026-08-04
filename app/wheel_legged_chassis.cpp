@@ -671,7 +671,7 @@ void WheelLeggedChassis::JumpFSM() {
         tof_data_.jump_abort_threshold.delta_yaw) {
       chassis_mode_ = ChassisMode::NORMAL;
     }
-    if (l_.height > 0.338f) {
+    if (l_.height > 0.34f) {
       chassis_mode_ = ChassisMode::JUMP_HOLD;
       jump_hold_count_ = 0;
     }
@@ -1620,10 +1620,13 @@ void WheelLeggedChassis::WheelTorqueCompensation() {
     u_.T_wl += model_adapt_.T_wl_compensate;
     u_.T_wr += model_adapt_.T_wr_compensate;
   }
+#if ROBOT_NATIONAL_BLACK
   if (chassis_mode_ == ChassisMode::SPIN) {
     u_.T_wl += model_adapt_.T_wl_compensate * 1.05f;
     u_.T_wr += model_adapt_.T_wr_compensate * 1.05f;
   }
+#endif
+
 }
 
 void WheelLeggedChassis::GroundSupportForce() {
