@@ -622,8 +622,8 @@ class WheelLeggedChassis {
     float velocity_max_slope = 2.3f;
     float velocity_max_jump_step300 = 3.f;
     float velocity_max_jump_step200 = 2.5f;
-    float velocity_max_jump_slope = 2.8f;
-    float velocity_max_jump_stair = 2.4f;
+    float velocity_max_jump_slope = 2.4f;
+    float velocity_max_jump_slope_400 = 2.6f;
     float velocity_max_step = 1.5f;
     float velocity_max_double_step = 2.0f;
     float velocity_max_50mm = 1.8f;
@@ -636,7 +636,8 @@ class WheelLeggedChassis {
     float acceleration_max_slope = 1.0f;
     float acceleration_max_jump_step300 = 1.6f;
     float acceleration_max_jump_step200 = 1.3f;  // TODO:
-    float acceleration_max_jump_slope = 2.3f;
+    float acceleration_max_jump_slope = 1.35f;
+    float acceleration_max_jump_slope_400 = 2.3f;
     float acceleration_max_jump_stair = 2.f;
     float acceleration_max_double_step = 1.3f;
     float acceleration_max_50mm = 1.6f;

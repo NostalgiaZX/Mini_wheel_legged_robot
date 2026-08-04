@@ -3035,10 +3035,12 @@ void WheelLeggedChassis::CalculateKinematicLimit() {
     } else if (jump_target_ == JumpTarget::DOUBLE_STEP) {
       limit.velocity_max = kLimit_.velocity_max_double_step;
       limit.acceleration_max = kLimit_.acceleration_max_double_step;
-    } else if (jump_target_ == JumpTarget::SLOPE ||
-               jump_target_ == JumpTarget::SLOPE400) {
+    } else if (jump_target_ == JumpTarget::SLOPE) {
       limit.velocity_max = kLimit_.velocity_max_jump_slope;
       limit.acceleration_max = kLimit_.acceleration_max_jump_slope;
+    } else if (jump_target_ == JumpTarget::SLOPE400) {
+      limit.velocity_max = kLimit_.velocity_max_jump_slope_400;
+      limit.acceleration_max = kLimit_.acceleration_max_jump_slope_400;
     }
   } else if (chassis_mode_ == ChassisMode::STEP) {
     limit.velocity_max = kLimit_.velocity_max_step;
