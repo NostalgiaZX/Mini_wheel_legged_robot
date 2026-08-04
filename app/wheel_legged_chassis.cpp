@@ -1197,8 +1197,9 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       } else if (jump_target_ == JumpTarget::SLOPE400) {
         jump_accel = 4.0f;
       }
-      F_v_l_ = -F_psi + F_g * jump_accel;
-      F_v_r_ = F_psi + F_g * jump_accel;
+      float F_match = math::limit(kJumpLegMatchKp * (l_.l_l - l_.l_r), -150.f, 150.f);
+      F_v_l_ = -F_match + F_g * jump_accel;
+      F_v_r_ = F_match + F_g * jump_accel;
     } else if (chassis_mode_ == ChassisMode::JUMP_HOLD) {
       F_v_l_ = F_l_l * 1.8f;
       F_v_r_ = F_l_r * 1.8f;
