@@ -1742,12 +1742,12 @@ void WheelLeggedChassis::StartupFSM() {
       adjust_leg_angle_l_.reset();
       adjust_leg_angle_r_.reset();
     }
-    if (fabs(v_l_ext_.T_h) > kRotateBlockTorque || fabs(v_r_ext_.T_h) > kRotateBlockTorque) {
-      is_startup_blocked = true;
-      startup_state_ = StartupState::ADJUST_LEG_ANGLE;
-      adjust_leg_angle_l_.reset();
-      adjust_leg_angle_r_.reset();
-    }
+    // if (fabs(v_l_ext_.T_h) > kRotateBlockTorque || fabs(v_r_ext_.T_h) > kRotateBlockTorque) {
+    //   is_startup_blocked = true;
+    //   startup_state_ = StartupState::ADJUST_LEG_ANGLE;
+    //   adjust_leg_angle_l_.reset();
+    //   adjust_leg_angle_r_.reset();
+    // }
     if (absolute_pose_.pitch > turn_over_criticality_.pitch_angle) {
       if (absolute_pose_.roll < -turn_over_criticality_.roll_angle) {
         // BACK and LEFT
