@@ -160,7 +160,7 @@ void Spin::fsm(WheelLeggedChassis& chassis) {
 
   // === SWITCH_IN 缓冲：减速后再切入目标模式 ===
   if (mode_ == SpinMode::SWITCH_IN) {
-    if (HAL_GetTick() - switch_start_tick_ > kSwitchInTimeout || fabs(chassis.x_.s_dot) < 0.5f) {
+    if (HAL_GetTick() - switch_start_tick_ > kSwitchInTimeout || fabs(chassis.x_.s_dot) < 1.f) {
       mode_ = target_mode_;
       if (target_mode_ == SpinMode::OSCILLATE) {
         oscillate_start_tick_ = HAL_GetTick();

@@ -71,7 +71,7 @@ class Spin {
   SpinMode target_mode_ = SpinMode::OFF;
   SpinParam param_;
 
-  static constexpr uint32_t kSwitchInTimeout = 500;    // ms，切入缓冲时间
+  static constexpr uint32_t kSwitchInTimeout = 400;    // ms，切入缓冲时间
   static constexpr uint32_t kSwitchOutTimeout = 5000;   // ms，切出回正超时
   uint32_t switch_start_tick_ = 0;
 
