@@ -66,7 +66,7 @@ class Autoaim {
   } gimbal_angle_rcd[GIMBAL_ANGLE_RECORD_SIZE];
   int gimbal_angle_count=0;
 #if ROBOT_NATIONAL_BLACK
-  const int gimbal_cv_delay_count = 35;
+  const int gimbal_cv_delay_count = 25;
 #elif  ROBOT_NATIONAL_GOLD
   const int gimbal_cv_delay_count = 22;
 #endif
