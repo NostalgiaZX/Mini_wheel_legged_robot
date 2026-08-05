@@ -262,9 +262,9 @@ void Spin::reference(WheelLeggedChassis& chassis) {
         break;
       case SpinMode::VARIABLE: {
         static bool accel_flag;
-        if (fabsf(chassis.x_.phi_dot) < max_top_speed_use * 0.5f) {
+        if (fabsf(chassis.x_.phi_dot) < max_top_speed_use * 0.55f) {
           accel_flag = true;
-        } else if (fabsf(chassis.x_.phi_dot) > max_top_speed_use * 0.9f) {
+        } else if (fabsf(chassis.x_.phi_dot) > max_top_speed_use * 0.8f) {
           accel_flag = false;
         }
         w_d = (accel_flag) ? max_top_speed_use * 1.0f : 0.f;

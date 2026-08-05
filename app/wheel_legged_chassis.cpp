@@ -818,9 +818,9 @@ void WheelLeggedChassis::ReferenceJump() {
 #elif ROBOT_NATIONAL_BLACK
     auto v_max = kinematic_limit_.velocity_max;
     if (jump_target_ == JumpTarget::SLOPE) {
-      x_d_.theta_b = math::deg2rad(2.f + 3 * math::limitMin(v_max - fabs(x_.s_dot), 0.f) / v_max);
+      x_d_.theta_b = math::deg2rad(5.f + 5 * math::limitMin(v_max - fabs(x_.s_dot), 0.f) / v_max);
     } else {
-      x_d_.theta_b = math::deg2rad(2.f + 3 * math::limitMin(v_max - fabs(x_.s_dot), 0.f) / v_max);
+      x_d_.theta_b = math::deg2rad(5.f + 5 * math::limitMin(v_max - fabs(x_.s_dot), 0.f) / v_max);
     }
 #elif ROBOT_NATIONAL_GOLD
     auto v_max = kinematic_limit_.velocity_max;
@@ -1695,7 +1695,7 @@ float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
          9.2976 * powf(leg_length, 2) + 2.5441f * leg_length - 0.2817f;
 #elif ROBOT_NATIONAL_BLACK
   return -10.825f * powf(leg_length, 4) + 16.196f * powf(leg_length, 3) -
-         9.2976 * powf(leg_length, 2) + 2.3441f * leg_length - 0.2950f;
+         9.2976 * powf(leg_length, 2) + 2.3441f * leg_length - 0.2750f;
 #elif ROBOT_LEAGUE_HERO
   return 0.f;  // todo
 #elif ROBOT_NATIONAL_GOLD
