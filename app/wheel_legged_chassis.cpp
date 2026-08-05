@@ -825,9 +825,9 @@ void WheelLeggedChassis::ReferenceJump() {
 #elif ROBOT_NATIONAL_GOLD
     auto v_max = kinematic_limit_.velocity_max;
     if (jump_target_ == JumpTarget::SLOPE) {
-      x_d_.theta_b = math::deg2rad(2.f + 3 * math::limitMin(v_max - fabs(x_.s_dot), 0.f) / v_max);
+      x_d_.theta_b = math::deg2rad(5.f + 5 * math::limitMin(v_max - fabs(x_.s_dot), 0.f) / v_max);
     } else {
-      x_d_.theta_b = math::deg2rad(2.f + 3 * math::limitMin(v_max - fabs(x_.s_dot), 0.f) / v_max);
+      x_d_.theta_b = math::deg2rad(5.f + 5 * math::limitMin(v_max - fabs(x_.s_dot), 0.f) / v_max);
     }
 #endif
   }
