@@ -711,8 +711,8 @@ class WheelLeggedChassis {
   const float kRollAngleOffset = 0.55f;
   const float kPitchAngleOffset = 1.32f;
 #elif ROBOT_NATIONAL_BLACK
-  const float kRollAngleOffset = 0.71f;
-  const float kPitchAngleOffset = 0.72f;
+  const float kRollAngleOffset = 1.36f;
+  const float kPitchAngleOffset = -0.2f;
 #elif ROBOT_LEAGUE_HERO
   const float kRollAngleOffset = 0.f;
 #elif ROBOT_NATIONAL_GOLD
@@ -733,7 +733,7 @@ class WheelLeggedChassis {
   const uint16_t kJumpHoldShorterTime = 220;
   const uint16_t kJumpDoubleStepHoldTime = 220;
   const uint16_t kJumpStairHoldTime = 320;
-  const uint16_t kJumpHoldTime = 260;
+  const uint16_t kJumpHoldTime = 280;
   uint16_t jump_land_count_ = 0;
   const uint16_t kJumpLandTime = 0;
   uint16_t jump_brake_count_ = 0;
@@ -747,7 +747,7 @@ class WheelLeggedChassis {
 
   float jump_target_distance_;
   const float kJumpTime = 0.39f;
-  const float kJumpLegMatchKp = 3e3f;
+  const float kJumpLegMatchKp = 2.55e3f;
 
   JumpTarget jump_target_ = JumpTarget::STEP300;
 

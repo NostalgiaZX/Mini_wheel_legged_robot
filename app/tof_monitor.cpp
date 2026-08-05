@@ -149,7 +149,7 @@ bool TofMonitor::IsSideValid(float dis, uint16_t confidence) const {
 
 void TofMonitor::reset(TOFComm* tof_comm, float theta_b) {
   // 机体下倾时拒绝reset
-  if (theta_b < math::deg2rad(-1.f)) {
+  if (theta_b < math::deg2rad(-3.f)) {
     reset_flag = true;
     return;
   }
