@@ -673,7 +673,7 @@ class WheelLeggedChassis {
   PID leg_length_controller_balanced_r_= PID(1.0e3, 15, 1.67e5, 3, 150, 0.2);
   PID leg_length_controller_fortress_= PID(0.8e3, 0, 1.3e5, 0, 150, 0.2);
   PID leg_length_controller_brake_= PID(0.8e3, 0, 1.5e5, 0, 150, 0.2);
-  PID leg_length_controller_ = PID(1.0e3, 0, 1.0e5, 0, 150, 0.2);
+  PID leg_length_controller_ = PID(1.0e3, 15, 1.0e5, 1.5, 150, 0.2);
   PID leg_length_controller_l_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
   PID leg_length_controller_r_ = PID(1.5e3, 0, 1e5, 0, 300, 0.05);
   PID leg_length_controller_l_jump_ = PID(1.8e3, 15, 1.8e5, 3, 300, 0.2);
