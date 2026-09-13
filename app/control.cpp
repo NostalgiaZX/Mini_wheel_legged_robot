@@ -635,7 +635,7 @@ void robotControl(void) {
         chassis.SpinOn(WheelLeggedChassis::SpinMode::NORMAL);
         chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::TOP);
         chassis.SetDisplacementMode(
-            WheelLeggedChassis::Displacement::NO_CONTROL);
+            WheelLeggedChassis::Displacement::CONTROL);
       }
     }
 

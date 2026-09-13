@@ -1207,8 +1207,6 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
       F_v_l_ = F_l_l;
       F_v_r_ = F_l_r;
     } else if (chassis_mode_ == ChassisMode::STEP) {
-      // 分腿支撑力：DETECTING 用标准平衡力，步行动作腿用直接腿长 PID（LENGTH 限幅）
-      // 任一腿进入步行动作后：关 roll 控制 + 切换分腿 PID（两腿目标腿长不同，平均无意义）
       const bool any_stepping = step_module.is_leg_in_step_action(true) || step_module.is_leg_in_step_action(false);
 
       if (step_module.left_state() == StepState::DETECTING ||
@@ -1253,6 +1251,10 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
     } else if (chassis_mode_ == ChassisMode::JUMP_READY) {
       F_v_l_ = F_l_l_jump + F_g - F_I;
       F_v_r_ = F_l_r_jump + F_g + F_I;
+    } else if (chassis_mode_ == ChassisMode::SPIN &&
+               spin_module.get_mode() == SpinMode::NORMAL) {
+      F_v_l_ = F_l_balanced_l + F_g;
+      F_v_r_ = F_l_balanced_r + F_g;
     } else if (chassis_mode_ == ChassisMode::SPIN) {
       F_v_l_ = -F_psi + F_l + F_g;
       F_v_r_ = F_psi + F_l + F_g;
