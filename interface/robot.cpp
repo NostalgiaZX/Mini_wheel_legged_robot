@@ -18,6 +18,7 @@
 #include "app/client_ui.h"
 #include "app/cmsis_view.h"
 #include "app/control.h"
+#include "app/cpu_monitor.h"
 #include "app/imu_monitor.h"
 #include "app/motor_monitor.h"
 #include "app/rtt_view.h"
@@ -152,9 +153,11 @@ osThreadId debugTaskHandle;
 void debugTask(void const* argument) {
   rtt_view.Init();
   cmsis_view.Init();
+  cpu_monitor.Init();
   for (;;) {
     rtt_view.Handle();
     cmsis_view.Handle();
+    cpu_monitor.Update();
     osDelay(10);
   }
 }

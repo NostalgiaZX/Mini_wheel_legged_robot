@@ -131,8 +131,27 @@ standard names. */
  
 #define xPortSysTickHandler SysTick_Handler
 
-/* USER CODE BEGIN Defines */   	      
+/* USER CODE BEGIN Defines */
 /* Section where parameter definitions can be added (for instance, to override default ones in FreeRTOS.h) */
-/* USER CODE END Defines */ 
+
+// 各线程CPU占有率统计
+#define configGENERATE_RUN_TIME_STATS         1
+#define configUSE_TRACE_FACILITY              1
+#define configUSE_STATS_FORMATTING_FUNCTIONS  0
+#define INCLUDE_xTaskGetIdleTaskHandle        1
+
+#if defined(__ICCARM__) || defined(__CC_ARM) || defined(__GNUC__)
+  #ifdef __cplusplus
+    extern "C" {
+  #endif
+  void cpuStatsTimerInit(void);
+  unsigned long cpuStatsGetCycles(void);
+  #ifdef __cplusplus
+    }
+  #endif
+#endif
+#define portCONFIGURE_TIMER_FOR_RUN_TIME_STATS()  cpuStatsTimerInit()
+#define portGET_RUN_TIME_COUNTER_VALUE()          cpuStatsGetCycles()
+/* USER CODE END Defines */
 
 #endif /* FREERTOS_CONFIG_H */

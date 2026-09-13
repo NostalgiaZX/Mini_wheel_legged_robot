@@ -745,6 +745,11 @@
               <FilePath>..\..\..\app\can_monitor.cpp</FilePath>
             </File>
             <File>
+              <FileName>cpu_monitor.cpp</FileName>
+              <FileType>8</FileType>
+              <FilePath>..\..\..\app\cpu_monitor.cpp</FilePath>
+            </File>
+            <File>
               <FileName>control.cpp</FileName>
               <FileType>8</FileType>
               <FilePath>..\..\..\app\control.cpp</FilePath>
