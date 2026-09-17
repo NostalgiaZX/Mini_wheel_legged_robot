@@ -669,8 +669,8 @@ class WheelLeggedChassis {
   // The results of these PIDs contribute to the support force
   //PID leg_length_controller_balanced_= PID(0.7e3, 0, 1.6e5, 0, 100, 0.2);
   PID leg_length_controller_balanced_= PID(1.0e3, 15, 1.67e5, 3, 150, 0.2);
-  PID leg_length_controller_balanced_l_= PID(1.0e3, 15, 1.67e5, 3, 150, 0.2);
-  PID leg_length_controller_balanced_r_= PID(1.0e3, 15, 1.67e5, 3, 150, 0.2);
+  PID leg_length_controller_balanced_l_= PID(1.2e3, 15, 1.8e5, 3, 150, 0.2);
+  PID leg_length_controller_balanced_r_= PID(1.2e3, 15, 1.8e5, 3, 150, 0.2);
   PID leg_length_controller_fortress_= PID(0.8e3, 0, 1.3e5, 0, 150, 0.2);
   PID leg_length_controller_brake_= PID(0.8e3, 0, 1.5e5, 0, 150, 0.2);
   PID leg_length_controller_ = PID(1.0e3, 15, 1.0e5, 1.5, 150, 0.2);
@@ -716,8 +716,8 @@ class WheelLeggedChassis {
 #elif ROBOT_LEAGUE_HERO
   const float kRollAngleOffset = 0.f;
 #elif ROBOT_NATIONAL_GOLD
-  const float kRollAngleOffset = 0.20f;
-  const float kPitchAngleOffset = -0.60f;
+  const float kRollAngleOffset = 0.373f;
+  const float kPitchAngleOffset = -0.45f;
 #endif
 
   // Joint motor encoder zero position offset

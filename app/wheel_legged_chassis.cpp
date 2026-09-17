@@ -1034,7 +1034,6 @@ void WheelLeggedChassis::Controller() {
 
   VirtualModelControl();
 }
-
 void WheelLeggedChassis::LocomotionController() {
   // K is a function of the lengths of legs
   // Calculate K with the result of function fit in MATLAB
@@ -1102,7 +1101,15 @@ void WheelLeggedChassis::LocomotionController() {
                                    {1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
                                    {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}};
       apply(fd);
-    } else {
+    } else if (spin_module.get_mode() == SpinMode::NORMAL ||
+               chassis_mode_ == ChassisMode::SPIN ) {
+      float scompensate=3.0f;
+      const float32_t fd[4][10] = {{scompensate, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+                                   {scompensate, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+                                   {1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+                                   {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}};
+      apply(fd);
+               }else {
       const float32_t fd[4][10] = {{1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
                                    {1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
                                    {1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
@@ -1591,7 +1598,6 @@ void WheelLeggedChassis::Predictor() {
   predictor_.wheel_speed_l = (x_hat_.phi_dot * p_.R_l - x_hat_.s_dot) / p_.R_w;
   predictor_.wheel_speed_r = -(x_hat_.s_dot + x_hat_.phi_dot * p_.R_l) / p_.R_w;
 }
-
 void WheelLeggedChassis::WheelTorqueCompensation() {
   // // 防止轮速过大超功率
   // const float omega_max = kinematic_limit_.velocity_max / p_.R_w * 1.2f;
@@ -1622,12 +1628,11 @@ void WheelLeggedChassis::WheelTorqueCompensation() {
     u_.T_wl += model_adapt_.T_wl_compensate;
     u_.T_wr += model_adapt_.T_wr_compensate;
   }
-#if ROBOT_NATIONAL_BLACK
   if (chassis_mode_ == ChassisMode::SPIN) {
-    u_.T_wl += model_adapt_.T_wl_compensate * 0.f;
-    u_.T_wr += model_adapt_.T_wr_compensate * 0.f;
+    float wheelcompensate=1.6f;
+    u_.T_wl += model_adapt_.T_wl_compensate * wheelcompensate;
+    u_.T_wr += model_adapt_.T_wr_compensate * wheelcompensate;
   }
-#endif
 
 }
 
@@ -1704,7 +1709,7 @@ float WheelLeggedChassis::ReferenceLegAngle(float leg_length) {
   //  return 3.5291f * powf(leg_length, 3) - 3.1888f * powf(leg_length, 2) +
   //         1.0692f * leg_length - 0.2621f;
   return -10.825f * powf(leg_length, 4) + 16.196f * powf(leg_length, 3) -
-         8.7976 * powf(leg_length, 2) + 1.9941f * leg_length - 0.1730f;
+         8.7976 * powf(leg_length, 2) + 1.9941f * leg_length - 0.2330f;
 #endif
 }
 

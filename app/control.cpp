@@ -72,8 +72,8 @@ const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA12, chassis_joint_offset};
 #elif ROBOT_NATIONAL_GOLD
 const WheelLeggedChassis::JointMotorOffset chassis_joint_offset = {
-  52.28f - (-5.32f), 50.43f - (-178.022461f),
-  145.61f - (56.953125f), 145.61f - (105.908203f)};
+  52.28f - (-4.4824f), 50.43f - (-176.220761f),
+  145.61f - (59.282225f), 145.61f - (110.302734f)};
 const WheelLeggedChassis::MechanicalDesign kMechanicalDesign = {
     WheelLeggedChassis::SpringType::MPA15_NEW_LEG, chassis_joint_offset};
 #endif
@@ -510,8 +510,7 @@ void robotControl(void) {
   // 遥控器挡位左下右上
   else if (rc.switch_.l == RC::DOWN && rc.switch_.r == RC::UP) {
     gimbalChassisStartup();
-    chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::NO_CONTROL);
-    const bool rc_spin_enabled = fabs(rc.channel_.dial_wheel) > 20;
+    chassis.SetDisplacementMode(WheelLeggedChassis::Displacement::CONTROL);
     if (rc.channel_.dial_wheel > 50 && last_rc_channel.dial_wheel < 50) {
       chassis.SpinOn(WheelLeggedChassis::SpinMode::NORMAL);
     } else if (rc.channel_.dial_wheel < -50 && last_rc_channel.dial_wheel > -50) {
@@ -629,7 +628,7 @@ void robotControl(void) {
         chassis.SpinOn(WheelLeggedChassis::SpinMode::VARIABLE);
         chassis.SetLegLength(WheelLeggedChassis::LegLengthPreset::TOP);
         chassis.SetDisplacementMode(
-            WheelLeggedChassis::Displacement::NO_CONTROL);
+            WheelLeggedChassis::Displacement::CONTROL);
       } else if (IsPressed(KEY_TOP_FIXED)) {
         chassis.ForceNormal();
         chassis.SpinOn(WheelLeggedChassis::SpinMode::NORMAL);

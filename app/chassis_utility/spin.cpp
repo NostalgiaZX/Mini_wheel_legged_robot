@@ -249,7 +249,7 @@ void Spin::reference(WheelLeggedChassis& chassis) {
 
     switch (mode_) {
       case SpinMode::NORMAL:
-        w_d = max_top_speed_use;
+        w_d = 0.9f * max_top_speed_use;
         target_incline_angle_ = 0.f;
         break;
       case SpinMode::ON_FORTRESS:
@@ -330,7 +330,7 @@ void Spin::reference(WheelLeggedChassis& chassis) {
     }
 
     chassis.x_d_.phi_dot =
-        math::limit(w_d, chassis.x_.phi_dot - 3.f, chassis.x_.phi_dot + 3.f);
+        math::limit(w_d, chassis.x_.phi_dot - 2.f, chassis.x_.phi_dot + 2.f);
   }
 
   // 统一倾角缓变 + 应用（所有路径都运行）
