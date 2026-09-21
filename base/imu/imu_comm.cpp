@@ -50,7 +50,6 @@ void ImuComm::canRxMsgCallback(CAN_HandleTypeDef* hcan,
                                 uint8_t rx_data[8]) {
   uint8_t id = rx_header.StdId - imu_comm_id_base_;
   connect_.refresh();
-
   // 加速度计数据
   if (id == 1) {
     memcpy(acc_raw_data, rx_data, 8);

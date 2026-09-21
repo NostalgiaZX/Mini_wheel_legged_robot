@@ -152,6 +152,10 @@ void boardimu::initSensor(imu::RawData_t& raw_data) {
   }
   // 使用预校准参数，不进行开机校准
   board_imu.init(EulerAngle_t(0, 0, 0), true);
+  if (boardimu::bmi088_enabled) {
+    BMI088_dma_tx_init();
+    board_imu.read_start_bmi088();
+  }
 #elif defined DBA
   if (boardimu::mpu6500_enabled) {
     mpu_device_init();
@@ -166,7 +170,7 @@ void boardimu::initSensor(imu::RawData_t& raw_data) {
 void boardimu::readSensor(imu::RawData_t& raw_data) {
 #ifdef DBC
   if (boardimu::bmi088_enabled) {
-    BMI088_read(raw_data.gyro, raw_data.accel, raw_data.temp);
+    BMI088_read_dma(raw_data.gyro, raw_data.accel, raw_data.temp);
   }
   if (boardimu::ist8310_enabled) {
     ist8310_read_mag(raw_data.mag);

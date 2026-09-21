@@ -9,11 +9,14 @@
  */
 
 #include "bmi088.h"
+#include "app/imu_monitor.h"
 #include "bmi088_reg.h"
 #include "main.h"
 #include "spi.h"
 
 static uint32_t fac_us = 168;
+
+bmi088_dma_t bmi088_dma = {BMI088_DMA_IDLE};
 
 void BMI088_delay_init(void) {
   fac_us = SystemCoreClock / 1000000;
@@ -84,11 +87,6 @@ uint8_t BMI088_read_write_byte(uint8_t txdata) {
   return rx_data;
 }
 
-uint8_t bmi088_accel_self_test(void);
-uint8_t bmi088_gyro_self_test(void);
-uint8_t bmi088_accel_init(void);
-uint8_t bmi088_gyro_init(void);
-
 float BMI088_ACCEL_SEN = BMI088_ACCEL_3G_SEN;
 float BMI088_GYRO_SEN = BMI088_GYRO_2000_SEN;
 
@@ -139,10 +137,7 @@ float BMI088_GYRO_SEN = BMI088_GYRO_2000_SEN;
     BMI088_GYRO_NS_H();                           \
   }
 
-static void BMI088_write_single_reg(uint8_t reg, uint8_t data);
-static void BMI088_read_single_reg(uint8_t reg, uint8_t* return_data);
-// static void BMI088_write_muli_reg(uint8_t reg, uint8_t* buf, uint8_t len );
-static void BMI088_read_muli_reg(uint8_t reg, uint8_t* buf, uint8_t len);
+// void BMI088_write_muli_reg(uint8_t reg, uint8_t* buf, uint8_t len );
 
 #elif defined(BMI088_USE_IIC)
 
@@ -529,30 +524,87 @@ void BMI088_read(float gyro[3], float accel[3], float* temperate) {
   *temperate = bmi088_raw_temp * BMI088_TEMP_FACTOR + BMI088_TEMP_OFFSET;
 }
 
+
+void BMI088_dma_tx_init(void) {
+  for (uint8_t i = 0; i < BMI088_ACCEL_DMA_LEN; i++) bmi088_dma.accel_tx[i] = 0x55;
+  for (uint8_t i = 0; i < BMI088_GYRO_DMA_LEN; i++) bmi088_dma.gyro_tx[i] = 0x55;
+  for (uint8_t i = 0; i < BMI088_TEMP_DMA_LEN; i++) bmi088_dma.temp_tx[i] = 0x55;
+  bmi088_dma.accel_tx[0] = BMI088_ACCEL_XOUT_L | 0x80;
+  bmi088_dma.gyro_tx[0] = BMI088_GYRO_CHIP_ID | 0x80;
+  bmi088_dma.temp_tx[0] = BMI088_TEMP_M | 0x80;
+}
+
+void BMI088_dma_rxtx_cplt(void) {
+#if (defined BMI088_SPI)
+  switch (bmi088_dma.state) {
+    case BMI088_DMA_ACCEL:
+      BMI088_ACCEL_NS_H();
+      bmi088_dma.state = BMI088_DMA_GYRO;
+      BMI088_GYRO_NS_L();
+      HAL_SPI_TransmitReceive_DMA(BMI088_SPI, bmi088_dma.gyro_tx, bmi088_dma.gyro_rx,
+                                  BMI088_GYRO_DMA_LEN);
+      break;
+    case BMI088_DMA_GYRO:
+      BMI088_GYRO_NS_H();
+      bmi088_dma.state = BMI088_DMA_TEMP;
+      BMI088_ACCEL_NS_L();
+      HAL_SPI_TransmitReceive_DMA(BMI088_SPI, bmi088_dma.temp_tx, bmi088_dma.temp_rx,
+                                  BMI088_TEMP_DMA_LEN);
+      break;
+    case BMI088_DMA_TEMP:
+      BMI088_ACCEL_NS_H();
+      bmi088_dma.state = BMI088_DMA_IDLE;
+      body_imu.data_ready_ = true;
+      break;
+    default:
+      break;
+  }
+#endif
+}
+
+void BMI088_dma_error(void) {
+  BMI088_ACCEL_NS_H();
+  BMI088_GYRO_NS_H();
+  bmi088_dma.state = BMI088_DMA_IDLE;
+}
+
+void BMI088_read_dma(float gyro[3], float accel[3], float* temperate) {
+  int16_t raw;
+  raw = (int16_t)(((uint16_t)bmi088_dma.accel_rx[3] << 8) | bmi088_dma.accel_rx[2]);
+  accel[0] = raw * BMI088_ACCEL_SEN;
+  raw = (int16_t)(((uint16_t)bmi088_dma.accel_rx[5] << 8) | bmi088_dma.accel_rx[4]);
+  accel[1] = raw * BMI088_ACCEL_SEN;
+  raw = (int16_t)(((uint16_t)bmi088_dma.accel_rx[7] << 8) | bmi088_dma.accel_rx[6]);
+  accel[2] = raw * BMI088_ACCEL_SEN;
+  if (bmi088_dma.gyro_rx[1] == BMI088_GYRO_CHIP_ID_VALUE) {
+    raw = (int16_t)(((uint16_t)bmi088_dma.gyro_rx[4] << 8) | bmi088_dma.gyro_rx[3]);
+    gyro[0] = raw * BMI088_GYRO_SEN;
+    raw = (int16_t)(((uint16_t)bmi088_dma.gyro_rx[6] << 8) | bmi088_dma.gyro_rx[5]);
+    gyro[1] = raw * BMI088_GYRO_SEN;
+    raw = (int16_t)(((uint16_t)bmi088_dma.gyro_rx[8] << 8) | bmi088_dma.gyro_rx[7]);
+    gyro[2] = raw * BMI088_GYRO_SEN;
+  }
+  raw = (int16_t)((bmi088_dma.temp_rx[2] << 3) | (bmi088_dma.temp_rx[3] >> 5));
+  if (raw > 1023) {
+    raw -= 2048;
+  }
+  *temperate = raw * BMI088_TEMP_FACTOR + BMI088_TEMP_OFFSET;
+}
+
 #if defined(BMI088_USE_SPI)
 
-static void BMI088_write_single_reg(uint8_t reg, uint8_t data) {
+void BMI088_write_single_reg(uint8_t reg, uint8_t data) {
   BMI088_read_write_byte(reg);
   BMI088_read_write_byte(data);
 }
 
-static void BMI088_read_single_reg(uint8_t reg, uint8_t* return_data) {
+void BMI088_read_single_reg(uint8_t reg, uint8_t* return_data) {
   BMI088_read_write_byte(reg | 0x80);
   *return_data = BMI088_read_write_byte(0x55);
 }
 
-// static void BMI088_write_muli_reg(uint8_t reg, uint8_t* buf, uint8_t len )
-//{
-//     BMI088_read_write_byte( reg );
-//     while( len != 0 )
-//     {
-//        BMI088_read_write_byte( *buf );
-//        buf ++;
-//        len --;
-//    }
-//}
 
-static void BMI088_read_muli_reg(uint8_t reg, uint8_t* buf, uint8_t len) {
+void BMI088_read_muli_reg(uint8_t reg, uint8_t* buf, uint8_t len) {
   BMI088_read_write_byte(reg | 0x80);
 
   while (len != 0) {

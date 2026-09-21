@@ -55,13 +55,29 @@
 #define BMI088_GYRO_250_SEN 0.00013315805450396191230191732547673f
 #define BMI088_GYRO_125_SEN 0.000066579027251980956150958662738366f
 
-typedef struct BMI088_REAL_DATA {
-  uint8_t status;
-  float accel[3];
-  float temp;
-  float gyro[3];
-  float time;
-} bmi088_real_data_t;
+#define BMI088_ACCEL_DMA_LEN 8
+#define BMI088_GYRO_DMA_LEN 9
+#define BMI088_TEMP_DMA_LEN 4
+
+enum {
+  BMI088_DMA_IDLE = 0,
+  BMI088_DMA_ACCEL,
+  BMI088_DMA_GYRO,
+  BMI088_DMA_TEMP,
+};
+
+// BMI088 三段式(accel→gyro→temp) DMA 会话状态与收发缓冲
+typedef struct {
+  volatile uint8_t state;  // BMI088_DMA_*; 在 DMA 完成中断中修改, 故 volatile
+  uint8_t accel_tx[BMI088_ACCEL_DMA_LEN];
+  uint8_t accel_rx[BMI088_ACCEL_DMA_LEN];
+  uint8_t gyro_tx[BMI088_GYRO_DMA_LEN];
+  uint8_t gyro_rx[BMI088_GYRO_DMA_LEN];
+  uint8_t temp_tx[BMI088_TEMP_DMA_LEN];
+  uint8_t temp_rx[BMI088_TEMP_DMA_LEN];
+} bmi088_dma_t;
+
+extern bmi088_dma_t bmi088_dma;
 
 enum {
   BMI088_NO_ERROR = 0x00,
@@ -84,10 +100,44 @@ enum {
   BMI088_NO_SENSOR = 0xFF,
 };
 
+extern float BMI088_ACCEL_SEN;
+extern float BMI088_GYRO_SEN;
+
+void BMI088_delay_init(void);
+void BMI088_GPIO_init(void);
+void BMI088_com_init(void);
+void BMI088_delay_us(uint16_t us);
+void BMI088_delay_ms(uint16_t ms);
+
+void BMI088_ACCEL_NS_L(void);
+void BMI088_ACCEL_NS_H(void);
+void BMI088_GYRO_NS_L(void);
+void BMI088_GYRO_NS_H(void);
+
+uint8_t BMI088_read_write_byte(uint8_t txdata);
+
+void BMI088_write_single_reg(uint8_t reg, uint8_t data);
+void BMI088_read_single_reg(uint8_t reg, uint8_t* return_data);
+void BMI088_read_muli_reg(uint8_t reg, uint8_t* buf, uint8_t len);
+
+uint8_t bmi088_accel_self_test(void);
+uint8_t bmi088_gyro_self_test(void);
+uint8_t bmi088_accel_init(void);
+uint8_t bmi088_gyro_init(void);
+
 uint8_t BMI088_init(void);
 void BMI088_read(float gyro[3], float accel[3], float* temperate);
 
+void BMI088_temperature_read_over(uint8_t* rx_buf, float* temperate);
+void BMI088_accel_read_over(uint8_t* rx_buf, float accel[3], float* time);
+void BMI088_gyro_read_over(uint8_t* rx_buf, float gyro[3]);
+
 void BMI088_read_gyro_who_am_i(void);
 void BMI088_read_accel_who_am_i(void);
+
+void BMI088_dma_tx_init(void);
+void BMI088_read_dma(float gyro[3], float accel[3], float* temperate);
+void BMI088_dma_rxtx_cplt(void);
+void BMI088_dma_error(void);
 
 #endif  // BMI088_H

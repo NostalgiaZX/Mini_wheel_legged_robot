@@ -14,7 +14,7 @@
 
 #include <cstdint>
 #include "base/imu/mahony.h"
-
+#include "spi.h"
 // 欧拉角
 typedef struct EulerAngle {
   float yaw;
@@ -60,6 +60,13 @@ class IMU {
   float gyro_bias[3] = {0};
 
   float accel_sen = 0;
+
+  //spicheck,是否为c板imu的spi
+  bool spicheck(SPI_HandleTypeDef *hspi);
+
+  // read data. 开启bmi088的dma读取数据
+  void read_start_bmi088();
+
   // Update IMU data. 更新IMU数据
   void update(void);
 
@@ -96,8 +103,7 @@ class IMU {
   float& azSensorFiltered(void) { return mahony_.a_s_filtered()[2]; }
   float refOverallAccelNorm(void) { return mahony_.refOverallAccelNorm(); }
   float accelNorm(void);
-
- public:
+  bool data_ready_=false;
   // euler angle 欧拉角(ZY'X'')
   EulerAngle_t euler_deg_, euler_rad_;
   // quaternion 单位四元数
@@ -127,6 +133,8 @@ class IMU {
   bool is_calibrated_ = false;
 
   bool gyro_bias_autotune_ = false;
+
+  uint32_t data_timeout_count_ = 0;
 
   Mahony mahony_;
 };

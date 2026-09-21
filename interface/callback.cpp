@@ -13,19 +13,22 @@
 
 #include "can.h"
 #include "gpio.h"
+#include "spi.h"
 #include "tim.h"
 
+#include "app/imu_monitor.h"
 #include "hardware_config.h"
 
 #include "app/motor_monitor.h"
 #include "base/cap_comm/cap_comm.h"
+#include "base/custom_comm/custom_comm.h"
 #include "base/cv_comm/cv_comm.h"
+#include "base/imu/driver/bmi088.h"
 #include "base/imu/imu_comm.h"
 #include "base/referee_comm/referee_comm.h"
 #include "base/remote/remote.h"
 #include "base/remote/wfly.h"
 #include "base/tof_comm/tof_comm.h"
-#include "base/custom_comm/custom_comm.h"
 
 #ifdef RF206S
 extern WFLY rc;
@@ -106,3 +109,17 @@ void User_USB_CDC_RxMsgCallback(uint8_t* Buf, uint32_t* Len) {}
 // EXTI callback
 // 外部中断回调
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {}
+
+// SPI receive complete callback
+void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef* hspi) {
+  if (board_imu.spicheck(hspi)) {
+    BMI088_dma_rxtx_cplt();
+  }
+}
+
+// SPI error callback (BMI088 DMA)
+void HAL_SPI_ErrorCallback(SPI_HandleTypeDef* hspi) {
+  if (board_imu.spicheck(hspi)) {
+    BMI088_dma_error();
+  }
+}

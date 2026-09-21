@@ -15,8 +15,10 @@
 #include "app/wheel_legged_chassis.h"
 #include "base/common/math.h"
 #include "base/common/timer.h"
+#include "base/imu/driver/bmi088.h"
 #include "lib/arm_math/arm_math.h"
 #include "main.h"
+#include "spi.h"
 
 extern WheelLeggedChassis chassis;
 
@@ -57,7 +59,7 @@ IMU::IMU(const float& dt, const float& kg, const float& km, const float& ka,
          const float gyro_bias[3], const float accel_bias[3],
          const float mag_bias[3], const float accel_sen,
          void (*readSensor)(imu::RawData_t&))
-    : readSensor_(readSensor), mahony_(dt, kg, km, ka, g_thres, ca_thres, r) {
+    : readSensor_(readSensor),accel_sen_(accel_sen), mahony_(dt, kg, km, ka, g_thres, ca_thres, r) {
   memcpy(R_imu_, R_imu, 9 * sizeof(float));
   memcpy(R_mag_, R_mag, 9 * sizeof(float));
   memcpy(gyro_bias_, gyro_bias, 3 * sizeof(float));
@@ -82,14 +84,38 @@ void IMU::init(EulerAngle_t euler_deg_init, bool is_calibrated,
     calibrateGyroBias(calibrate_time_ms);
   }
 }
-
+bool IMU::spicheck(SPI_HandleTypeDef* hspi) {
+  return hspi==BMI088_SPI;
+}
+void IMU::read_start_bmi088() {
+  if (HAL_SPI_GetState(BMI088_SPI) != HAL_SPI_STATE_READY) {
+    HAL_SPI_Abort(BMI088_SPI);
+  }
+  BMI088_ACCEL_NS_H();
+  BMI088_GYRO_NS_H();
+  bmi088_dma.state = BMI088_DMA_ACCEL;
+  BMI088_ACCEL_NS_L();
+  HAL_SPI_TransmitReceive_DMA(BMI088_SPI, bmi088_dma.accel_tx, bmi088_dma.accel_rx,
+                              BMI088_ACCEL_DMA_LEN);
+}
 // Update IMU data, period should match dt_. 更新IMU数据，运行周期需与dt_匹配
 // Called after read data from sensor
 void IMU::update(void) {
+  if (data_ready_ == false) {
+    data_timeout_count_++;
+    if (readSensor_ != nullptr && data_timeout_count_ > 50) {
+      read_start_bmi088();
+      data_timeout_count_ = 0;
+    }
+    return;
+  }
+  data_timeout_count_ = 0;
   // Read sensor data. 传感器读取
   if (readSensor_ != nullptr) {
     readSensor_(raw_data_);
+    read_start_bmi088();
   }
+  data_ready_ = false;
 /*
   if (calibratecount==0 || HAL_GetTick()>calibratecount+10000) {
     calibratecount=HAL_GetTick();
