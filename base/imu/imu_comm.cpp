@@ -64,4 +64,5 @@ void ImuComm::canRxMsgCallback(CAN_HandleTypeDef* hcan,
     camera_imu.raw_data_.gyro[1] = (int16_t)((gyro_raw_data[3] << 8) | gyro_raw_data[2]) * BMI088_GYRO_2000_SEN;
     camera_imu.raw_data_.gyro[2] = (int16_t)((gyro_raw_data[5] << 8) | gyro_raw_data[4]) * BMI088_GYRO_2000_SEN;
   }
+  camera_imu.data_ready_ = true;
 }
