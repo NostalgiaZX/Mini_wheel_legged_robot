@@ -2,13 +2,13 @@
 
 clear; clc; tic;
 robot_switch_options = [
+  "平衡版","balanced_version";
   "银翼杀手", "national_silver"; "黑武士", "national_black";
-  "省赛平衡英雄", "league_hero"; "金色飞贼", "national_gold";
-  "平衡版","balanced_version"
+  "省赛平衡英雄", "league_hero"; "金色飞贼", "national_gold"
 ];
 is_debug_mode = false;
 % true - 展示拟合图像等详细信息 
-is_reset_mode = true;
+is_reset_mode = false;
 % true - clear cache record and rebuild
 
 %% LQR调参
