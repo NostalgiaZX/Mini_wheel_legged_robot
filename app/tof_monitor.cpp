@@ -13,7 +13,7 @@
 #include <cmath>
 
 void TofMonitor::updateActivation(const RC& rc, TOFComm* tof_comm) {
-  constexpr int16_t kDialThreshold = 500;
+  constexpr int16_t dialthreshold = 500;
 
   const int16_t dial = rc.channel_.dial_wheel;
   bool tof_on;
@@ -22,10 +22,10 @@ void TofMonitor::updateActivation(const RC& rc, TOFComm* tof_comm) {
     if (activation_last_r_ != RC::DOWN) {
       activation_manual_on_ = true;
     }
-    if (dial > kDialThreshold && activation_last_dial_ <= kDialThreshold) {
+    if (dial > dialthreshold && activation_last_dial_ <= dialthreshold) {
       activation_manual_on_ = true;
-    } else if (dial < -kDialThreshold &&
-               activation_last_dial_ >= -kDialThreshold) {
+    } else if (dial < -dialthreshold &&
+               activation_last_dial_ >= -dialthreshold) {
       activation_manual_on_ = false;
     }
     tof_on = activation_manual_on_;
@@ -41,7 +41,7 @@ void TofMonitor::updateActivation(const RC& rc, TOFComm* tof_comm) {
 }
 
 void TofMonitor::handle(float s_dot, float phi_dot, TOFComm* tof_comm,
-                        float height, float theta_b, bool is_slope) {
+                        float height, float theta_b, uint8_t target) {
   // TOF 实测约 30Hz，本函数运行在 1kHz。无新数据时只做"预测步"(用 s_dot 推算
   // distance)，CAN ISR 置位 has_new_data_ 后再做一次"修正步"。
   bool new_measurement = tof_comm->has_new_data_;
@@ -105,10 +105,10 @@ void TofMonitor::handle(float s_dot, float phi_dot, TOFComm* tof_comm,
 
   // 离线kalman filter，预测步无条件运行
   // 修正步仅在 data_available 成立且有tof新数据时运行。
-  bool correction = data_available_flag && new_measurement;
+  bool correction = data_available_flag && new_measurement && target !=6 ;
   if (data_available_flag) {
     r_data_.r_calc(tof_kalman_filter_data.center_dis_, theta_b, height,
-                   is_slope);
+                   target == 2);
   }
   tof_kalman_filter_data.kalman_handle(left_dis, right_dis, s_dot, correction);
   // center distance

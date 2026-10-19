@@ -566,11 +566,10 @@ void WheelLeggedChassis::Observer() {
 
   // tof data process
 
-  // TOF 开关逻辑与数据处理已移至 TofMonitor (app/tof_monitor.cpp/h)
   tof_data_.updateActivation(rc, tof_comm_);
 
   tof_data_.handle(x_.s_dot, x_.phi_dot, tof_comm_, l_.height, x_.theta_b,
-                   jump_target_ == JumpTarget::SLOPE);
+                   (uint8_t)jump_target_);
   /*if (tof_data_.reset_flag) {
     tof_data_.reset(tof_comm_);
   }*/
@@ -585,7 +584,7 @@ float WheelLeggedChassis::DataFusionObserver::calc_s_dot(float velocity,
   kf.updateOffline(x, u, z, K, 2, 1, 2);
   return x[0];
 }
-
+float s=0.f;
 void WheelLeggedChassis::JumpFSM() {
   if (chassis_mode_ == ChassisMode::NORMAL) {
     crawl_cd_count_++;
@@ -632,6 +631,7 @@ void WheelLeggedChassis::JumpFSM() {
     //      tof_data_.reset_flag = false;
     //    }
     if (tof_data_.reset_flag) {
+      s=tof_data_.center_dis*cosf(math::deg2rad(10.f+x_.theta_b));
       tof_data_.reset(tof_comm_, x_.theta_b);
     }
 
@@ -646,6 +646,8 @@ void WheelLeggedChassis::JumpFSM() {
       jump_speed_threshold = 1.1f;
     } else if (jump_target_ == JumpTarget::SLOPE400) {
       jump_speed_threshold = 2.f;
+    } else if (jump_target_ == JumpTarget::TUNNEL) {
+      jump_speed_threshold = 20000.f;
     }
     // TOF数据重置后, 进行跳跃判断
     if (!tof_data_.reset_flag && tof_comm_->connect_.check() &&
@@ -829,6 +831,11 @@ void WheelLeggedChassis::ReferenceJump() {
     } else {
       x_d_.theta_b = math::deg2rad(3.f + 3 * math::limitMin(v_max - fabs(x_.s_dot), 0.f) / v_max);
     }
+    if (jump_target_ == JumpTarget::TUNNEL) {
+      x_d_.theta_b = math::deg2rad(12.f + 3 * math::limitMin(v_max - fabs(x_.s_dot), 0.f) / v_max);
+    } else {
+      x_d_.theta_b = math::deg2rad(12.f + 3 * math::limitMin(v_max - fabs(x_.s_dot), 0.f) / v_max);
+    }
 #endif
   }
   // 目标距离
@@ -876,6 +883,15 @@ void WheelLeggedChassis::ReferenceJump() {
 #endif
   }
   // 跳上二级台阶
+  else if (jump_target_ == JumpTarget::SLOPE400) {
+#if ROBOT_NATIONAL_SILVER
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.20f, 0);
+#elif ROBOT_NATIONAL_BLACK
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.f, 0);
+#elif ROBOT_NATIONAL_GOLD
+    jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.f, 0);
+#endif
+  }
   else if (jump_target_ == JumpTarget::SLOPE400) {
 #if ROBOT_NATIONAL_SILVER
     jump_target_distance_ = math::limitMin(x_.s_dot * kJumpTime + 0.20f, 0);
@@ -1203,6 +1219,8 @@ void WheelLeggedChassis::SupportForce(SupportForceMode mode) {
         jump_accel = 3.85f;
       } else if (jump_target_ == JumpTarget::SLOPE400) {
         jump_accel = 4.0f;
+      } else if (jump_target_ == JumpTarget::TUNNEL) {
+        jump_accel = 2.5f;
       }
       float F_match = math::limit(kJumpLegMatchKp * (l_.l_l - l_.l_r), -150.f, 150.f);
       F_v_l_ = -F_match + F_g * jump_accel;

@@ -92,12 +92,13 @@ class WheelLeggedChassis {
   enum class TallMode { OFF, ON };
 
   enum class JumpTarget {
-    STEP300,
+    STEP300 = 0,
     STEP200,
     SLOPE,
     SLOPE400,
     DOUBLE_STEP,
-    BY_HAND
+    BY_HAND,
+    TUNNEL
   };  // 跳台阶 or 倒飞坡
 
   struct JointMotorOffset {

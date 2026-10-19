@@ -23,7 +23,7 @@ class TofMonitor {
  public:
   void updateActivation(const RC& rc, TOFComm* tof_comm);
   void handle(float s_dot, float phi_dot, TOFComm* tof_comm, float height,
-              float theta_b, bool is_slope);
+              float theta_b, uint8_t target);
   void reset(TOFComm* tof_comm, float theta_b);
 
   bool IsTofAvailable(uint8_t& reject_count, float new_dis, bool working_flag,
