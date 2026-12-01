@@ -75,11 +75,15 @@ target_link_libraries(base ${libs} ${mcu}_driver)
 add_subdirectory(app)
 target_link_libraries(app ${libs} ${mcu}_driver base)
 aux_source_directory(interface interface_src)
-add_library(interface STATIC ${interface_src})
+add_library(interface STATIC ${interface_src}
+        app/servo.cpp
+        app/servo.h)
 target_link_libraries(interface ${libs} ${mcu}_driver base app)
 
 # executable file(.elf .hex .bin)
-add_executable(${PROJECT_NAME}.elf ${mcu_src} ${interface_src} ${linker_scrpit})
+add_executable(${PROJECT_NAME}.elf ${mcu_src} ${interface_src} ${linker_scrpit}
+        app/servo.cpp
+        app/servo.h)
 target_link_libraries(${PROJECT_NAME}.elf ${libs} ${mcu}_driver interface)
 
 set(HEX_FILE ${PROJECT_BINARY_DIR}/${PROJECT_NAME}.hex)

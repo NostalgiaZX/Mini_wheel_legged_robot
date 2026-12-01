@@ -17,8 +17,8 @@ constexpr float kAdcRefVoltage = 3.3f;    // ADC 参考电压(V)
 constexpr float kAdcFullScale = 4095.0f;  // 12bit
 
 // 低压保护阈值与恢复阈值(V)，二者之差构成迟滞
-constexpr float kLowThreshold = 22.0f;
-constexpr float kRecoverThreshold = 22.5f;
+constexpr float kLowThreshold = 11.1f;
+constexpr float kRecoverThreshold = 11.8f;
 }  // namespace
 
 void BatteryMonitor::init() {

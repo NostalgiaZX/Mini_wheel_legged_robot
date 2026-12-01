@@ -13,4 +13,6 @@ aux_source_directory(remote src)
 aux_source_directory(servo src)
 aux_source_directory(tof src)
 
-add_library(base STATIC ${src})
+add_library(base STATIC ${src}
+        ../app/servo.cpp
+        ../app/servo.h)

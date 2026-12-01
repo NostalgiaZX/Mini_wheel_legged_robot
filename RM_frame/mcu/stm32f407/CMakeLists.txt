@@ -68,7 +68,9 @@ add_compile_options(${mcu_compile_options})
 add_link_options(${mcu_link_options})
 
 # driver library
-add_library(${PROJECT_NAME}_driver STATIC ${driver_src})
+add_library(${PROJECT_NAME}_driver STATIC ${driver_src}
+        ../../app/servo.cpp
+        ../../app/servo.h)
 
 # send compile option to
 set(mcu_def ${mcu_def} PARENT_SCOPE)

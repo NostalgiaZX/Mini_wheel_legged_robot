@@ -1,3 +1,6 @@
 project(app)
 aux_source_directory(. src)
-add_library(app STATIC ${src})
+add_library(app STATIC ${src}
+        servo.cpp
+        servo.h
+        st3215.h)
