@@ -76,8 +76,8 @@ Motor m1(Motor::M3508, 1, Motor::POSITION_SPEED,  // type, ratio, method
 // DJI Motor id config, M3508/M2006: 1~8, GM6020: 5~11
 // DJI电机ID配置，M3508，M2006可配置范围为1~8，GM6020可配置范围为5~11
 Motor* can1_dji_motor[11] = {
-    &WML,  // id:1
-    &WMR,  // id:2
+    nullptr,  // id:1
+    nullptr,  // id:2
     nullptr,  // id:3
     nullptr,  // id:4
     nullptr,    // id:5
@@ -126,6 +126,7 @@ namespace dm4310 {
 }  // namespace dm4310
 
 // MIT协议电机
+/*
 MITMotorDriver mit_motor_driver[] = {
   MITMotorDriver(&JML1, &hcan2, 0x11, 0x01, dm4310::p_min, dm4310::p_max,
                  dm4310::v_min, dm4310::v_max, dm4310::kp_min, dm4310::kp_max,
@@ -143,8 +144,9 @@ MITMotorDriver mit_motor_driver[] = {
                  dm4310::v_min, dm4310::v_max, dm4310::kp_min, dm4310::kp_max,
                  dm4310::kv_min, dm4310::kv_max, dm4310::t_ff_min,
                  dm4310::t_ff_max, dm4310::t_min, dm4310::t_max),
+};*/
+MITMotorDriver mit_motor_driver[] = {
 };
-
 // 电机停转速度上限(dps)
 const float motor_stop_rotate_speed_thres = 1200;
 

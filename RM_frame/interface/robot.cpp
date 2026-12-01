@@ -19,6 +19,8 @@
 #include "base/remote/remote.h"
 #include "cmsis_os.h"
 #include "hardware_config.h"
+#include "app/st3215.h"
+#include "app/servo.h"
 
 #ifdef RC_UART
 RC rc(RC_UART);
@@ -32,19 +34,36 @@ BatteryMonitor battery(&hadc3);
    tasks-----------------------------------------------------------*/
 osThreadId controlTaskHandle;
 void controlTask(void const* argument) {
-  rc.init();
-  controlInit();
+  //rc.init();
+  //controlInit();
   for (;;) {
-    rc.handle();
-    controlLoop();
+    //rc.handle();
+    //controlLoop();
     osDelay(1);
   }
 }
 
 osThreadId motorTaskHandle;
 void motorTask(void const* argument) {
+  HAL_UART_Receive_IT(&huart1,&ptrread,1);
   allMotorsInit();
   for (;;) {
+
+    applyintensity();
+    addchecksum();
+    servos_writing();
+    servos_reading();
+
+    uint32_t wait_start = HAL_GetTick();
+    while (!servos_all_idle())
+    {
+      if (HAL_GetTick() - wait_start > SERVO_READ_TIMEOUT_MS)
+      {
+        servos_read_timeout();
+        break;
+      }
+      osDelay(1);
+    }
     allMotorsHandle();
     osDelay(1);
   }
