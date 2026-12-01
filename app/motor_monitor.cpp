@@ -389,10 +389,10 @@ Motor* can1_dji_motor[11] = {
     nullptr,  // id:4
     nullptr,  // id:5
     nullptr,  // id:6
-    &FRICL,   // id:7
-    &FRICR,   // id:8
-    &GMY,     // id:9
-    &GMP,     // id:10
+    nullptr,   // id:7
+    nullptr,   // id:8
+    nullptr,     // id:9
+    nullptr,     // id:10
     nullptr   // id:11
 };
 Motor* can2_dji_motor[11] = {
@@ -400,8 +400,8 @@ Motor* can2_dji_motor[11] = {
     nullptr,   // id:2
     nullptr,   // id:3
     nullptr,   // id:4
-    &wheel_r,  // id:5
-    &wheel_l,   // id:6
+    nullptr,  // id:5
+    nullptr,   // id:6
     nullptr,  // id:7
     nullptr,   // id:8
     nullptr,   // id:9
@@ -421,10 +421,10 @@ Motor* can1_dm_motor[8] = {
     nullptr,  // id:8
 };
 Motor* can2_dm_motor[8] = {
-    &knee_l,  // id:1
-    &hip_l,   // id:2
-    &hip_r,   // id:3
-    &knee_r,  // id:4
+    nullptr,  // id:1
+    nullptr,   // id:2
+    nullptr,   // id:3
+    nullptr,  // id:4
     nullptr,  // id:5
     nullptr,  // id:6
     nullptr,  // id:7
@@ -435,9 +435,30 @@ Motor* can2_dm_motor[8] = {
 LKMotorDriver lk_motor_driver[] = {LKMotorDriver(&STIR, &hcan1, 0x141)};
 
 #endif
+
+// G431 FOC驱动板电机(位置+速度双环, 反馈位置rad/速度rad/s), 挂载在CAN1
+// 对应电机板CAN_MOTOR_ID=1/2, 请根据实际用途重命名/配置
+// ppid_: 目标角度(deg) -> 目标转速(dps), 输出限幅为占位值, 需按实际负载调试
+// spid_: 目标转速(dps) -> 目标电流(A), 输出限幅即为max_intensity(8A, 与电机板电流限幅一致)
+const PID g431_ppid(5, 0, 0, 0, 300);          // kp,ki,kd,i_max,out_max(dps)
+const PID g431_spid(0.05, 0, 0, 0.5, 8);       // kp,ki,kd,i_max,out_max(A)
+Motor g431_motor1(Motor::G431_FOC, 1.0f, Motor::POSITION_SPEED, g431_ppid,
+                  g431_spid, false);
+Motor g431_motor2(Motor::G431_FOC, 1.0f, Motor::POSITION_SPEED, g431_ppid,
+                  g431_spid, false);
+Motor* can1_g431_motor[2] = {
+    &g431_motor1,  // id:1 (CAN_MOTOR_ID=1)
+    &g431_motor2,  // id:2 (CAN_MOTOR_ID=2)
+};
+Motor* can2_g431_motor[2] = {
+    nullptr,  // id:1
+    nullptr,  // id:2
+};
+
 DJIMotorDriver dji_motor_driver(can1_dji_motor, can2_dji_motor);
 MITMotorDriver mit_motor_driver[] = {};
 DMMotorDriver dm_motor_driver(can1_dm_motor, can2_dm_motor);
+G431MotorDriver g431_motor_driver(can1_g431_motor, can2_g431_motor);
 
 MotorConnection motor_connection;
 
@@ -496,6 +517,26 @@ void allMotorsStopShutoff(void) {
       }
     }
   }
+  for (int i = 0; i < 2; i++) {
+    if (can1_g431_motor[i] != nullptr &&
+        can1_g431_motor[i]->mode_ != Motor::INIT) {
+      if (fabs(can1_g431_motor[i]->motor_data_.rotate_speed) >
+          motor_stop_rotate_speed_thres) {
+        can1_g431_motor[i]->mode_ = Motor::STOP;
+      } else {
+        can1_g431_motor[i]->mode_ = Motor::POWEROFF;
+      }
+    }
+    if (can2_g431_motor[i] != nullptr &&
+        can2_g431_motor[i]->mode_ != Motor::INIT) {
+      if (fabs(can2_g431_motor[i]->motor_data_.rotate_speed) >
+          motor_stop_rotate_speed_thres) {
+        can2_g431_motor[i]->mode_ = Motor::STOP;
+      } else {
+        can2_g431_motor[i]->mode_ = Motor::POWEROFF;
+      }
+    }
+  }
 }
 
 // Startup all motors
@@ -524,6 +565,16 @@ void allMotorsOn(void) {
   }
   for (int i = 0; i < sizeof(lk_motor_driver) / sizeof(LKMotorDriver); i++) {
     lk_motor_driver[i].motor_->mode_ = Motor::WORKING;
+  }
+  for (int i = 0; i < 2; i++) {
+    if (can1_g431_motor[i] != nullptr &&
+        can1_g431_motor[i]->mode_ != Motor::INIT) {
+      can1_g431_motor[i]->mode_ = Motor::WORKING;
+    }
+    if (can2_g431_motor[i] != nullptr &&
+        can2_g431_motor[i]->mode_ != Motor::INIT) {
+      can2_g431_motor[i]->mode_ = Motor::WORKING;
+    }
   }
 }
 
@@ -558,6 +609,15 @@ void allMotorsInit(void) {
     lk_motor_driver[i].add_cmd(lk_motor::CmdType_e::OPERATE);
     lk_motor_driver[i].add_cmd(lk_motor::CmdType_e::READ_STATE);
   }
+  g431_motor_driver.idConfig();
+  for (int i = 0; i < 2; i++) {
+    if (can1_g431_motor[i] != nullptr) {
+      can1_g431_motor[i]->reset();
+    }
+    if (can2_g431_motor[i] != nullptr) {
+      can2_g431_motor[i]->reset();
+    }
+  }
 }
 
 // Handle all motors. Called in motorTask
@@ -586,6 +646,14 @@ void allMotorsHandle(void) {
   for (int i = 0; i < sizeof(lk_motor_driver) / sizeof(LKMotorDriver); i++) {
     lk_motor_driver[i].handle();
   }
+  for (int i = 0; i < 2; i++) {
+    if (can1_g431_motor[i] != nullptr) {
+      can1_g431_motor[i]->handle();
+    }
+    if (can2_g431_motor[i] != nullptr) {
+      can2_g431_motor[i]->handle();
+    }
+  }
   allMotorsConnection();
 }
 
@@ -608,6 +676,9 @@ void motorsCanRxMsgHandle(CAN_HandleTypeDef* hcan,
     if (lk_motor_driver[i].canRxMsgCheck(hcan, rx_header)) {
       lk_motor_driver[i].canRxMsgCallback(hcan, rx_header, rx_data);
     }
+  }
+  if (g431_motor_driver.canRxMsgCheck(hcan, rx_header)) {
+    g431_motor_driver.canRxMsgCallback(hcan, rx_header, rx_data);
   }
 }
 

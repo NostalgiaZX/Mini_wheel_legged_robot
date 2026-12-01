@@ -14,6 +14,7 @@
 
 #include "base/motor/driver/dji_motor_driver.h"
 #include "base/motor/driver/dm1v4_motor_driver.h"
+#include "base/motor/driver/g431_motor_driver.h"
 #include "base/motor/driver/lk_motor_driver.h"
 #include "base/motor/driver/mit_motor_driver.h"
 #include "base/motor/motor.h"
@@ -63,5 +64,9 @@ extern Motor GMY, GMP, FRICL, FRICR, STIR;
 
 extern Motor* can1_dji_motor[11];
 extern Motor* can2_dji_motor[11];
+
+extern Motor g431_motor1, g431_motor2;
+extern Motor* can1_g431_motor[2];
+extern Motor* can2_g431_motor[2];
 
 #endif  // MOTOR_MONITOR_H

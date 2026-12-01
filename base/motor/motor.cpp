@@ -57,6 +57,8 @@ Motor::Motor(const Type_e& type, const float& ratio,
     info_.max_intensity = 10000;
   } else if (info_.type == Motor::LK_MG4005) {
     info_.max_intensity = 2000;
+  } else if (info_.type == Motor::G431_FOC) {
+    info_.max_intensity = 8;
   }
   mode_ = INIT;
   setFdbSrc(nullptr, nullptr);

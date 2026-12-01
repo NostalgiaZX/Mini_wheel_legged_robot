@@ -32,6 +32,8 @@
 #include "base/servo/servo.h"
 #include "base/tof_comm/tof_comm.h"
 #include "base/custom_comm/custom_comm.h"
+#include "app/st3215.h"
+#include "app/servo.h"
 // 调试 上场建议关掉
 CmsisView cmsis_view;
 SeggerRtt rtt_view(false);
@@ -93,19 +95,36 @@ void operator delete[](void* ptr) {
 /* FreeRTOS tasks-----------------------------------------------------------*/
 osThreadId controlTaskHandle;
 void controlTask(void const* argument) {
-  rc.init();
-  controlInit();
+  //rc.init();
+  //controlInit();
   for (;;) {
-    rc.handle();
-    controlLoop();
+    //rc.handle();
+    //controlLoop();
     osDelay(1);
   }
 }
 
 osThreadId motorTaskHandle;
 void motorTask(void const* argument) {
+  HAL_UART_Receive_IT(&huart1,&ptrread,1);
   allMotorsInit();
   for (;;) {
+
+    applyintensity();
+    addchecksum();
+    servos_writing();
+    servos_reading();
+
+    uint32_t wait_start = HAL_GetTick();
+    while (!servos_all_idle())
+    {
+      if (HAL_GetTick() - wait_start > SERVO_READ_TIMEOUT_MS)
+      {
+        servos_read_timeout();
+        break;
+      }
+      osDelay(1);
+    }
     allMotorsHandle();
     osDelay(1);
   }

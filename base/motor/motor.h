@@ -28,7 +28,8 @@ class Motor {
     // other motor
     MIT,
     LK_MG4005,
-    DM8009
+    DM8009,
+    G431_FOC
   } Type_e;
 
   typedef enum ControlMethod {

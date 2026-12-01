@@ -21,6 +21,7 @@ extern DJIMotorDriver dji_motor_driver;
 extern MITMotorDriver mit_motor_driver[];
 extern LKMotorDriver lk_motor_driver[];
 extern DMMotorDriver dm_motor_driver;
+extern G431MotorDriver g431_motor_driver;
 
 // CAN filter初始化
 void canFilterInit(void) {
@@ -74,6 +75,7 @@ void canTxMonitor(void) {
     lk_motor_driver[0].canTxMsg();    // can1, id: 0x146
   } else {
     dm_motor_driver.canTxMsg(2, dmmotor::ID_1_4);
+    g431_motor_driver.canTxMsg(1);    // can1, id: 0x101
   }
 #endif
 

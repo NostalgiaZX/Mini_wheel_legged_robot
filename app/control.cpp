@@ -170,7 +170,7 @@ void controlInit(void) {
 
 // 控制主循环
 void controlLoop(void) {
-  iwdgHandler(rc.connect_.check());
+  //iwdgHandler(rc.connect_.check());
   robotPowerStateFSM(!rc.connect_.check() || rc.switch_.r == RC::DOWN);
   if (robot_state == STOP) {
     allMotorsStopShutoff();
@@ -188,7 +188,7 @@ void controlLoop(void) {
   autoaim.handle();
   cv_comm.handle();
   boardLedHandle();
-  boardBuzzerHandle();
+  //boardBuzzerHandle();
 
   if (IsPressed(KEY_CONFIGURE) && IsPressed(KEY_REFRESH_UI)) {
     ui.reload();
