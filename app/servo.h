@@ -29,6 +29,6 @@ public:
     float intensity_;
 
 };
-extern servo* servos[6];
+extern servo* servos[4];
 
 #endif //MINI_WHEEL_LEGGED_ROBOT_SERVO_H

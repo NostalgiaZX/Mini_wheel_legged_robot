@@ -4,10 +4,10 @@
 #include "main.h"
 #include  "usart.h"
 #include  "servo.h"
-#define datalen_write 26
-#define datalen_read 14 // sync read request frame length (FF FF FE LEN 82 ADDR DATALEN id1..id6 CHECKSUM)
+#define datalen_write 20
+#define datalen_read 12 // sync read request frame length (FF FF FE LEN 82 ADDR DATALEN id1..id6 CHECKSUM)
 
-#define SERVO_NUM 6
+#define SERVO_NUM 4
 #define READ_PARAM_LEN 15 // bytes read per servo starting at addr 0x38: position,speed,load,voltage,temp,asyncflag,status,moving,targetpos,current
 #define READ_FRAME_LEN (READ_PARAM_LEN + 6) // FF FF ID LEN STATUS <params> CHECKSUM
 #define SERVO_READ_TIMEOUT_MS 20 // 一轮读取的最长等待时间，超时则放弃仍在READING的舵机
