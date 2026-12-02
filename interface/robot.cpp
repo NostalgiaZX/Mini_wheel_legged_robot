@@ -150,20 +150,20 @@ void imuTask(void const* argument) {
 osThreadId minipcCommTaskHandle;
 void minipcCommTask(void const* argument) {
   uint32_t tick = osKernelSysTick();
-  cv_comm.init();
+  //cv_comm.init();
   for (;;) {
-    cv_comm.txMonitor(&tick);
+    //cv_comm.txMonitor(&tick);
   }
 }
 
 osThreadId refereeCommTaskHandle;
 void refereeCommTask(void const* argument) {
-  referee.init();
-  ui.init();
+  //referee.init();
+  //ui.init();
   for (;;) {
-    referee.handle();
-    ui.handle();
-    custom_comm.SyncUIData();
+    //referee.handle();
+    //ui.handle();
+    //custom_comm.SyncUIData();
     osDelay(10);
   }
 }
