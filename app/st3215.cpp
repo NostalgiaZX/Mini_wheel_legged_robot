@@ -1,7 +1,8 @@
 #include "st3215.h"
-//sync write
+#include <cmath>
+// sync write: addr 0x2A(目标位置,2字节), mode 0 位置伺服模式
 uint8_t data_write[datalen_write]={
-    0xFF,0xFF,0XFE,0x10,0x83,0x2C,0x02,
+    0xFF,0xFF,0XFE,0x10,0x83,0x2A,0x02,
     0x01,0x00,0x00,
     0x02,0x00,0x00,
     0x03,0x00,0x00,
@@ -98,7 +99,42 @@ void addchecksum()
     data_write[datalen_write-1] = (uint8_t)(~sum);
 }
 void applyintensity() {
+    for (uint8_t i = 0; i < SERVO_NUM; i++) {
+        // target_angle_deg_是标定后的真实角度, 减去offset还原成舵机自身原始角度再编码,
+        // 与servo::RealAngleDeg()的加offset互为逆运算
+        float raw_deg = servos[i]->target_angle_deg_ - servos[i]->angle_offset_deg_;
+        int32_t raw = kServoCenterRaw + (int32_t)std::lround(raw_deg / kServoDegPerUnit);
+        if (raw < 0) raw = 0;
+        if (raw > 4094) raw = 4094;
+        uint8_t idx = 7 + 3 * i;
+        data_write[idx] = servos[i]->id_;
+        data_write[idx + 1] = (uint8_t)(raw & 0xFF);
+        data_write[idx + 2] = (uint8_t)((raw >> 8) & 0xFF);
+    }
+}
 
+// 单帧WRITE DATA(0x03)，用于初始化配置(运行模式/扭矩开关等)，同步阻塞发送
+void WriteServoRegister(uint8_t id, uint8_t addr, uint16_t value, uint8_t len) {
+    uint8_t frame[10];
+    uint8_t param_len = len; // 1 or 2 bytes
+    frame[0] = 0xFF;
+    frame[1] = 0xFF;
+    frame[2] = id;
+    frame[3] = (uint8_t)(2 + 1 + param_len); // instr + addr + params
+    frame[4] = 0x03; // WRITE DATA
+    frame[5] = addr;
+    frame[6] = (uint8_t)(value & 0xFF);
+    uint8_t checksum_end = 7;
+    if (param_len == 2) {
+        frame[7] = (uint8_t)((value >> 8) & 0xFF);
+        checksum_end = 8;
+    }
+    uint16_t sum = 0;
+    for (uint8_t i = 2; i < checksum_end; i++) {
+        sum += frame[i];
+    }
+    frame[checksum_end] = (uint8_t)(~sum);
+    HAL_UART_Transmit(&huart1, frame, checksum_end + 1, 100);
 }
 
 void servos_writing() {

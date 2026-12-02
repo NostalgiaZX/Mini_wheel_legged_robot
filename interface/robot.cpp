@@ -34,6 +34,7 @@
 #include "base/custom_comm/custom_comm.h"
 #include "app/st3215.h"
 #include "app/servo.h"
+#include "app/mini_wheel_legged.h"
 // 调试 上场建议关掉
 CmsisView cmsis_view;
 SeggerRtt rtt_view(false);
@@ -78,6 +79,12 @@ CapComm ultra_cap(&hcan1);
 ImuComm imu_comm(&hcan1);
 TOFComm tof_comm(&hcan2);
 CustomComm custom_comm(&hcan1);
+
+// Mini轮腿控制逻辑(新增, 不改动app/control.cpp原有逻辑)
+// servos[0..3] = id1(fl)/id2(bl)/id3(fr)/id4(br), 对应左腿前/后、右腿前/后舵机
+MiniWheelLegged mini_chassis(&wheel_l, &wheel_r, servos[0], servos[1],
+                             servos[2], servos[3], &body_imu);
+
 // 重载new/delete
 void* operator new(size_t size) {
   return pvPortMalloc(size);
@@ -97,9 +104,11 @@ osThreadId controlTaskHandle;
 void controlTask(void const* argument) {
   //rc.init();
   //controlInit();
+  mini_chassis.Init();
   for (;;) {
     //rc.handle();
     //controlLoop();
+    mini_chassis.Handle(HAL_GetTick());
     osDelay(1);
   }
 }

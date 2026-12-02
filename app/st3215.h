@@ -27,6 +27,8 @@ void servos_reading();
 uint8_t servos_all_idle();
 void servos_read_timeout();
 void st3215_on_byte_received(uint8_t byte);
+// 单帧WRITE DATA(0x03), 初始化配置用(运行模式/扭矩开关等), len=1或2字节
+void WriteServoRegister(uint8_t id, uint8_t addr, uint16_t value, uint8_t len);
 #ifdef __cplusplus
 }
 #endif
