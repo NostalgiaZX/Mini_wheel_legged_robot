@@ -16,6 +16,8 @@
 #include "spi.h"
 #include "tim.h"
 
+#include "usart.h"
+#include "app/st3215.h"
 #include "app/imu_monitor.h"
 #include "hardware_config.h"
 
@@ -74,11 +76,10 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef* huart) {
   if (rc.uartCheck(huart)) {
     rc.rxCallback();
   }
-  if (cv_comm.uartCheck(huart)) {
-    cv_comm.rxCallback();
-  }
-  if (referee.uartCheck(huart)) {
-    referee.rxCallback();
+
+  if (huart->Instance == USART1) {
+    st3215_on_byte_received(ptrread);
+    HAL_UART_Receive_IT(&huart1,&ptrread,1);
   }
 }
 
