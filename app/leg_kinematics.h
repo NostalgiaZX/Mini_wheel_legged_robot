@@ -24,6 +24,8 @@ struct FiveBarGeometry {
 struct LegVirtualState {
   float L0 = 0;
   float phi0 = 0;
+  LegVirtualState() = default;
+  LegVirtualState(float L0_, float phi0_) : L0(L0_), phi0(phi0_) {}
 };
 
 // 两个主动杆相对机体的角度(theta_front 前电机, theta_back 后电机)
@@ -31,6 +33,9 @@ struct LegVirtualState {
 struct LegJointAngle {
   float theta_front = 0;
   float theta_back = 0;
+  LegJointAngle() = default;
+  LegJointAngle(float theta_front_, float theta_back_)
+      : theta_front(theta_front_), theta_back(theta_back_) {}
 };
 
 // 正解: 已知两电机角度 -> 腿虚拟长度/摆角
