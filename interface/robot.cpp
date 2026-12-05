@@ -122,9 +122,10 @@ void motorTask(void const* argument) {
     applyintensity();
     addchecksum();
     servos_writing();
-    servos_reading();
+    //servos_reading();
 
     uint32_t wait_start = HAL_GetTick();
+    /*
     while (!servos_all_idle())
     {
       if (HAL_GetTick() - wait_start > SERVO_READ_TIMEOUT_MS)
@@ -133,7 +134,7 @@ void motorTask(void const* argument) {
         break;
       }
       osDelay(1);
-    }
+    }*/
     allMotorsHandle();
     osDelay(1);
   }
