@@ -23,10 +23,7 @@ extern "C" {
 // 遥控器型号
 // #define RF206S
 #define DR16
-// 视觉通信串口
-#define CV_UART &huart1
-// 裁判系统通信串口
-#define REFEREE_UART &huart6
+// ST3215舵机总线(USART1, 115200)在st3215.cpp中直接使用huart1
 
 // imu相关(spi/i2c/tim)
 #define BMI088_SPI &hspi1

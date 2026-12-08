@@ -10,42 +10,8 @@
  */
 
 #include "rtt_view.h"
-#include "app/_robot_switch.h"
-#include "app/autoaim.h"
-#include "app/control.h"
-#include "app/gimbal.h"
-#include "app/imu_monitor.h"
-#include "app/key_mapping.h"
-#include "app/motor_monitor.h"
-#include "app/shoot.h"
-#include "app/wheel_legged_chassis.h"
-#include "base/bsp/bsp_buzzer.h"
-#include "base/bsp/bsp_led.h"
-#include "base/cap_comm/cap_comm.h"
-#include "base/common/math.h"
-#include "base/cv_comm/cv_comm.h"
-#include "base/imu/imu_comm.h"
-#include "base/referee_comm/referee_comm.h"
-#include "base/referee_comm/referee_ui.h"
-#include "base/remote/remote.h"
-#include "base/remote/wfly.h"
-#include "base/servo/servo.h"
-#include "base/tof_comm/tof_comm.h"
-
-
-extern CapComm ultra_cap;
-extern WheelLeggedChassis chassis;
-extern Gimbal gimbal;
-extern CVComm cv_comm;
-extern RC rc;
-extern RefereeComm referee;
-extern UI ui;
-extern ImuComm imu_comm;
-extern TOFComm tof_comm;
-extern Shoot shoot;
-extern BoardLed led;
-extern Autoaim autoaim;
-extern BoardBuzzer buzzer;
+#include <cmath>
+#include "main.h"
 
 namespace rtt {
 // RTT 发送缓冲区大小
@@ -94,36 +60,7 @@ void SeggerRtt::Handle() {
   if (!enable_) {
     return;
   }
-  //TxTimeStamp();
-
-  do {
-    // break;
-    // TxInt(tof_comm.rx_msg_.tof_distance_left);   // mm
-    // TxInt(tof_comm.rx_msg_.tof_distance_right);  // mm
-    // Txprint(chassis.l_.height,3);              // mm
-    // Txprint(chassis.x_.theta_ll,3);
-    // Txprint(chassis.x_.theta_lr,3);
-    // Txprint(body_imu.pitch(),3);               // deg
-  } while (false);
-
-  do {
-    break;
-    // TxInt(motor_connection.raw);
-    // TxInt(chassis.zero_calibrated);
-    //
-    // TxInt(hip_l.connect_.connect_tick_ % 10000);
-    // TxInt(knee_l.connect_.connect_tick_ % 10000);
-    // TxInt(hip_r.connect_.connect_tick_ % 10000);
-    // TxInt(knee_r.connect_.connect_tick_ % 10000);
-    // TxInt(wheel_l.connect_.connect_tick_ % 10000);
-    // TxInt(wheel_r.connect_.connect_tick_ % 10000);
-    // TxInt(GMY.connect_.connect_tick_ % 10000);
-    // TxInt(GMP.connect_.connect_tick_ % 10000);
-    // TxInt(FRICL.connect_.connect_tick_ % 10000);
-    // TxInt(FRICR.connect_.connect_tick_ % 10000);
-  } while (false);
-
-  //TxSeparator();
+  // 需要观测时在此添加 Txprint/TxInt 输出
 }
 
 void SeggerRtt::TxTimeStamp() {

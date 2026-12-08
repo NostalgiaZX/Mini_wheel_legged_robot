@@ -19,11 +19,7 @@
 #include "hardware_config.h"
 #include "tim.h"
 
-#if ROBOT_LEAGUE_HERO
-#define body_imu ext_imu
-#else
 #define body_imu board_imu
-#endif
 
 namespace imu {
 
@@ -52,6 +48,6 @@ void handleAll(void);
 
 }  // namespace imu
 
-extern IMU board_imu, camera_imu;
+extern IMU board_imu;
 
 #endif  // IMU_MONITOR_H

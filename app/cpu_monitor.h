@@ -41,16 +41,12 @@ class CpuMonitor {
     uint16_t motor;
     uint16_t can;
     uint16_t imu;
-    uint16_t minipc;
-    uint16_t referee;
     uint16_t debug;
     uint16_t idle;
     uint16_t control_stack;
     uint16_t motor_stack;
     uint16_t can_stack;
     uint16_t imu_stack;
-    uint16_t minipc_stack;
-    uint16_t referee_stack;
     uint16_t debug_stack;
     uint16_t idle_stack;
   };

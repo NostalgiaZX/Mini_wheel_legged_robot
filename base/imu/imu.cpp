@@ -12,15 +12,13 @@
 #include "base/imu/imu.h"
 #include <cmath>
 #include <cstring>
-#include "app/wheel_legged_chassis.h"
 #include "base/common/math.h"
+#include "base/common/matrix.h"
 #include "base/common/timer.h"
 #include "base/imu/driver/bmi088.h"
 #include "lib/arm_math/arm_math.h"
 #include "main.h"
 #include "spi.h"
-
-extern WheelLeggedChassis chassis;
 
 // Quaternion to Euler angle(rad). 四元数转欧拉角
 void quat2eulerRad(float q[4], EulerAngle_t& euler) {
@@ -138,7 +136,6 @@ void IMU::update(void) {
   // Sensor data transform(orientation&bias). 坐标变换(方向&偏移)
   sensorDataTransform();
   // Mahony algorithm
-  mahony_.setYawVelocity(chassis.x().phi_dot);
   mahony_.sloveCentripetalAcceleration();
   mahony_.update(q_, gyro_sensor_, accel_sensor_, mag_sensor_);
 

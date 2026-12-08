@@ -57,7 +57,6 @@ class RC {
   bool uartCheck(UART_HandleTypeDef* huart) { return huart == huart_; }
   void rxCallback(void);
   void idleCallback(void);
-  void handleCustomKeyboardMouse(void);
  public:
   // connect state 遥控器连接状态
   Connect connect_;

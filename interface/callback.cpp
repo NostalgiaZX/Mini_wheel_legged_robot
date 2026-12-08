@@ -2,7 +2,6 @@
  ******************************************************************************
  * @file    callback.cpp/h
  * @brief   Interrupt request callback. 中断回调管理
- * @author  Spoon Guan
  ******************************************************************************
  * Copyright (c) 2023 Team JiaoLong-SJTU
  * All rights reserved.
@@ -22,15 +21,9 @@
 #include "hardware_config.h"
 
 #include "app/motor_monitor.h"
-#include "base/cap_comm/cap_comm.h"
-#include "base/custom_comm/custom_comm.h"
-#include "base/cv_comm/cv_comm.h"
 #include "base/imu/driver/bmi088.h"
-#include "base/imu/imu_comm.h"
-#include "base/referee_comm/referee_comm.h"
 #include "base/remote/remote.h"
 #include "base/remote/wfly.h"
-#include "base/tof_comm/tof_comm.h"
 
 #ifdef RF206S
 extern WFLY rc;
@@ -38,12 +31,7 @@ extern WFLY rc;
 #ifdef DR16
 extern RC rc;
 #endif
-extern CVComm cv_comm;
-extern RefereeComm referee;
-extern CapComm ultra_cap;
-extern ImuComm imu_comm;
-extern TOFComm tof_comm;
-extern CustomComm custom_comm;
+
 // CAN receive callback
 // CAN接收回调
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef* hcan) {
@@ -52,18 +40,6 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef* hcan) {
   HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rx_header, rx_data);
 
   motorsCanRxMsgHandle(hcan, rx_header, rx_data);
-  if (ultra_cap.canRxMsgCheck(hcan, rx_header)) {
-    ultra_cap.canRxMsgCallback(hcan, rx_header, rx_data);
-  }
-  if (imu_comm.canRxMsgCheck(hcan, rx_header)) {
-    imu_comm.canRxMsgCallback(hcan, rx_header, rx_data);
-  }
-  if (tof_comm.canRxMsgCheck(hcan, rx_header)) {
-    tof_comm.canRxMsgCallback(hcan, rx_header, rx_data);
-  }
-  if (custom_comm.canRxMsgCheck(hcan, rx_header)) {
-    custom_comm.canRxMsgCallback(hcan, rx_header, rx_data);
-  }
 }
 
 // UART transmit callback
@@ -79,15 +55,11 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef* huart) {
 
   if (huart->Instance == USART1) {
     st3215_on_byte_received(ptrread);
-    HAL_UART_Receive_IT(&huart1,&ptrread,1);
+    HAL_UART_Receive_IT(&huart1, &ptrread, 1);
   }
 }
 
-void HAL_UART_ErrorCallback(UART_HandleTypeDef* huart) {
-  if (cv_comm.uartCheck(huart)) {
-    cv_comm.errorCallback();
-  }
-}
+void HAL_UART_ErrorCallback(UART_HandleTypeDef* huart) {}
 
 // UART idle callback. Called in stm32f4xx_it.c USARTx_IRQHandler()
 // UART空闲中断处理，在stm32f4xx_it.c的USARTx_IRQHandler()函数中调用

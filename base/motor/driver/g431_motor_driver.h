@@ -17,6 +17,8 @@
 #ifndef G431_MOTOR_DRIVER_H
 #define G431_MOTOR_DRIVER_H
 
+#include <string.h>
+
 #include "can.h"
 #include "hardware_config.h"
 
