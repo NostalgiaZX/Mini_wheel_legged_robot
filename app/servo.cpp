@@ -1,9 +1,10 @@
 
 #include "servo.h"
-servo servo_fl(1);
-servo servo_bl(2);
-servo servo_fr(3);
-servo servo_br(4);
+// 舵机2(左后)和3(右前)实际转向与设计正方向相反, 用direction=-1翻转
+servo servo_fl(1, 1);
+servo servo_bl(2, 1);
+servo servo_fr(3, -1);
+servo servo_br(4, -1);
 
 servo* servos[4]={
     &servo_fl,
@@ -12,12 +13,12 @@ servo* servos[4]={
     &servo_br
 };
 
-// TODO: 占位值, 需按标定方法(腿摆到设计零位姿态, 读RealAngleDeg()取负)实测后填入
+// 标定方法: 腿摆到设计零位姿态, offset临时置0, 读status_.angle取负再乘direction_
 const float kServoAngleOffsetDeg[4] = {
-    0.f,  // servo_fl
-    0.f,  // servo_bl
-    0.f,  // servo_fr
-    0.f,  // servo_br
+    -90.305998f,  // servo_fl
+    -164.343002f,  // servo_bl
+    78.8219986f,  // servo_fr
+    -13.484997f,  // servo_br
 };
 
 void InitServoOffsets() {

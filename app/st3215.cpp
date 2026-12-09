@@ -9,9 +9,9 @@ uint8_t data_write[datalen_write]={
     0x04,0x00,0x00,
     0x00
 };
-//sync read: addr 0x38, 15 bytes/servo, ids 1~6
+//sync read: addr 0x38, 8 bytes/servo(position/speed/load/voltage/temp), ids 1~4 (LEN = n+4 = 0x08)
 uint8_t data_read[datalen_read]={
-    0xFF,0xFF,0xFE,0x0A,0x82,0x38,0x0F,0x01,0x02,0x03,0x04,0x00
+    0xFF,0xFF,0xFE,0x08,0x82,0x38,0x08,0x01,0x02,0x03,0x04,0x00
 };
 
 uint8_t ptrread=0;
@@ -47,16 +47,6 @@ void reset_frame() {
     rx_index = 0;
 }
 
-// 按id在servos[]中查找对应舵机，令其退出READING状态，避免卡死在等待全部idle上。
-void mark_servo_idle_by_id(uint8_t id) {
-    for (uint8_t i = 0; i < SERVO_NUM; ++i) {
-        if (servos[i]->id_ == id) {
-            servos[i]->status_.state = IDLE;
-            return;
-        }
-    }
-}
-
 void handle_complete_frame() {
     const uint8_t total_len = rx_index;
     const uint8_t id = rx_frame[2];
@@ -64,8 +54,9 @@ void handle_complete_frame() {
     const bool length_ok = (length_byte == READ_PARAM_LEN + 2);
     const bool checksum_ok = length_ok && (frame_checksum(rx_frame, total_len) == rx_frame[total_len - 1]);
 
+    // 单总线TX会回读自身请求帧, 长度不符的帧直接丢弃; 不能在此结束READING,
+    // 否则读请求的回显会在真正应答到达前把舵机置为IDLE.
     if (!length_ok || !checksum_ok) {
-        mark_servo_idle_by_id(id);
         return;
     }
 
@@ -75,13 +66,15 @@ void handle_complete_frame() {
         }
         servo* s = servos[i];
         const uint8_t* p = &rx_frame[5];
+        const int32_t angle_raw = (int32_t)(uint16_t)(p[0] | (p[1] << 8));
+        const int16_t speed_raw = (int16_t)(p[2] | (p[3] << 8));
+        const float servo_deg = (float)(angle_raw - kServoCenterRaw) * kServoDegPerUnit;
         s->status_.error   = rx_frame[4];
-        s->status_.angle   = (uint16_t)(p[0] | (p[1] << 8));
-        s->status_.speed   = (uint16_t)(p[2] | (p[3] << 8));
+        s->status_.angle   = (float)s->direction_ * (servo_deg + s->angle_offset_deg_);
+        s->status_.speed   = (float)s->direction_ * (float)speed_raw * kServoSpeedRpmPerUnit;
         s->status_.load    = (uint16_t)(p[4] | (p[5] << 8));
         s->status_.voltage = p[6];
         s->status_.temp    = p[7];
-        s->status_.current = p[13];
         s->status_.state = IDLE;
         return;
     }
@@ -100,9 +93,10 @@ void addchecksum()
 }
 void applyintensity() {
     for (uint8_t i = 0; i < SERVO_NUM; i++) {
-        // target_angle_deg_是标定后的真实角度, 减去offset还原成舵机自身原始角度再编码,
-        // 与servo::RealAngleDeg()的加offset互为逆运算
-        float raw_deg = servos[i]->target_angle_deg_ - servos[i]->angle_offset_deg_;
+        // 舵机自身角度 = direction_*目标角 - offset(offset是舵机坐标系零位偏置),
+        // 再编码为原始位置; 与读取反馈时的"加offset后乘direction_"互为逆运算
+        float raw_deg = (float)servos[i]->direction_ * servos[i]->target_angle_deg_ -
+                        servos[i]->angle_offset_deg_;
         int32_t raw = kServoCenterRaw + (int32_t)std::lround(raw_deg / kServoDegPerUnit);
         if (raw < 0) raw = 0;
         if (raw > 4094) raw = 4094;
@@ -157,8 +151,7 @@ void servos_reading() {
 }
 
 uint8_t servos_all_idle() {
-    //for (uint8_t i=0;i<SERVO_NUM;i++) {
-    for (uint8_t i=0;i<1;i++) {
+    for (uint8_t i=0;i<SERVO_NUM;i++) {
         if (servos[i]->status_.state != IDLE) {
             return 0;
         }
@@ -200,7 +193,6 @@ void st3215_on_byte_received(uint8_t byte) {
         case RxState::kLength:
             rx_frame[rx_index++] = byte;
             if (byte < 2 || (byte - 2) > READ_PARAM_LEN) {
-                mark_servo_idle_by_id(rx_frame[2]);
                 reset_frame();
                 break;
             }

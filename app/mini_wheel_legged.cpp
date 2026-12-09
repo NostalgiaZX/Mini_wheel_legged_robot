@@ -138,21 +138,21 @@ void MiniWheelLegged::ApplyLegTargets() {
   LegJointAngle joint_l, joint_r;
 
   if (LegInverseKinematics(state_l, leg_geo, &joint_l)) {
-    leg_l_front_->target_angle_deg_ = math::rad2deg(joint_l.theta_front);
-    leg_l_back_->target_angle_deg_ = math::rad2deg(joint_l.theta_back);
+    //leg_l_front_->target_angle_deg_ = math::rad2deg(joint_l.theta_front);
+    //leg_l_back_->target_angle_deg_ = math::rad2deg(joint_l.theta_back);
   }
   if (LegInverseKinematics(state_r, leg_geo, &joint_r)) {
-    leg_r_front_->target_angle_deg_ = math::rad2deg(joint_r.theta_front);
-    leg_r_back_->target_angle_deg_ = math::rad2deg(joint_r.theta_back);
+    //leg_r_front_->target_angle_deg_ = math::rad2deg(joint_r.theta_front);
+    //leg_r_back_->target_angle_deg_ = math::rad2deg(joint_r.theta_back);
   }
 }
 
 void MiniWheelLegged::UpdateLegFeedback() {
   // 正解输入必须是五边形内角的真实角度(标定偏置后), 而非舵机自身原始反馈角度
-  LegJointAngle joint_l{math::deg2rad(leg_l_front_->RealAngleDeg()),
-                        math::deg2rad(leg_l_back_->RealAngleDeg())};
-  LegJointAngle joint_r{math::deg2rad(leg_r_front_->RealAngleDeg()),
-                        math::deg2rad(leg_r_back_->RealAngleDeg())};
+  LegJointAngle joint_l{math::deg2rad(leg_l_front_->status_.angle),
+                        math::deg2rad(leg_l_back_->status_.angle)};
+  LegJointAngle joint_r{math::deg2rad(leg_r_front_->status_.angle),
+                        math::deg2rad(leg_r_back_->status_.angle)};
   LegForwardKinematics(joint_l, leg_geo, &leg_l_state_fdb_);
   LegForwardKinematics(joint_r, leg_geo, &leg_r_state_fdb_);
 }

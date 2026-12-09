@@ -70,7 +70,7 @@ class MiniWheelLegged {
   float wheel_r_speed_fdb_ = 0.f;  // 右轮速度反馈(kfSpeed)
   float speed_fdb_ = 0.f;          // 左右轮速度反馈均值, 速度环反馈量
 
-  // 实际腿部虚拟状态(正解反馈, 调试用): 由舵机RealAngleDeg()(即标定偏置后的
+  // 实际腿部虚拟状态(正解反馈, 调试用): 由舵机status_.angle(即标定偏置后的
   // 五边形内角真实角度, 而非舵机自身原始角度)做正解得到, 和下发目标(L0/phi0)对比
   // 可以看出舵机跟随误差
   LegVirtualState leg_l_state_fdb_;
@@ -93,7 +93,7 @@ class MiniWheelLegged {
   void UpdateLegHeightLoop();        // 5ms: roll平衡 -> 左右腿长差分
   void UpdateJump(uint32_t tick_ms);
   void ApplyLegTargets();  // 用当前L0/phi0目标做逆解, 写入4个舵机target_angle_deg_
-  void UpdateLegFeedback();  // 用舵机RealAngleDeg()做正解, 更新leg_l/r_state_fdb_
+  void UpdateLegFeedback();  // 用舵机status_.angle做正解, 更新leg_l/r_state_fdb_
 
   Motor* wheel_l_;
   Motor* wheel_r_;
