@@ -60,7 +60,7 @@ Wheel-Legged-Robot-2026/
 |--------|-----------------------------------------------------|
 | 主控 MCU | STM32F407IGHx（Cortex-M4F，168 MHz，1 MB Flash，192 KB RAM） |
 | 轮电机    | 2 × G431 FOC 驱动板（CAN1，`0x101` 电流指令 / `0x201~0x202` 反馈） |
-| 腿部舵机   | 4 × ST3215（USART1，115200，位置伺服，ID 1~4）               |
+| 腿部舵机   | 4 × ST3215（USART1，1 Mbps，8N1，TTL 单总线，位置伺服，ID 1~4） |
 | IMU    | BMI088（SPI1）                                        |
 | 遥控器    | DR16 接收机（USART3）                                    |
 | 调试器    | ST-Link / CMSIS-DAP / J-Link（RTT）                    |
@@ -70,7 +70,7 @@ Wheel-Legged-Robot-2026/
 | 设备 | 接口 | 说明 |
 |------|------|------|
 | G431 轮电机 1/2 | CAN1 | 电机板 `CAN_MOTOR_ID=1/2`，共用 `0x101` 控制帧 |
-| ST3215 舵机 | USART1 | `servos[0..3]` = ID1(左前)/ID2(左后)/ID3(右前)/ID4(右后) |
+| ST3215 舵机 | USART1 | 1 Mbps 8N1 TTL 单总线；`servos[0..3]` = ID1(左前)/ID2(左后)/ID3(右前)/ID4(右后) |
 | BMI088 | SPI1 + 加热 TIM10_CH1 | 板载 IMU |
 | DR16 | USART3 | 遥控器 |
 
