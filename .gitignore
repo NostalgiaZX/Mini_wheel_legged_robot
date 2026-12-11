@@ -1,0 +1,14 @@
+# 固件仓库(单独管理)
+/Mini_wheel_legged_robot/
+# 训练输出与录像
+/rl/logs/
+/videos/
+*.mp4
+*.pt
+MUJOCO_LOG.TXT
+# 缓存与压缩包
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.zip
+.venv/

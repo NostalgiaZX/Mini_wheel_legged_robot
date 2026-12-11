@@ -1,0 +1,260 @@
+<?xml version="1.0"?>
+<robot name="robot">
+  <link name="base_机体">
+    <inertial>
+      <origin xyz="-0.00000988 0.03122682 -0.01193972" rpy="0 0 0"/>
+      <mass value="0.60476464"/>
+      <inertia ixx="0.00203621" ixy="-0.00000199" ixz="-0.00000145" iyy="0.0032083" iyz="-0.00008848" izz="0.00221802"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/base_机体_collision.stl"/></geometry>
+      <material name="base_机体_color"><color rgba="1 1 1 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/base_机体_collision.stl"/></geometry>
+    </collision>
+  </link>
+  <link name="link1_左前主动连杆">
+    <inertial>
+      <origin xyz="-0.00255722 -0.0253575 0.01464016" rpy="0 0 0"/>
+      <mass value="0.01113754"/>
+      <inertia ixx="0.00000696" ixy="-2e-8" ixz="1e-8" iyy="0.00000203" iyz="0.00000255" izz="0.00000498"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link1_左前主动连杆_collision.stl"/></geometry>
+      <material name="link1_左前主动连杆_color"><color rgba="1 1 1 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link1_左前主动连杆_collision.stl"/></geometry>
+    </collision>
+  </link>
+  <link name="link2_左后主动连杆">
+    <inertial>
+      <origin xyz="-0.00244278 -0.0253575 -0.01464016" rpy="0 0 0"/>
+      <mass value="0.01113754"/>
+      <inertia ixx="0.00000696" ixy="2e-8" ixz="1e-8" iyy="0.00000203" iyz="-0.00000255" izz="0.00000498"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link2_左后主动连杆_collision.stl"/></geometry>
+      <material name="link2_左后主动连杆_color"><color rgba="1 1 1 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link2_左后主动连杆_collision.stl"/></geometry>
+    </collision>
+  </link>
+  <link name="link3_左前从动连杆">
+    <inertial>
+      <origin xyz="-0.00532779 -0.02804634 -0.02706453" rpy="0 0 0"/>
+      <mass value="0.01774388"/>
+      <inertia ixx="0.00002466" ixy="4.3e-7" ixz="4.2e-7" iyy="0.00001206" iyz="-0.0000116" izz="0.0000129"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link3_左前从动连杆_collision.stl"/></geometry>
+      <material name="link3_左前从动连杆_color"><color rgba="0.77647059 0.75686275 0.7372549 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link3_左前从动连杆_collision.stl"/></geometry>
+    </collision>
+  </link>
+  <link name="link4_左后从动连杆">
+    <inertial>
+      <origin xyz="0.04047172 -0.0647555 0.06250108" rpy="0 0 0"/>
+      <mass value="0.06064436"/>
+      <inertia ixx="0.00002553" ixy="1e-8" ixz="1e-8" iyy="0.00001758" iyz="0" izz="0.00001759"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link4_左后从动连杆_collision.stl"/></geometry>
+      <material name="link4_左后从动连杆_color"><color rgba="1 1 1 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link4_左后从动连杆_collision.stl"/></geometry>
+    </collision>
+  </link>
+  <link name="link5_左轮">
+    <inertial>
+      <origin xyz="-0.00791024 0.0311567 -0.03006871" rpy="0 0 0"/>
+      <mass value="0.02600072"/>
+      <inertia ixx="0.00004206" ixy="-5.3e-7" ixz="5.1e-7" iyy="0.00002068" iyz="0.00002024" izz="0.00002213"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link5_左轮_collision.stl"/></geometry>
+      <material name="link5_左轮_color"><color rgba="1 1 1 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link5_左轮_collision.stl"/></geometry>
+    </collision>
+  </link>
+  <link name="link6_右前主动连杆">
+    <inertial>
+      <origin xyz="0.00255722 -0.0253575 0.01464016" rpy="0 0 0"/>
+      <mass value="0.01113754"/>
+      <inertia ixx="0.00000696" ixy="2e-8" ixz="-1e-8" iyy="0.00000203" iyz="0.00000255" izz="0.00000498"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link6_右前主动连杆_collision.stl"/></geometry>
+      <material name="link6_右前主动连杆_color"><color rgba="1 1 1 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link6_右前主动连杆_collision.stl"/></geometry>
+    </collision>
+  </link>
+  <link name="link7_右后主动连杆">
+    <inertial>
+      <origin xyz="0.00244278 -0.0253575 -0.01464016" rpy="0 0 0"/>
+      <mass value="0.01113754"/>
+      <inertia ixx="0.00000696" ixy="-2e-8" ixz="-1e-8" iyy="0.00000203" iyz="-0.00000255" izz="0.00000498"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link7_右后主动连杆_collision.stl"/></geometry>
+      <material name="link7_右后主动连杆_color"><color rgba="1 1 1 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link7_右后主动连杆_collision.stl"/></geometry>
+    </collision>
+  </link>
+  <link name="link8_右前从动连杆">
+    <inertial>
+      <origin xyz="0.00525141 -0.02464299 -0.02378296" rpy="0 0 0"/>
+      <mass value="0.02019333"/>
+      <inertia ixx="0.00002794" ixy="-4e-7" ixz="-3.8e-7" iyy="0.00001373" iyz="-0.00001323" izz="0.00001466"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link8_右前从动连杆_collision.stl"/></geometry>
+      <material name="link8_右前从动连杆_color"><color rgba="0.77647059 0.75686275 0.7372549 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link8_右前从动连杆_collision.stl"/></geometry>
+    </collision>
+  </link>
+  <link name="link9_右后从动连杆">
+    <inertial>
+      <origin xyz="-0.00508971 -0.03360362 0.0324301" rpy="0 0 0"/>
+      <mass value="0.02600072"/>
+      <inertia ixx="0.00004206" ixy="5.3e-7" ixz="-5.1e-7" iyy="0.00002069" iyz="0.00002024" izz="0.00002212"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link9_右后从动连杆_collision.stl"/></geometry>
+      <material name="link9_右后从动连杆_color"><color rgba="1 1 1 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link9_右后从动连杆_collision.stl"/></geometry>
+    </collision>
+  </link>
+  <link name="link10_右轮">
+    <inertial>
+      <origin xyz="-0.03847172 -0.00000556 0.00000338" rpy="0 0 0"/>
+      <mass value="0.06064436"/>
+      <inertia ixx="0.00002553" ixy="1e-8" ixz="-1e-8" iyy="0.00001758" iyz="0" izz="0.00001759"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link10_右轮_collision.stl"/></geometry>
+      <material name="link10_右轮_color"><color rgba="1 1 1 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/link10_右轮_collision.stl"/></geometry>
+    </collision>
+  </link>
+  <joint name="joint1_左前舵机驱动" type="prismatic">
+    <parent link="base_机体"/>
+    <child link="link1_左前主动连杆"/>
+    <origin xyz="0.0958 0.0330126 0.02999774" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-3.14" upper="3.14" effort="10" velocity="3"/>
+  </joint>
+  <joint name="joint2_左后舵机驱动" type="prismatic">
+    <parent link="base_机体"/>
+    <child link="link2_左后主动连杆"/>
+    <origin xyz="0.1018 0.0330126 -0.02999774" rpy="0 0 0"/>
+    <axis xyz="-1 0 0"/>
+    <limit lower="-3.14" upper="3.14" effort="10" velocity="3"/>
+  </joint>
+  <joint name="joint3_左前连杆铰接" type="revolute">
+    <parent link="link1_左前主动连杆"/>
+    <child link="link3_左前从动连杆"/>
+    <origin xyz="0.008 -0.05629165 0.0325" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-3.14" upper="3.14" effort="10" velocity="3"/>
+  </joint>
+  <joint name="joint4_左后连杆铰接" type="revolute">
+    <parent link="link2_左后主动连杆"/>
+    <child link="link4_左后从动连杆"/>
+    <origin xyz="-0.013 -0.05629165 -0.0325" rpy="0 0 0"/>
+    <axis xyz="-1 0 0"/>
+    <limit lower="-3.14" upper="3.14" effort="10" velocity="3"/>
+  </joint>
+  <joint name="joint5_左轮" type="prismatic">
+    <parent link="link3_左前从动连杆"/>
+    <child link="link5_左轮"/>
+    <origin xyz="-0.002 -0.06476135 -0.06249774" rpy="0 0 0"/>
+    <axis xyz="-1 0 0"/>
+    <limit lower="-3.14" upper="3.14" effort="10" velocity="3"/>
+  </joint>
+  <joint name="joint6_右前舵机驱动" type="revolute">
+    <parent link="base_机体"/>
+    <child link="link6_右前主动连杆"/>
+    <origin xyz="-0.0958 0.0330126 0.02999774" rpy="0 0 0"/>
+    <axis xyz="-1 0 0"/>
+    <limit lower="-3.14" upper="3.14" effort="10" velocity="3"/>
+  </joint>
+  <joint name="joint7_右后舵机驱动" type="revolute">
+    <parent link="base_机体"/>
+    <child link="link7_右后主动连杆"/>
+    <origin xyz="-0.1018 0.0330126 -0.02999774" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-3.14" upper="3.14" effort="10" velocity="3"/>
+  </joint>
+  <joint name="joint8_右前连杆铰接" type="revolute">
+    <parent link="link6_右前主动连杆"/>
+    <child link="link8_右前从动连杆"/>
+    <origin xyz="-0.008 -0.05629165 0.0325" rpy="0 0 0"/>
+    <axis xyz="-1 0 0"/>
+    <limit lower="-3.14" upper="3.14" effort="10" velocity="3"/>
+  </joint>
+  <joint name="joint9_右后连杆铰接" type="revolute">
+    <parent link="link7_右后主动连杆"/>
+    <child link="link9_右后从动连杆"/>
+    <origin xyz="0.013 -0.05629165 -0.0325" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-3.14" upper="3.14" effort="10" velocity="3"/>
+  </joint>
+  <joint name="joint10_右轮" type="continuous">
+    <parent link="link8_右前从动连杆"/>
+    <child link="link10_右轮"/>
+    <origin xyz="0.013 -0.06476135 -0.06249774" rpy="0 0 0"/>
+    <axis xyz="-1 0 0"/>
+  </joint>
+  <link name="ref_ref2_左轮坐标系"/>
+  <joint name="ref_ref2_左轮坐标系_frame" type="fixed">
+    <parent link="link5_左轮"/>
+    <child link="ref_ref2_左轮坐标系"/>
+    <origin xyz="0.0296 0 0" rpy="0 0 0"/>
+  </joint>
+  <link name="ref_ref1_右轮坐标系"/>
+  <joint name="ref_ref1_右轮坐标系_frame" type="fixed">
+    <parent link="link10_右轮"/>
+    <child link="ref_ref1_右轮坐标系"/>
+    <origin xyz="-0.0406 1.6e-7 -1.7e-7" rpy="0 0 0"/>
+  </joint>
+</robot>

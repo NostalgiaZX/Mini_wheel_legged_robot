@@ -1,0 +1,2 @@
+- [轮腿 RL 部署项目](wheel-legged-rl-project.md) — 路径、决定、进度(MJCF/mjlab 任务已搭、GPU 已通、两次 3000iter 训练完成、视频按时间戳分目录、扰动录像脚本);与具身智能项目分开
+- [用中文回复](reply-in-chinese.md) — 即使用户用英文提问
