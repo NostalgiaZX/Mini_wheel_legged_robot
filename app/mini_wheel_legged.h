@@ -78,7 +78,7 @@ class MiniWheelLegged {
 
   // 四个环的输出(中间量)
   float wz_disturbance_ = 0.f;  // 角度环输出, 叠加到角速度环目标
-  float torque_output_ = 0.f;   // 角速度环输出, 实际下发给两轮的力矩
+  float speed_output_ = 0.f;    // 角速度环输出, 实际下发给两轮的目标转速(dps)
   float phi0_offset_ = 0.f;     // 速度环输出, 左右腿同号叠加到phi0
   float L0_diff_ = 0.f;         // 腿高环输出, 左右腿反号叠加到L0
 
@@ -87,7 +87,7 @@ class MiniWheelLegged {
   uint32_t jump_phase_start_ms_ = 0;
 
  private:
-  void UpdateAngularVelocityLoop();  // 1ms: 角速度环 -> 轮毂target_torque
+  void UpdateAngularVelocityLoop();  // 1ms: 角速度环 -> 轮毂target_speed(dps)
   void UpdateAngleLoop();            // 5ms: 角度环 -> 角速度环目标扰动
   void UpdateSpeedLoop();            // 20ms: 速度环 -> 腿摆角偏移(解耦)
   void UpdateLegHeightLoop();        // 5ms: roll平衡 -> 左右腿长差分

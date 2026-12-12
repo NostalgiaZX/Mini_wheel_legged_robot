@@ -33,10 +33,11 @@ class Motor {
   } Type_e;
 
   typedef enum ControlMethod {
-    POSITION_SPEED,  // 位置+速度控制
-    POSITION,        // 位置控制
-    SPEED,           // 速度控制
-    TORQUE,          // 力矩控制
+    POSITION_SPEED,     // 位置+速度控制
+    POSITION,           // 位置控制
+    SPEED,              // 速度控制
+    TORQUE,             // 力矩控制
+    SPEED_PASSTHROUGH,  // 速度直通(直接下发目标转速, 闭环在电机板内部)
   } ControlMethod_e;
 
   typedef enum Mode {

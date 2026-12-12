@@ -18,7 +18,9 @@ namespace motor {
 const uint32_t connect_timeout = 50;
 
 // Kalman filter parameters
-const float kf_F[4] = {1, 1e-3f, 0, 1};
+// 注意: handle()由motorTask以10ms周期调用(robot.cpp osDelay(10)),
+// 模型离散步长必须取10ms, 否则kfSpeed()会按错误步长放大(1ms步长时约为真实dps的10倍)
+const float kf_F[4] = {1, 1e-2f, 0, 1};
 const float kf_B[2] = {0, 1};
 const float kf_H[2] = {1, 0};
 const float kf_x0[2] = {0, 0};
@@ -58,7 +60,7 @@ Motor::Motor(const Type_e& type, const float& ratio,
   } else if (info_.type == Motor::LK_MG4005) {
     info_.max_intensity = 2000;
   } else if (info_.type == Motor::G431_FOC) {
-    info_.max_intensity = 8;
+    info_.max_intensity = 3000;  // 目标转速限幅(RPM), 与电机板CAN_SPEED_MAX_RPM一致
   }
   mode_ = INIT;
   setFdbSrc(nullptr, nullptr);
@@ -96,13 +98,14 @@ void Motor::rxCallback(void) {
   }
 }
 
-// Control handle(1ms)
-// 电机控制处理(1ms)
+// Control handle (10ms, called in motorTask)
+// 电机控制处理(10ms, motorTask周期)
 void Motor::handle(void) {
   // Check connection. 检查电机连接状态
   if (!connect_.check()) {
     motor_data_.rotate_speed = 0;
     intensity_ = 0;
+    intensity_float_ = 0;  // 断连时清零, 防止最后一帧控制量被持续下发
     return;
   }
 
@@ -160,6 +163,11 @@ void Motor::handle(void) {
         // 无电机输出模型-直接设置控制量
         intensity_float_ = control_data_.target_torque;
       }
+    } else if (method_ == Motor::SPEED_PASSTHROUGH) {
+      // 速度直通: 目标转速(dps)换算为RPM直接下发, 电机板内部完成速度闭环
+      // 1 RPM = 6 dps, 减速比1:1
+      intensity_float_ = math::dps2rpm(control_data_.target_speed) +
+                         control_data_.feedforward_intensity;
     }
   } else if (mode_ == STOP) {
     if (method_ == Motor::POSITION_SPEED || method_ == Motor::SPEED) {
@@ -168,7 +176,8 @@ void Motor::handle(void) {
       control_data_.feedforward_intensity = 0;
       intensity_float_ =
           spid_.calc(control_data_.target_speed, control_data_.fdb_speed);
-    } else if (method_ == Motor::POSITION || method_ == Motor::TORQUE) {
+    } else if (method_ == Motor::POSITION || method_ == Motor::TORQUE ||
+               method_ == Motor::SPEED_PASSTHROUGH) {
       intensity_float_ = 0;
     }
   } else if (mode_ == POWEROFF || mode_ == INIT) {

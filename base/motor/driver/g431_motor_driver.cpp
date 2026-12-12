@@ -20,7 +20,7 @@ void G431MotorDriver::idConfig(void) {
   }
 }
 
-// Transmit control value package(StdId 0x101, 两电机目标电流(A)打包进同一帧).
+// Transmit control value package(StdId 0x101, 两电机目标转速(RPM)打包进同一帧).
 // Called in canTask.
 // 控制量打包发送，在CANTask中和其他CAN通信函数统一管理调用
 void G431MotorDriver::canTxMsg(uint8_t can_channel) {
@@ -36,14 +36,14 @@ void G431MotorDriver::canTxMsg(uint8_t can_channel) {
   }
 
   // Pack transmit message(little-endian float32, 电机板按小端解析无需转换).
-  float target_current[2] = {0, 0};
+  float target_speed_rpm[2] = {0, 0};
   for (int i = 0; i < 2; i++) {
     if (can_motor[i] != nullptr) {
-      target_current[i] = can_motor[i]->intensity_float_;
+      target_speed_rpm[i] = can_motor[i]->intensity_float_;
     }
   }
-  memcpy(&can_tx_data_[0], &target_current[0], sizeof(float));
-  memcpy(&can_tx_data_[4], &target_current[1], sizeof(float));
+  memcpy(&can_tx_data_[0], &target_speed_rpm[0], sizeof(float));
+  memcpy(&can_tx_data_[4], &target_speed_rpm[1], sizeof(float));
 
   can_tx_header_.IDE = CAN_ID_STD;
   can_tx_header_.RTR = CAN_RTR_DATA;

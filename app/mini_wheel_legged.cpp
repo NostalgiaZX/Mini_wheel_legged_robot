@@ -36,6 +36,14 @@ void MiniWheelLegged::Init() {
 }
 
 void MiniWheelLegged::Handle(uint32_t tick_ms) {
+  // 双轮均连接且仍处于POWEROFF时自动使能: Init()可能先于电机板首个反馈帧执行,
+  // 此时allMotorsOn()会因mode==INIT被跳过, 此处兜底重试(含断连重连后重新使能)
+  if (wheel_l_->mode_ == Motor::POWEROFF &&
+      wheel_r_->mode_ == Motor::POWEROFF && wheel_l_->connect_.check() &&
+      wheel_r_->connect_.check()) {
+    allMotorsOn();
+  }
+
   UpdateJump(tick_ms);
   UpdateLegFeedback();
 
@@ -65,10 +73,11 @@ void MiniWheelLegged::JumpStart() {
 
 void MiniWheelLegged::UpdateAngularVelocityLoop() {
   // 负反馈: target=0(含角度环扰动) vs 实际俯仰角速度
+  // 输出为轮速目标(dps), 轮速闭环在电机板内完成, 主控只下发目标转速
   wy_fdb_ = imu_->wyWorld();
-  torque_output_ = pid_wz.calc(wz_disturbance_, wy_fdb_);
-  wheel_l_->targetTorque() = torque_output_;
-  wheel_r_->targetTorque() = torque_output_;
+  speed_output_ = pid_wz.calc(wz_disturbance_, wy_fdb_);
+  wheel_l_->targetTorque() = speed_output_;
+  wheel_r_->targetTorque() = speed_output_;
 }
 
 void MiniWheelLegged::UpdateAngleLoop() {

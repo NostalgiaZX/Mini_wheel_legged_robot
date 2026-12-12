@@ -5,8 +5,9 @@
  * @note
  * CAN协议(小端, 原始float32, 无字节序转换, 参见G431工程 User/CAN_App.c):
  *   TX(本板发给电机板) StdId 0x101, 8字节:
- *     [0:4) float 电机1(CAN_MOTOR_ID=1)目标电流(A)
- *     [4:8) float 电机2(CAN_MOTOR_ID=2)目标电流(A)
+ *     [0:4) float 电机1(CAN_MOTOR_ID=1)目标转速(RPM, 转子机械转速)
+ *     [4:8) float 电机2(CAN_MOTOR_ID=2)目标转速(RPM, 转子机械转速)
+ *     轮速闭环在电机板内完成(7.CloseLoop-Speed)
  *   RX(电机板反馈) StdId 0x200+id(id=1/2), 8字节:
  *     [0:4) float 编码器连续位置(多圈累加, rad)
  *     [4:8) float 编码器速度(rad/s)
@@ -52,7 +53,7 @@ class G431MotorDriver {
   // 配置电机id
   void idConfig(void);
 
-  // Transmit control value package(两电机目标电流打包进同一帧0x101). Called in canTask.
+  // Transmit control value package(两电机目标转速打包进同一帧0x101). Called in canTask.
   // 控制量打包发送，在CANTask中和其他CAN通信函数统一管理调用
   void canTxMsg(uint8_t can_channel);
 
