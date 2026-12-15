@@ -40,22 +40,7 @@ RC rc(RC_UART);
 MiniWheelLegged mini_chassis(&g431_motor1, &g431_motor2, servos[0], servos[1],
                              servos[2], servos[3], &body_imu);
 
-// 重载new/delete
-void* operator new(size_t size) {
-  return pvPortMalloc(size);
-}
-void* operator new[](size_t size) {
-  return pvPortMalloc(size);
-}
-void operator delete(void* ptr) {
-  vPortFree(ptr);
-}
-void operator delete[](void* ptr) {
-  vPortFree(ptr);
-}
-
 /* FreeRTOS tasks-----------------------------------------------------------*/
-osThreadId controlTaskHandle;
 void controlTask(void const* argument) {
   mini_chassis.Init();
   uint32_t last_wake = osKernelSysTick();
@@ -65,7 +50,6 @@ void controlTask(void const* argument) {
   }
 }
 
-osThreadId motorTaskHandle;
 void motorTask(void const* argument) {
   HAL_UART_Receive_IT(&huart6, &ptrread, 1);
   allMotorsInit();
@@ -81,7 +65,6 @@ void motorTask(void const* argument) {
   }
 }
 
-osThreadId canTaskHandle;
 void canTask(void const* argument) {
   canFilterInit();
   for (;;) {
@@ -89,7 +72,6 @@ void canTask(void const* argument) {
   }
 }
 
-osThreadId imuTaskHandle;
 void imuTask(void const* argument) {
   imu::initAll();
   for (;;) {
@@ -98,7 +80,6 @@ void imuTask(void const* argument) {
   }
 }
 
-osThreadId debugTaskHandle;
 void debugTask(void const* argument) {
   rtt_view.Init();
   cmsis_view.Init();
@@ -119,18 +100,18 @@ void rtosTaskInit(void) {
   osThreadCreate(osThread(servo_id_task), NULL);
 #else
   osThreadDef(control_task, controlTask, osPriorityAboveNormal, 0, 1024);
-  controlTaskHandle = osThreadCreate(osThread(control_task), NULL);
+  osThreadCreate(osThread(control_task), NULL);
 
   osThreadDef(motor_task, motorTask, osPriorityHigh, 0, 128);
-  motorTaskHandle = osThreadCreate(osThread(motor_task), NULL);
+  osThreadCreate(osThread(motor_task), NULL);
 
   osThreadDef(can_task, canTask, osPriorityHigh, 0, 128);
-  canTaskHandle = osThreadCreate(osThread(can_task), NULL);
+  osThreadCreate(osThread(can_task), NULL);
 
   osThreadDef(imu_task, imuTask, osPriorityRealtime, 0, 128);
-  imuTaskHandle = osThreadCreate(osThread(imu_task), NULL);
+  osThreadCreate(osThread(imu_task), NULL);
 
   osThreadDef(debugTask, debugTask, osPriorityLow, 0, 512);
-  debugTaskHandle = osThreadCreate(osThread(debugTask), NULL);
+  osThreadCreate(osThread(debugTask), NULL);
 #endif
 }
