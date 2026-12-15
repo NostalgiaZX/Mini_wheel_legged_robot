@@ -65,8 +65,11 @@ void handle_complete_frame() {
         }
         servo* s = servos[i];
         const uint8_t* p = &rx_frame[5];
-        const int32_t angle_raw = (int32_t)(uint16_t)(p[0] | (p[1] << 8));
-        const int16_t speed_raw = (int16_t)(p[2] | (p[3] << 8));
+        // 位置/速度均为符号-幅值编码: BIT15为方向位, 低15位为幅值(不是二进制补码)
+        const uint16_t pos_u = (uint16_t)(p[0] | (p[1] << 8));
+        const int32_t angle_raw = (pos_u & 0x8000u) ? -(int32_t)(pos_u & 0x7FFFu) : (int32_t)pos_u;
+        const uint16_t spd_u = (uint16_t)(p[2] | (p[3] << 8));
+        const int32_t speed_raw = (spd_u & 0x8000u) ? -(int32_t)(spd_u & 0x7FFFu) : (int32_t)spd_u;
         const float servo_deg = (float)(angle_raw - kServoCenterRaw) * kServoDegPerUnit;
         s->status_.error   = rx_frame[4];
         s->status_.angle   = (float)s->direction_ * (servo_deg + s->angle_offset_deg_);
