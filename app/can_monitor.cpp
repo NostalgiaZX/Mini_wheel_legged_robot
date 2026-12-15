@@ -34,5 +34,5 @@ void canFilterInit(void) {
 // CAN通信发送管理
 void canTxMonitor(void) {
   g431_motor_driver.canTxMsg(1);  // can1, id: 0x101
-  osDelay(1);
+  osDelay(2);
 }

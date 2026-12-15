@@ -68,9 +68,10 @@ void operator delete[](void* ptr) {
 osThreadId controlTaskHandle;
 void controlTask(void const* argument) {
   mini_chassis.Init();
+  uint32_t last_wake = osKernelSysTick();
   for (;;) {
     mini_chassis.Handle(HAL_GetTick());
-    osDelay(1);
+    osDelayUntil(&last_wake, 5);
   }
 }
 
@@ -78,6 +79,7 @@ osThreadId motorTaskHandle;
 void motorTask(void const* argument) {
   HAL_UART_Receive_IT(&huart6, &ptrread, 1);
   allMotorsInit();
+  uint32_t last_wake = osKernelSysTick();
   for (;;) {
     applyintensity();
     addchecksum();
@@ -85,7 +87,7 @@ void motorTask(void const* argument) {
     servos_reading();
 
     allMotorsHandle();
-    osDelay(10);
+    osDelayUntil(&last_wake, 5);
   }
 }
 
@@ -115,7 +117,7 @@ void debugTask(void const* argument) {
     rtt_view.Handle();
     cmsis_view.Handle();
     cpu_monitor.Update();
-    osDelay(10);
+    osDelay(50);
   }
 }
 

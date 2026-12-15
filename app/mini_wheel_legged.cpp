@@ -67,7 +67,6 @@ void MiniWheelLegged::Controller(uint32_t tick_ms) {
 
 // RL策略推理入口(暂留空): 观测 -> 网络推理 -> 写ctrl_
 void MiniWheelLegged::RlPolicy(uint32_t tick_ms) {
-  (void)tick_ms;
 }
 
 void MiniWheelLegged::ApplyControlVector() {

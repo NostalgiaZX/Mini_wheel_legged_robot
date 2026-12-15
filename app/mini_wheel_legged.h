@@ -45,7 +45,7 @@ class MiniWheelLegged {
 
   // 舵机/电机一次性初始化(运行模式、扭矩开关等)
   void Init();
-  // 按1ms周期调用: Observer -> Controller(RL策略) -> ApplyControlVector
+  // 按5ms周期调用: Observer -> Controller(RL策略) -> ApplyControlVector
   void Handle(uint32_t tick_ms);
 
   // 观测/动作公开成员, 方便调试时直接查看(RTT/CMSIS view等)
