@@ -52,14 +52,17 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef* huart) {
   if (rc.uartCheck(huart)) {
     rc.rxCallback();
   }
-
-  if (huart->Instance == USART1) {
+  if (huart->Instance == USART6) {
     st3215_on_byte_received(ptrread);
-    HAL_UART_Receive_IT(&huart1, &ptrread, 1);
+    HAL_UART_Receive_IT(&huart6, &ptrread, 1);
   }
 }
 
-void HAL_UART_ErrorCallback(UART_HandleTypeDef* huart) {}
+void HAL_UART_ErrorCallback(UART_HandleTypeDef* huart) {
+  if (huart->Instance == USART6) {
+    HAL_UART_Receive_IT(&huart6, &ptrread, 1);
+  }
+}
 
 // UART idle callback. Called in stm32f4xx_it.c USARTx_IRQHandler()
 // UART空闲中断处理，在stm32f4xx_it.c的USARTx_IRQHandler()函数中调用

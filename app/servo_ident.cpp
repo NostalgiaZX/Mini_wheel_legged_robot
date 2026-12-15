@@ -64,7 +64,7 @@ void SendReadRequest() {
     sum += frame[i];
   }
   frame[7] = (uint8_t)(~sum);
-  HAL_UART_Transmit(&huart1, frame, sizeof(frame), 10);
+  HAL_UART_Transmit(&huart6, frame, sizeof(frame), 10);
 }
 
 void CommandRaw(int16_t raw) {
@@ -181,7 +181,7 @@ void RunMultiSine(uint32_t samples, float amp_per_tone, uint8_t test_id) {
 }
 
 void ServoIdInit() {
-  HAL_UART_Receive_IT(&huart1, &ptrread, 1);
+  HAL_UART_Receive_IT(&huart6, &ptrread, 1);
   cpuStatsTimerInit();
   osDelay(50);
   // 应答级别0: 只有读/PING应答, 写目标位置不再回ACK, 避免污染逐点读

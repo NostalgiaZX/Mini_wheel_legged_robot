@@ -16,7 +16,6 @@ uint8_t data_read[datalen_read]={
 
 uint8_t ptrread=0;
 
-namespace {
 
 enum class RxState : uint8_t {
     kHeader1,
@@ -80,7 +79,6 @@ void handle_complete_frame() {
     }
 }
 
-} // namespace
 
 void addchecksum()
 {
@@ -128,11 +126,11 @@ void WriteServoRegister(uint8_t id, uint8_t addr, uint16_t value, uint8_t len) {
         sum += frame[i];
     }
     frame[checksum_end] = (uint8_t)(~sum);
-    HAL_UART_Transmit(&huart1, frame, checksum_end + 1, 10);
+    HAL_UART_Transmit(&huart6, frame, checksum_end + 1, 10);
 }
 
 void servos_writing() {
-    HAL_UART_Transmit(&huart1,data_write,datalen_write,10);
+    HAL_UART_Transmit(&huart6,data_write,datalen_write,10);
 }
 void servos_reading() {
     uint16_t sum = 0;
@@ -147,7 +145,7 @@ void servos_reading() {
     for (uint8_t i=0;i<SERVO_NUM;i++) {
         servos[i]->status_.state=READING;
     }
-    HAL_UART_Transmit(&huart1,data_read,datalen_read,10);
+    HAL_UART_Transmit(&huart6,data_read,datalen_read,10);
 }
 
 uint8_t servos_all_idle() {

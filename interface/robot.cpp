@@ -76,7 +76,7 @@ void controlTask(void const* argument) {
 
 osThreadId motorTaskHandle;
 void motorTask(void const* argument) {
-  HAL_UART_Receive_IT(&huart1, &ptrread, 1);
+  HAL_UART_Receive_IT(&huart6, &ptrread, 1);
   allMotorsInit();
   for (;;) {
     applyintensity();
