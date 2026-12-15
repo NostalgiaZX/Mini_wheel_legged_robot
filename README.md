@@ -19,7 +19,6 @@
 Wheel-Legged-Robot-2026/
 ├── app/                        # 应用层
 │   ├── mini_wheel_legged.cpp/h # Mini 轮腿控制(四环 + 跳跃状态机)
-│   ├── leg_kinematics.cpp/h    # 五连杆腿部正逆解
 │   ├── servo.cpp/h             # 舵机对象(角度换算/零位标定)
 │   ├── st3215.cpp/h            # ST3215 总线协议(同步写/同步读/接收解析)
 │   ├── imu_monitor.cpp/h       # BMI088 初始化与姿态解算
@@ -32,10 +31,9 @@ Wheel-Legged-Robot-2026/
 │
 ├── base/                       # 硬件抽象层
 │   ├── motor/                  # Motor 抽象 + G431 FOC 驱动
-│   ├── imu/                    # Mahony 姿态解算 + BMI088/IST8310/MPU6500 驱动
-│   ├── common/                 # PID、Kalman、矩阵、滤波、数学等通用算法
-│   ├── bsp/                    # 板级支持(蜂鸣器、LED)
-│   └── remote/                 # 遥控器接收(WFLY / DR16)
+│   ├── imu/                    # Mahony 姿态解算 + BMI088 驱动
+│   ├── common/                 # PID、矩阵、滤波、数学等通用算法
+│   └── remote/                 # 遥控器接收(DR16)
 │
 ├── interface/                  # 程序入口与中断回调
 │   ├── robot.cpp/h             # 全局对象、RTOS 任务
@@ -46,8 +44,7 @@ Wheel-Legged-Robot-2026/
 │   ├── Src/ Inc/ Drivers/ Middlewares/
 │   └── MDK-ARM/                # Keil uVision 工程
 │
-├── lib/                        # 第三方库(RTT / arm_math / CmsisView)
-├── calc/ sim/                  # 原大底盘 MATLAB 建模/仿真资料(不参与固件构建)
+├── lib/                        # 第三方库(RTT / CmsisView)
 ├── CMakeLists.txt
 └── jdebug.jdebug               # Ozone 调试配置
 ```
