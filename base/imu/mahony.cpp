@@ -12,6 +12,9 @@
 #include "base/imu/mahony.h"
 #include "base/common/matrix.h"
 
+#include <cmath>
+#include <cstring>
+
 // Mahony algorithm, sensor data fusion, update quaternion
 // Mahony算法，传感器数据融合，四元数更新
 void Mahony::update(float q[4], float ws[3], float as[3], float ms[3]) {

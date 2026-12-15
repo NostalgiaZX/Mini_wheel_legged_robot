@@ -10,7 +10,12 @@
  */
 
 #include "math.h"
-#include "lib/arm_math/arm_math.h"
+
+#include <cmath>
+
+namespace {
+constexpr float kPi = 3.14159265358979323846f;
+}
 
 // [min, max]
 float math::limit(const float val, const float min, const float max) {
@@ -101,7 +106,7 @@ float math::ecd2deg(const float& ecd, const float& ecd_range) {
 }
 
 float math::ecd2rad(const float& ecd, const float& ecd_range) {
-  return ecd * 2.f * PI / ecd_range;
+  return ecd * 2.f * kPi / ecd_range;
 }
 
 // Rotational speed unit conversion(rpm-revolution/min, radps-rad/s, dps-°/s)
@@ -133,7 +138,7 @@ float math::dps2rpm(const float& w) {
 // Angle normalization(rad->[-PI,PI], deg->[-180,180])
 // 角度规范化(rad->[-PI,PI], deg->[-180,180])
 float math::radNormalizePI(const float& angle) {
-  return math::loopLimit(angle, -PI, PI);
+  return math::loopLimit(angle, -kPi, kPi);
 }
 
 float math::degNormalize180(const float& angle) {

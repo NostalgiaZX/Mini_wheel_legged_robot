@@ -64,8 +64,7 @@ add_link_options(${mcu_link_options})
 
 # library
 add_subdirectory(lib)
-file(GLOB_RECURSE lib_archive "lib/*.a")
-set(libs lib ${lib_archive})
+set(libs lib)
 include_directories(${CMAKE_SOURCE_DIR}/lib)
 
 # submodules
