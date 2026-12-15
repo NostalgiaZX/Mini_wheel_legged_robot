@@ -23,14 +23,8 @@
 #include "app/motor_monitor.h"
 #include "base/imu/driver/bmi088.h"
 #include "base/remote/remote.h"
-#include "base/remote/wfly.h"
 
-#ifdef RF206S
-extern WFLY rc;
-#endif
-#ifdef DR16
 extern RC rc;
-#endif
 
 // CAN receive callback
 // CAN接收回调

@@ -20,7 +20,6 @@
 #include "app/motor_monitor.h"
 #include "app/rtt_view.h"
 #include "base/remote/remote.h"
-#include "base/remote/wfly.h"
 #include "app/st3215.h"
 #include "app/servo.h"
 #include "app/mini_wheel_legged.h"
@@ -34,16 +33,7 @@ CmsisView cmsis_view;
 SeggerRtt rtt_view(false);
 
 // 遥控器
-#ifdef RC_UART
-#ifdef RF206S
-WFLY rc(RC_UART);
-#endif
-#ifdef DR16
 RC rc(RC_UART);
-#endif
-#else
-RC rc;
-#endif  // RC_UART
 
 // Mini轮腿控制逻辑
 // servos[0..3] = id1(fl)/id2(bl)/id3(fr)/id4(br), 对应左腿前/后、右腿前/后舵机

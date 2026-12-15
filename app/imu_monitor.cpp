@@ -13,8 +13,6 @@
 #include "app/_robot_switch.h"
 #include "base/common/math.h"
 #include "base/imu/driver/bmi088.h"
-#include "base/imu/driver/ist8310.h"
-#include "base/imu/driver/mpu6500.h"
 
 // 板载IMU
 namespace boardimu {
@@ -23,11 +21,6 @@ namespace boardimu {
 void initSensor(imu::RawData_t& raw_data);
 // 板载imu传感器数据读取函数
 void readSensor(imu::RawData_t& raw_data);
-
-// 传感器开关
-const bool bmi088_enabled = true;
-const bool ist8310_enabled = false;
-const bool mpu6500_enabled = true;
 
 // imu参数
 struct Param {
@@ -88,50 +81,21 @@ IMU board_imu(boardimu::param.dt, boardimu::param.kg, boardimu::param.km,
 
 // 初始化板载IMU传感器
 void boardimu::initSensor(imu::RawData_t& raw_data) {
-#ifdef DBC
-  if (boardimu::bmi088_enabled) {
-    imu::delay(100);
-    while (BMI088_init()) {
-      imu::delay(10);
-    }
-    BMI088_read(raw_data.gyro, raw_data.accel, raw_data.temp);
+  imu::delay(100);
+  while (BMI088_init()) {
+    imu::delay(10);
   }
-  if (boardimu::ist8310_enabled) {
-    while (ist8310_init()) {
-      imu::delay(10);
-    }
-    ist8310_read_mag(raw_data.mag);
-  }
+  BMI088_read(raw_data.gyro, raw_data.accel, raw_data.temp);
   // 使用预校准参数，不进行开机校准
   board_imu.init(EulerAngle_t(0, 0, 0), true);
-  if (boardimu::bmi088_enabled) {
-    BMI088_dma_tx_init();
-    board_imu.read_start_bmi088();
-  }
-#elif defined DBA
-  if (boardimu::mpu6500_enabled) {
-    mpu_device_init();
-  }
-  // 开机校准500ms
-  board_imu.init(EulerAngle_t(0, 0, 0), false, 500);
-#endif  // DBC / DBA
+  BMI088_dma_tx_init();
+  board_imu.read_start_bmi088();
   boardimu::temp.init();
 }
 
 // 读取板载IMU传感器数据
 void boardimu::readSensor(imu::RawData_t& raw_data) {
-#ifdef DBC
-  if (boardimu::bmi088_enabled) {
-    BMI088_read_dma(raw_data.gyro, raw_data.accel, raw_data.temp);
-  }
-  if (boardimu::ist8310_enabled) {
-    ist8310_read_mag(raw_data.mag);
-  }
-#elif defined DBA
-  if (boardimu::mpu6500_enabled) {
-    mpu_get_data(raw_data.gyro, raw_data.accel, raw_data.mag, raw_data.temp);
-  }
-#endif  // DBC/DBA
+  BMI088_read_dma(raw_data.gyro, raw_data.accel, raw_data.temp);
 }
 
 // 加热电阻输出端口PWM初始化

@@ -1,6 +1,5 @@
 project(base)
 
-aux_source_directory(bsp src)
 aux_source_directory(common src)
 aux_source_directory(imu src)
 aux_source_directory(imu/driver src)
