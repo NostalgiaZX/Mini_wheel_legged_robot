@@ -71,10 +71,10 @@ void MiniWheelLegged::RlPolicy(uint32_t tick_ms) {
 }
 
 void MiniWheelLegged::ApplyControlVector() {
-  wheel_l_->targetSpeed() = ctrl_.wheel_l_speed_dps;
-  wheel_r_->targetSpeed() = ctrl_.wheel_r_speed_dps;
-  leg_l_front_->target_angle_deg_ = ctrl_.leg_l_front_deg;
-  leg_l_back_->target_angle_deg_ = ctrl_.leg_l_back_deg;
-  leg_r_front_->target_angle_deg_ = ctrl_.leg_r_front_deg;
-  leg_r_back_->target_angle_deg_ = ctrl_.leg_r_back_deg;
+  //wheel_l_->targetSpeed() = ctrl_.wheel_l_speed_dps;
+  //wheel_r_->targetSpeed() = ctrl_.wheel_r_speed_dps;
+  //leg_l_front_->target_angle_deg_ = ctrl_.leg_l_front_deg;
+  //leg_l_back_->target_angle_deg_ = ctrl_.leg_l_back_deg;
+  //leg_r_front_->target_angle_deg_ = ctrl_.leg_r_front_deg;
+  //leg_r_back_->target_angle_deg_ = ctrl_.leg_r_back_deg;
 }
