@@ -27,6 +27,10 @@ void servos_reading();
 uint8_t servos_all_idle();
 void servos_read_timeout();
 void st3215_on_byte_received(uint8_t byte);
+// 中断式发送一帧: 拷入发送队列后立即返回(不阻塞), 队列满返回0
+uint8_t st3215_send_frame(const uint8_t* data, uint8_t len);
+// USART6发送完成中断中调用, 续发队列中的下一帧
+void st3215_on_tx_complete();
 // 单帧WRITE DATA(0x03), 初始化配置用(运行模式/扭矩开关等), len=1或2字节
 void WriteServoRegister(uint8_t id, uint8_t addr, uint16_t value, uint8_t len);
 #ifdef __cplusplus

@@ -44,7 +44,11 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef* hcan) {
 
 // UART transmit callback
 // UART发送中断回调
-void HAL_UART_TxCpltCallback(UART_HandleTypeDef* huart) {}
+void HAL_UART_TxCpltCallback(UART_HandleTypeDef* huart) {
+  if (huart->Instance == USART6) {
+    st3215_on_tx_complete();
+  }
+}
 
 // UART receive callback
 // UART接收中断回调

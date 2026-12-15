@@ -64,7 +64,7 @@ void SendReadRequest() {
     sum += frame[i];
   }
   frame[7] = (uint8_t)(~sum);
-  HAL_UART_Transmit(&huart6, frame, sizeof(frame), 10);
+  st3215_send_frame(frame, sizeof(frame));
 }
 
 void CommandRaw(int16_t raw) {

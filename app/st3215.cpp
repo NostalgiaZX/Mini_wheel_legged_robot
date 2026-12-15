@@ -1,5 +1,6 @@
 #include "st3215.h"
 #include <cmath>
+#include <cstring>
 // sync write: addr 0x2A(目标位置,2字节), mode 0 位置伺服模式
 uint8_t data_write[datalen_write]={
     0xFF,0xFF,0XFE,0x10,0x83,0x2A,0x02,
@@ -108,7 +109,59 @@ void applyintensity() {
     }
 }
 
-// 单帧WRITE DATA(0x03)，用于初始化配置(运行模式/扭矩开关等)，同步阻塞发送
+namespace {
+constexpr uint8_t kTxQueueDepth = 16;
+constexpr uint8_t kTxFrameMaxLen = datalen_write;
+
+struct TxFrame {
+    uint8_t len;
+    uint8_t data[kTxFrameMaxLen];
+};
+
+TxFrame tx_queue[kTxQueueDepth];
+volatile uint8_t tx_head = 0;  // 写入位置(生产者)
+volatile uint8_t tx_tail = 0;  // 发送位置(消费者)
+volatile bool tx_busy = false; // 有一帧正在中断发送
+
+// 需在关中断或ISR上下文调用: 若发送空闲且队列非空则启动队首帧
+void tx_start_next_locked() {
+    if (tx_busy || tx_head == tx_tail) {
+        return;
+    }
+    TxFrame& frame = tx_queue[tx_tail];
+    if (HAL_UART_Transmit_IT(&huart6, frame.data, frame.len) == HAL_OK) {
+        tx_busy = true;
+        tx_tail = (uint8_t)((tx_tail + 1u) % kTxQueueDepth);
+    }
+}
+}  // namespace
+
+uint8_t st3215_send_frame(const uint8_t* data, uint8_t len) {
+    if (data == nullptr || len == 0u || len > kTxFrameMaxLen) {
+        return 0;
+    }
+    const uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+    uint8_t ok = 0;
+    const uint8_t next_head = (uint8_t)((tx_head + 1u) % kTxQueueDepth);
+    if (next_head != tx_tail) {
+        TxFrame& frame = tx_queue[tx_head];
+        frame.len = len;
+        memcpy(frame.data, data, len);
+        tx_head = next_head;
+        ok = 1;
+        tx_start_next_locked();
+    }
+    __set_PRIMASK(primask);
+    return ok;
+}
+
+void st3215_on_tx_complete() {
+    tx_busy = false;
+    tx_start_next_locked();
+}
+
+// 单帧WRITE DATA(0x03)，用于初始化配置(运行模式/扭矩开关等)，拷入发送队列中断发送, 不阻塞
 void WriteServoRegister(uint8_t id, uint8_t addr, uint16_t value, uint8_t len) {
     uint8_t frame[10];
     uint8_t param_len = len; // 1 or 2 bytes
@@ -129,11 +182,11 @@ void WriteServoRegister(uint8_t id, uint8_t addr, uint16_t value, uint8_t len) {
         sum += frame[i];
     }
     frame[checksum_end] = (uint8_t)(~sum);
-    HAL_UART_Transmit(&huart6, frame, checksum_end + 1, 10);
+    st3215_send_frame(frame, (uint8_t)(checksum_end + 1));
 }
 
 void servos_writing() {
-    HAL_UART_Transmit(&huart6,data_write,datalen_write,10);
+    st3215_send_frame(data_write, datalen_write);
 }
 void servos_reading() {
     uint16_t sum = 0;
@@ -148,7 +201,9 @@ void servos_reading() {
     for (uint8_t i=0;i<SERVO_NUM;i++) {
         servos[i]->status_.state=READING;
     }
-    HAL_UART_Transmit(&huart6,data_read,datalen_read,10);
+    if (!st3215_send_frame(data_read, datalen_read)) {
+        servos_read_timeout();
+    }
 }
 
 uint8_t servos_all_idle() {
