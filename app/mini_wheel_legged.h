@@ -21,8 +21,8 @@ class MiniWheelLegged {
     float pitch_deg;        // 俯仰角, deg
     float roll_deg;         // 横滚角, deg
     float wy_dps;           // 俯仰角速度, dps
-    float wheel_l_speed;    // 左轮速度反馈(kfSpeed), dps
-    float wheel_r_speed;    // 右轮速度反馈(kfSpeed), dps
+    float wheel_l_speed;    // 左轮速度反馈(realSpeed), dps
+    float wheel_r_speed;    // 右轮速度反馈(realSpeed), dps
     float leg_l_front_deg;  // 左前舵机实际角度, deg
     float leg_l_back_deg;   // 左后舵机实际角度, deg
     float leg_r_front_deg;  // 右前舵机实际角度, deg

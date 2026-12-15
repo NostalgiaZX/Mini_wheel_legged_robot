@@ -8,18 +8,6 @@
 #include "base/motor/driver/g431_motor_driver.h"
 #include "base/common/math.h"
 
-// Configure motor id(1/2). 配置电机id
-void G431MotorDriver::idConfig(void) {
-  for (int i = 0; i < 2; i++) {
-    if (can1_motor_[i] != nullptr) {
-      can1_motor_[i]->CANIdConfig(1, i + 1);
-    }
-    if (can2_motor_[i] != nullptr) {
-      can2_motor_[i]->CANIdConfig(2, i + 1);
-    }
-  }
-}
-
 // Transmit control value package(StdId 0x101, 两电机目标转速(RPM)打包进同一帧).
 // Called in canTask.
 // 控制量打包发送，在CANTask中和其他CAN通信函数统一管理调用
@@ -39,7 +27,7 @@ void G431MotorDriver::canTxMsg(uint8_t can_channel) {
   float target_speed_rpm[2] = {0, 0};
   for (int i = 0; i < 2; i++) {
     if (can_motor[i] != nullptr) {
-      target_speed_rpm[i] = can_motor[i]->intensity_float_;
+      target_speed_rpm[i] = can_motor[i]->targetRpm();
     }
   }
   memcpy(&can_tx_data_[0], &target_speed_rpm[0], sizeof(float));
@@ -103,13 +91,8 @@ void G431MotorDriver::canRxMsgCallback(CAN_HandleTypeDef* hcan,
   Motor* m = can_motor[id - 1];
 
   // Update motor feedback data (raw_data->motor_data)
-  // 电机反馈数据更新 (raw_data->motor_data)
-  // 电机板已完成多圈累加解算，位置连续无需增量解包装处理
-  m->motor_data_.ecd_angle = math::rad2deg(raw_data->position_rad);
-  m->motor_data_.angle = m->motor_data_.ecd_angle / m->ratio_;  // deg
-  m->motor_data_.last_ecd_angle = m->motor_data_.ecd_angle;
-  m->motor_data_.rotate_speed =
-      math::radps2dps(raw_data->speed_radps) / m->ratio_;  // dps
+  // 电机反馈速度(dps)
+  m->motor_data_.rotate_speed = math::radps2dps(raw_data->speed_radps);  // dps
 
   m->rxCallback();
   error_state_ = g431motor::NO_ERROR;

@@ -49,10 +49,6 @@ class G431MotorDriver {
     memcpy(can2_motor_, can2_motor, 2 * sizeof(Motor*));
   }
 
-  // Configure motor id(1/2, 对应电机板CAN_MOTOR_ID).
-  // 配置电机id
-  void idConfig(void);
-
   // Transmit control value package(两电机目标转速打包进同一帧0x101). Called in canTask.
   // 控制量打包发送，在CANTask中和其他CAN通信函数统一管理调用
   void canTxMsg(uint8_t can_channel);

@@ -52,8 +52,8 @@ void MiniWheelLegged::Observer() {
   obs_.pitch_deg = imu_->pitch();
   obs_.roll_deg = imu_->roll();
   obs_.wy_dps = imu_->wyWorld();
-  obs_.wheel_l_speed = wheel_l_->kfSpeed();
-  obs_.wheel_r_speed = wheel_r_->kfSpeed();
+  obs_.wheel_l_speed = wheel_l_->realSpeed();
+  obs_.wheel_r_speed = wheel_r_->realSpeed();
   obs_.leg_l_front_deg = leg_l_front_->status_.angle;
   obs_.leg_l_back_deg = leg_l_back_->status_.angle;
   obs_.leg_r_front_deg = leg_r_front_->status_.angle;

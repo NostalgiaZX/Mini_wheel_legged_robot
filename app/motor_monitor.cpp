@@ -13,14 +13,12 @@
 const float motor_stop_rotate_speed_thres = 1200;
 
 // G431 FOC驱动板轮电机, 挂载在CAN1, 对应电机板CAN_MOTOR_ID=1/2
-// 控制方式: SPEED_PASSTHROUGH(速度直通), targetSpeed(dps)换算为目标转速(RPM)经
+// 控制方式: 速度直通, targetSpeed(dps)在Motor::handle()换算为目标转速(RPM)经
 // 0x101报文下发, 轮速闭环在电机板内完成(7.CloseLoop-Speed);
-// max_intensity由G431_FOC类型限定为3000RPM, 与电机板CAN_SPEED_MAX_RPM一致。
-// 启用卡尔曼滤波, 供Mini控制读取kfSpeed()作为轮速反馈。
-Motor g431_motor1(Motor::G431_FOC, 1.0f, Motor::SPEED_PASSTHROUGH, PID(), PID(),
-                  true);
-Motor g431_motor2(Motor::G431_FOC, 1.0f, Motor::SPEED_PASSTHROUGH, PID(), PID(),
-                  true);
+// 下发转速限幅±3000RPM, 与电机板CAN_SPEED_MAX_RPM一致。
+// Mini控制直接读取realSpeed()作为轮速反馈(dps)。
+Motor g431_motor1;
+Motor g431_motor2;
 Motor* can1_g431_motor[2] = {
     &g431_motor1,  // id:1 (CAN_MOTOR_ID=1)
     &g431_motor2,  // id:2 (CAN_MOTOR_ID=2)
@@ -77,7 +75,6 @@ void allMotorsOn(void) {
 // Reset all motors.
 // 电机统一初始化
 void allMotorsInit(void) {
-  g431_motor_driver.idConfig();
   for (int i = 0; i < 2; i++) {
     if (can1_g431_motor[i] != nullptr) {
       can1_g431_motor[i]->reset();
