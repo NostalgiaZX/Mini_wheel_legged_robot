@@ -26,6 +26,8 @@
 #include "debug_config.h"
 #if SERVO_ID_MODE
 #include "app/servo_ident.h"
+#elif WHEEL_ID_MODE
+#include "app/wheel_ident.h"
 #endif
 
 // 调试 上场建议关掉
@@ -98,6 +100,10 @@ void rtosTaskInit(void) {
   // 系统辨识模式: 只跑舵机测试任务, 不启动控制/电机/CAN/IMU
   osThreadDef(servo_id_task, servoIdentifyTask, osPriorityAboveNormal, 0, 1024);
   osThreadCreate(osThread(servo_id_task), NULL);
+#elif WHEEL_ID_MODE
+  // 单轮速度系统辨识模式: 只跑轮电机测试任务, 不启动控制/舵机/IMU
+  osThreadDef(wheel_id_task, wheelIdentifyTask, osPriorityAboveNormal, 0, 1024);
+  osThreadCreate(osThread(wheel_id_task), NULL);
 #else
   osThreadDef(control_task, controlTask, osPriorityAboveNormal, 0, 1024);
   osThreadCreate(osThread(control_task), NULL);

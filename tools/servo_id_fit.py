@@ -2,6 +2,8 @@
 """ST3215 系统辨识数据分析.
 
 输入: OpenOCD+GDB dump 出的 servo_id_log.bin
+固件在控制数据角度坐标系(舵机ID1为90~150度)下进行阶跃/多正弦/斜坡激励,
+日志中的目标与反馈角度单位均为0.01度.
 输出: 控制台模型参数 + servo_id_seg*.csv + servo_id_*.png
 
 用法:
@@ -24,20 +26,24 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-MAGIC = 0x53494431
-HEADER = struct.Struct("<6I")          # magic, done, sample_count, segment_count, period_us, center_raw
+MAGIC = 0x53494432  # "SID2"
+HEADER = struct.Struct("<5IhHiiii")    # magic, done, ns, nseg, period_us,
+                                        # direction, servo_id, offset_cdeg,
+                                        # center_cdeg, min_cdeg, max_cdeg
 SEGMENT = struct.Struct("<BBHHh")      # servo_id, test_id, count, period_ms, amplitude_cdeg
 MAX_SEGMENTS = 4
 SAMPLE_DTYPE = np.dtype([
     ("t_cmd", "<u4"),
     ("t_fdb", "<u4"),
-    ("target", "<i2"),
-    ("pos", "<u2"),
+    ("target", "<i2"),    # 控制数据角度, 0.01deg
+    ("pos", "<u2"),       # 控制数据角度, 0.01deg
     ("speed", "<i2"),
     ("load", "<i2"),
 ])
+assert HEADER.size == 40
+assert SEGMENT.size == 8
 assert SAMPLE_DTYPE.itemsize == 16
-SAMPLE_BASE = HEADER.size + SEGMENT.size * MAX_SEGMENTS  # 56
+SAMPLE_BASE = HEADER.size + SEGMENT.size * MAX_SEGMENTS  # 72
 DEG_PER_UNIT = 0.087
 
 
@@ -46,7 +52,8 @@ def load_log(path):
     if len(data) < SAMPLE_BASE:
         raise ValueError("file too small: %d bytes" % len(data))
 
-    magic, done, ns, nseg, period_us, center = HEADER.unpack_from(data, 0)
+    (magic, done, ns, nseg, period_us, direction, servo_id,
+     offset_cdeg, center_cdeg, min_cdeg, max_cdeg) = HEADER.unpack_from(data, 0)
     if magic != MAGIC:
         raise ValueError("bad magic 0x%08X (expect 0x%08X)" % (magic, MAGIC))
     if nseg > MAX_SEGMENTS:
@@ -63,7 +70,12 @@ def load_log(path):
         "ns": ns,
         "segments": segments,
         "period_us": period_us,
-        "center": center,
+        "direction": direction,
+        "servo_id": servo_id,
+        "offset_deg": offset_cdeg / 100.0,
+        "center_deg": center_cdeg / 100.0,
+        "min_deg": min_cdeg / 100.0,
+        "max_deg": max_cdeg / 100.0,
         "samples": samples,
     }
 
@@ -73,15 +85,15 @@ def dedup(t, y):
     return t[keep], y[keep]
 
 
-def segment_arrays(smp, center, period_us):
+def segment_arrays(smp, period_us):
     t0 = float(smp["t_cmd"][0])
     t_cmd = (smp["t_cmd"].astype(np.float64) - t0) * 1e-6
     t_fdb = (smp["t_fdb"].astype(np.float64) - t0) * 1e-6
     t_cmd = np.maximum.accumulate(t_cmd)
     t_fdb = np.maximum.accumulate(t_fdb)
 
-    target = (smp["target"].astype(np.float64) - center) * DEG_PER_UNIT
-    pos = (smp["pos"].astype(np.float64) - center) * DEG_PER_UNIT
+    target = smp["target"].astype(np.float64) * 0.01
+    pos = smp["pos"].astype(np.float64) * 0.01
     bad = smp["pos"] == 0xFFFF  # 固件读超时标记
     pos[bad] = np.nan
 
@@ -109,7 +121,7 @@ def segment_arrays(smp, center, period_us):
 
 
 def arx22(u, y, fs, max_delay_s=0.05):
-    """y[k]=a1*y[k-1]+a2*y[k-2]+b1*u[k-d]+b2*u[k-d-1], 最小二乘."""
+    """y[k]=a1*y[k-1]+a2*y[k-2]+b1*u[k-d]+b2*u[k-d-1]+bias, 最小二乘."""
     n = len(y)
     dmax = int(round(max_delay_s * fs))
     best = None
@@ -122,6 +134,7 @@ def arx22(u, y, fs, max_delay_s=0.05):
             y[k0 - 2:n - 2],
             u[k0 - d:n - d],
             u[k0 - d - 1:n - d - 1],
+            np.ones(n - k0),
         ])
         yk = y[k0:]
         theta, _, _, _ = np.linalg.lstsq(phi, yk, rcond=None)
@@ -134,7 +147,8 @@ def arx22(u, y, fs, max_delay_s=0.05):
     if best is None:
         return None
 
-    a1, a2, b1, b2 = best["theta"]
+    a1, a2, b1, b2 = best["theta"][:4]
+    bias = best["theta"][4]
     den = np.array([1.0, -a1, -a2])
     poles = np.roots(den)
     dc = (b1 + b2) / (1.0 - a1 - a2) if abs(1.0 - a1 - a2) > 1e-9 else np.nan
@@ -143,6 +157,7 @@ def arx22(u, y, fs, max_delay_s=0.05):
         "d": best["d"],
         "delay_ms": best["d"] / fs * 1000.0,
         "a1": a1, "a2": a2, "b1": b1, "b2": b2,
+        "bias": bias,
         "fit": best["fit"],
         "dc_gain": dc,
         "poles": poles,
@@ -229,6 +244,41 @@ def multisine_frf(u, y, fs, period_s=2.0):
     return f[sel], h[sel], repeat
 
 
+def ramp_metrics(t, u, y, fs, center_deg, max_lag_s=0.10):
+    """斜坡输入跟踪: 负载下增益/偏置/延迟与跟踪误差."""
+    u_rel = u - center_deg
+    y_rel = y - center_deg
+    n = len(y)
+    max_lag = int(round(max_lag_s * fs))
+    if n <= 2 * max_lag + 20:
+        max_lag = max(1, (n - 20) // 2)
+    idx = np.arange(max_lag, n - max_lag)
+    if len(idx) < 10:
+        raise ValueError("ramp segment too short")
+
+    yy = y_rel[idx]
+    best = None
+    for lag in range(-max_lag, max_lag + 1):
+        A = np.column_stack([u_rel[idx - lag], np.ones(len(idx))])
+        theta, _, _, _ = np.linalg.lstsq(A, yy, rcond=None)
+        yhat = A @ theta
+        err = yy - yhat
+        denom = np.linalg.norm(yy - np.mean(yy))
+        fit = 100.0 * (1.0 - np.linalg.norm(err) / denom) if denom > 1e-12 else -np.inf
+        if best is None or fit > best["fit"]:
+            best = {"lag": lag, "gain": theta[0], "bias": theta[1], "fit": fit}
+
+    track_err = u - y
+    return {
+        "lag_ms": best["lag"] / fs * 1000.0,
+        "gain": best["gain"],
+        "bias_deg": best["bias"],
+        "fit": best["fit"],
+        "err_rms": float(np.sqrt(np.mean(track_err ** 2))),
+        "err_max": float(np.max(np.abs(track_err))),
+    }
+
+
 def _model_eval(p, f, kind):
     w = 2.0 * np.pi * f
     if kind == "first":
@@ -284,7 +334,7 @@ def plot_step(t, u, y, test_id, amp_deg, out_dir):
     fig, ax = plt.subplots(2, 1, figsize=(10, 6), sharex=True)
     ax[0].plot(t, u, "--", label="target")
     ax[0].plot(t, y, label="position")
-    ax[0].set_ylabel("angle [deg]")
+    ax[0].set_ylabel("control angle [deg]")
     ax[0].set_title("ST3215 step response (servo %d, +/-%.1f deg)" % (test_id, amp_deg))
     ax[0].grid(True)
     ax[0].legend(loc="best")
@@ -298,14 +348,33 @@ def plot_step(t, u, y, test_id, amp_deg, out_dir):
     plt.close(fig)
 
 
-def plot_multisine(t, u, y, f, h, p1, p2, test_id, amp_deg, out_dir):
+def plot_ramp(t, u, y, amp_deg, min_deg, max_deg, out_dir):
+    fig, ax = plt.subplots(2, 1, figsize=(10, 6), sharex=True)
+    ax[0].plot(t, u, "--", label="target")
+    ax[0].plot(t, y, label="position")
+    ax[0].set_ylabel("control angle [deg]")
+    ax[0].set_title("ST3215 ramp response (%.0f..%.0f deg, +/-%.1f deg)" %
+                    (min_deg, max_deg, amp_deg))
+    ax[0].grid(True)
+    ax[0].legend(loc="best")
+    ax[1].plot(t, u - y, label="tracking error")
+    ax[1].set_xlabel("time [s]")
+    ax[1].set_ylabel("error [deg]")
+    ax[1].grid(True)
+    ax[1].legend(loc="best")
+    fig.tight_layout()
+    fig.savefig(os.path.join(out_dir, "servo_id_ramp.png"), dpi=130)
+    plt.close(fig)
+
+
+def plot_multisine(t, u, y, f, h, p1, p2, servo_id, test_id, amp_deg, out_dir):
     fig, ax = plt.subplots(2, 2, figsize=(12, 8))
     ax[0, 0].plot(t, u, "--", label="target")
     ax[0, 0].plot(t, y, label="position")
     ax[0, 0].set_title("multisine %d: servo %d, %.1f deg/tone, 0.5-8Hz" %
-                       (test_id, test_id, amp_deg))
+                       (test_id, servo_id, amp_deg))
     ax[0, 0].set_xlabel("time [s]")
-    ax[0, 0].set_ylabel("angle [deg]")
+    ax[0, 0].set_ylabel("control angle [deg]")
     ax[0, 0].grid(True)
     ax[0, 0].legend(loc="best")
 
@@ -349,13 +418,18 @@ def plot_multisine(t, u, y, f, h, p1, p2, test_id, amp_deg, out_dir):
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else "servo_id_log.bin"
     log = load_log(path)
-    center = log["center"]
+    center_deg = log["center_deg"]
+    min_deg = log["min_deg"]
+    max_deg = log["max_deg"]
     period_us = log["period_us"] or 5000
     fs_nom = 1e6 / period_us
     out_dir = os.path.dirname(os.path.abspath(path))
 
     print("file      : %s (%d bytes)" % (os.path.abspath(path), os.path.getsize(path)))
     print("done      : %d%s" % (log["done"], "" if log["done"] else "  (未完成, 数据可能不完整)"))
+    print("servo     : id=%d dir=%d offset=%.2fdeg control_range=[%.2f, %.2f]deg center=%.2fdeg" %
+          (log["servo_id"], log["direction"], log["offset_deg"],
+           min_deg, max_deg, center_deg))
     print("samples   : %d, segments: %d, fs: %.1f Hz" % (log["ns"], len(log["segments"]), fs_nom))
 
     if log["ns"] == 0:
@@ -371,9 +445,14 @@ def main():
         smp = log["samples"][offset:offset + count]
         offset += count
 
-        fs, t, u, y, raw = segment_arrays(smp, center, period_us)
+        fs, t, u, y, raw = segment_arrays(smp, period_us)
         amp_deg = amp_cdeg / 100.0
-        amp_label = "step amp" if test_id == 0 else "tone amp"
+        if test_id == 0:
+            amp_label = "step amp"
+        elif test_id == 3:
+            amp_label = "ramp amp"
+        else:
+            amp_label = "tone amp"
         print("\n[seg %d] test=%d servo=%d %s=%.2fdeg samples=%d (%.2fs)" %
               (idx, test_id, sid, amp_label, amp_deg, count, t[-1]))
 
@@ -387,14 +466,20 @@ def main():
         print("  saved %s" % csv)
 
         if test_id == 0:
-            info = arx22(u, y, fs)
+            info = arx22(u - center_deg, y - center_deg, fs)
             print_arx("ARX", info)
             step_metrics(t, u, y, fs)
             plot_step(t, u, y, sid, amp_deg, out_dir)
             print("  saved servo_id_step.png")
+        elif test_id == 3:
+            m = ramp_metrics(t, u, y, fs, center_deg)
+            print("    RAMP: gain=%.3f bias=%.2fdeg lag=%.1fms fit=%.1f%% tracking_err_rms=%.2f max=%.2fdeg" %
+                  (m["gain"], m["bias_deg"], m["lag_ms"], m["fit"], m["err_rms"], m["err_max"]))
+            plot_ramp(t, u, y, amp_deg, min_deg, max_deg, out_dir)
+            print("  saved servo_id_ramp.png")
         else:
             # 多正弦: 频域整周期估计比ARX时域拟合可靠, 这里只报FRF与连续模型
-            f, h, repeat = multisine_frf(u, y, fs)
+            f, h, repeat = multisine_frf(u - center_deg, y - center_deg, fs)
             bw = bandwidth_from_points(f, h)
             g0 = float(np.median(np.abs(h[f <= 1.5])))
             p1, e1 = _fit_model(f, h, "first")
@@ -407,7 +492,7 @@ def main():
             print("    fit 2nd-order+delay: K=%.3f fn=%.2fHz zeta=%.2f Td=%.1fms  err=%.1f%%" %
                   (p2[0], p2[1], p2[2], p2[3] * 1000.0, e2))
 
-            plot_multisine(t, u, y, f, h, p1, p2, test_id, amp_deg, out_dir)
+            plot_multisine(t, u, y, f, h, p1, p2, sid, test_id, amp_deg, out_dir)
             print("  saved servo_id_multisine%d.png" % test_id)
 
     print("\nnote: 若舵机带五连杆负载, 测到的是负载下的闭环特性;")

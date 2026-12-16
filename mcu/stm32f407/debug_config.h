@@ -22,4 +22,12 @@
 // 辨识时通过OpenOCD+GDB抓取RAM中的servo_id_log, 正常使用保持0
 #define SERVO_ID_MODE 0
 
+// G431 单轮速度系统辨识模式: 1=只创建wheel_ident任务(G431 motor1/CAN1),
+// 不启动Mini/舵机/IMU任务; 通过OpenOCD+GDB抓取RAM中的wheel_id_log, 正常使用保持0
+#define WHEEL_ID_MODE 0
+
+#if SERVO_ID_MODE && WHEEL_ID_MODE
+#error "SERVO_ID_MODE and WHEEL_ID_MODE cannot both be 1"
+#endif
+
 #endif //DEBUG_CONFIG_H
