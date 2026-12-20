@@ -108,13 +108,13 @@ void rtosTaskInit(void) {
   osThreadDef(control_task, controlTask, osPriorityAboveNormal, 0, 1024);
   osThreadCreate(osThread(control_task), NULL);
 
-  osThreadDef(motor_task, motorTask, osPriorityHigh, 0, 128);
+  osThreadDef(motor_task, motorTask, osPriorityHigh, 0, 256);
   osThreadCreate(osThread(motor_task), NULL);
 
-  osThreadDef(can_task, canTask, osPriorityHigh, 0, 128);
+  osThreadDef(can_task, canTask, osPriorityHigh, 0, 256);
   osThreadCreate(osThread(can_task), NULL);
 
-  osThreadDef(imu_task, imuTask, osPriorityRealtime, 0, 128);
+  osThreadDef(imu_task, imuTask, osPriorityRealtime, 0, 512);
   osThreadCreate(osThread(imu_task), NULL);
 
   osThreadDef(debugTask, debugTask, osPriorityLow, 0, 512);
