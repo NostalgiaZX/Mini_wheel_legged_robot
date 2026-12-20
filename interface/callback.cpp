@@ -58,6 +58,10 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef* huart) {
 
 void HAL_UART_ErrorCallback(UART_HandleTypeDef* huart) {
   if (huart->Instance == USART6) {
+    // RXNE=0 时 HAL 的错误分支不会读 DR，需用读 SR+DR 序列清 ORE 等标志，否则 EIE 会反复重入
+    if ((huart->Instance->SR & (USART_SR_ORE | USART_SR_NE | USART_SR_FE | USART_SR_PE)) != 0U) {
+      __HAL_UART_CLEAR_OREFLAG(huart);
+    }
     HAL_UART_Receive_IT(&huart6, &ptrread, 1);
   }
 }
