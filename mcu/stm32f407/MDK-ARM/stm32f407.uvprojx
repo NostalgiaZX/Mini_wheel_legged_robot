@@ -775,11 +775,6 @@
               <FilePath>..\..\..\app\mini_wheel_legged.cpp</FilePath>
             </File>
             <File>
-              <FileName>leg_kinematics.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\app\leg_kinematics.cpp</FilePath>
-            </File>
-            <File>
               <FileName>servo.cpp</FileName>
               <FileType>8</FileType>
               <FilePath>..\..\..\app\servo.cpp</FilePath>
@@ -789,22 +784,20 @@
               <FileType>8</FileType>
               <FilePath>..\..\..\app\st3215.cpp</FilePath>
             </File>
+            <File>
+              <FileName>servo_ident.cpp</FileName>
+              <FileType>8</FileType>
+              <FilePath>..\..\..\app\servo_ident.cpp</FilePath>
+            </File>
+            <File>
+              <FileName>wheel_ident.cpp</FileName>
+              <FileType>8</FileType>
+              <FilePath>..\..\..\app\wheel_ident.cpp</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
           <GroupName>base/bsp</GroupName>
-          <Files>
-            <File>
-              <FileName>bsp_led.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\bsp\bsp_led.cpp</FilePath>
-            </File>
-            <File>
-              <FileName>bsp_buzzer.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\bsp\bsp_buzzer.cpp</FilePath>
-            </File>
-          </Files>
         </Group>
         <Group>
           <GroupName>base/common</GroupName>
@@ -820,34 +813,9 @@
               <FilePath>..\..\..\base\common\filter.cpp</FilePath>
             </File>
             <File>
-              <FileName>kalman_filter.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\common\kalman_filter.cpp</FilePath>
-            </File>
-            <File>
-              <FileName>lqr.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\common\lqr.cpp</FilePath>
-            </File>
-            <File>
               <FileName>connect.cpp</FileName>
               <FileType>8</FileType>
               <FilePath>..\..\..\base\common\connect.cpp</FilePath>
-            </File>
-            <File>
-              <FileName>crc.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\common\crc.cpp</FilePath>
-            </File>
-            <File>
-              <FileName>bool_input.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\common\bool_input.cpp</FilePath>
-            </File>
-            <File>
-              <FileName>fifo_buffer.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\common\fifo_buffer.cpp</FilePath>
             </File>
             <File>
               <FileName>math.cpp</FileName>
@@ -858,11 +826,6 @@
               <FileName>matrix.cpp</FileName>
               <FileType>8</FileType>
               <FilePath>..\..\..\base\common\matrix.cpp</FilePath>
-            </File>
-            <File>
-              <FileName>timer.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\common\timer.cpp</FilePath>
             </File>
           </Files>
         </Group>
@@ -883,16 +846,6 @@
               <FileName>bmi088.cpp</FileName>
               <FileType>8</FileType>
               <FilePath>..\..\..\base\imu\driver\bmi088.cpp</FilePath>
-            </File>
-            <File>
-              <FileName>ist8310.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\imu\driver\ist8310.cpp</FilePath>
-            </File>
-            <File>
-              <FileName>mpu6500.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\imu\driver\mpu6500.cpp</FilePath>
             </File>
           </Files>
         </Group>
@@ -919,22 +872,10 @@
               <FileType>8</FileType>
               <FilePath>..\..\..\base\remote\remote.cpp</FilePath>
             </File>
-            <File>
-              <FileName>wfly.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\remote\wfly.cpp</FilePath>
-            </File>
           </Files>
         </Group>
         <Group>
           <GroupName>lib/arm_math</GroupName>
-          <Files>
-            <File>
-              <FileName>arm_cortexM4lf_math.lib</FileName>
-              <FileType>4</FileType>
-              <FilePath>..\..\..\lib\arm_math\arm_cortexM4lf_math.lib</FilePath>
-            </File>
-          </Files>
         </Group>
         <Group>
           <GroupName>lib/RTT</GroupName>
