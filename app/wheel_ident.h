@@ -19,7 +19,7 @@
 constexpr uint32_t kWheelIdMaxSamples = 3072;
 constexpr uint32_t kWheelIdMaxSegments = 4;
 constexpr uint32_t kWheelIdMagic = 0x57494431u;  // "WID1"
-constexpr uint8_t kWheelIdMotorId = 1;           // G431板 CAN_MOTOR_ID=1, 反馈0x201
+constexpr uint8_t kWheelIdMotorId = 1;           // 默认优先电机1(反馈0x201)，仅检测到电机2(0x202)时自动切换
 
 struct WheelIdSample {
   uint32_t t_us;       // 采样时刻(DWT)

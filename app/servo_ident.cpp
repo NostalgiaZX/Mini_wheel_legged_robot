@@ -15,6 +15,7 @@
 #include "app/servo_ident.h"
 
 #include <cmath>
+#include <cstring>
 
 #include "app/cpu_monitor.h"
 #include "app/servo.h"
@@ -23,7 +24,9 @@
 #include "main.h"
 #include "usart.h"
 
-ServoIdLog servo_id_log;
+// 日志约49KB，放入64KB CCM RAM，避免挤爆主SRAM
+ServoIdLog servo_id_log
+    __attribute__((section(".ARM.__at_0x10000000")));
 
 namespace {
 
@@ -243,6 +246,8 @@ void ServoIdInit() {
 
 void servoIdentifyTask(void const* argument) {
   (void)argument;
+  // CCM中的日志区不会被启动代码清零，任务开始时先清零
+  std::memset(&servo_id_log, 0, sizeof(servo_id_log));
   servo_id_log.header.magic = kServoIdMagic;
   servo_id_log.header.sample_period_us = kSamplePeriodUs;
   servo_id_log.header.center_cdeg = kServoIdCenterCdeg;

@@ -2,8 +2,9 @@
  ******************************************************************************
  * @file    wheel_ident.cpp
  * @brief   G431 单轮速度系统辨识: 阶跃 + 多正弦 + 斜坡, RAM日志供GDB抓取
- * @note    仅 WHEEL_ID_MODE=1 时编译. 只测G431 motor1(CAN_MOTOR_ID=1, 反馈0x201),
- *          电机2目标速度保持0; 测试时建议把被测轮悬空或整车置于支架上.
+ * @note    仅 WHEEL_ID_MODE=1 时编译. 默认测G431 motor1(反馈0x201),
+ *          若仅收到motor2反馈(0x202)则自动切换到motor2; 电机目标速度保持0;
+ *          测试时建议把被测轮悬空或整车置于支架上.
  ******************************************************************************
  */
 
@@ -14,6 +15,7 @@
 #include "app/wheel_ident.h"
 
 #include <cmath>
+#include <cstring>
 
 #include "app/can_monitor.h"
 #include "app/cpu_monitor.h"
@@ -23,7 +25,9 @@
 
 extern G431MotorDriver g431_motor_driver;
 
-WheelIdLog wheel_id_log;
+// 日志约49KB，放入64KB CCM RAM，避免挤爆主SRAM
+WheelIdLog wheel_id_log
+    __attribute__((section(".ARM.__at_0x10000000")));
 
 namespace {
 
@@ -44,10 +48,11 @@ constexpr float kToneFreqHz[kToneCount] = {0.5f, 1.0f, 1.5f, 2.0f,
 constexpr float kTonePhase[kToneCount] = {2.5959f, 3.5507f, 5.6023f, 2.1864f,
                                           2.7690f, 2.7524f, 5.4445f, 1.5377f};
 
+uint8_t target_motor_id = kWheelIdMotorId;
 uint32_t next_can_us = 0;
 
 Motor* TargetWheel() {
-  return (kWheelIdMotorId == 1) ? &g431_motor1 : &g431_motor2;
+  return (target_motor_id == 1) ? &g431_motor1 : &g431_motor2;
 }
 
 uint32_t NowUs() {
@@ -92,7 +97,7 @@ WheelIdSegment* BeginSegment(uint8_t test_id, float amp_dps) {
   }
   WheelIdSegment* seg =
       &wheel_id_log.segments[wheel_id_log.header.segment_count++];
-  seg->motor_id = kWheelIdMotorId;
+  seg->motor_id = target_motor_id;
   seg->test_id = test_id;
   seg->count = 0;
   seg->period_ms = (uint16_t)(kSamplePeriodUs / 1000);
@@ -190,21 +195,29 @@ void WheelIdInit() {
   g431_motor1.targetSpeed() = 0.f;
   g431_motor2.targetSpeed() = 0.f;
 
-  Motor* w = TargetWheel();
   bool connected = false;
   const uint32_t start = HAL_GetTick();
-  while (HAL_GetTick() - start < 1000u) {
+  while (HAL_GetTick() - start < 3000u) {
     ServiceCan();
     allMotorsHandle();
-    if (w->connect_.check() && w->mode_ != Motor::INIT) {
+    const bool c1 = g431_motor1.connect_.check();
+    const bool c2 = g431_motor2.connect_.check();
+    if (c1 || c2) {
+      if (c1 && c2) {
+        target_motor_id = kWheelIdMotorId;
+      } else {
+        target_motor_id = c1 ? 1u : 2u;
+      }
       connected = true;
       break;
     }
     osDelay(1);
   }
+  Motor* w = TargetWheel();
   if (connected) {
     w->mode_ = Motor::WORKING;
   }
+  wheel_id_log.header.motor_id = target_motor_id;
   wheel_id_log.header.connected = connected ? 1u : 0u;
   allMotorsHandle();
   DelayWithCan(300);
@@ -214,6 +227,8 @@ void WheelIdInit() {
 
 void wheelIdentifyTask(void const* argument) {
   (void)argument;
+  // CCM中的日志区不会被启动代码清零，任务开始时先清零
+  std::memset(&wheel_id_log, 0, sizeof(wheel_id_log));
   wheel_id_log.header.magic = kWheelIdMagic;
   wheel_id_log.header.sample_period_us = kSamplePeriodUs;
   wheel_id_log.header.motor_id = kWheelIdMotorId;
