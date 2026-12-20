@@ -45,7 +45,7 @@ class Motor {
 
  public:
   Connect connect_;
-  Mode_e mode_;
+  Mode_e mode_=WORKING;
 
   struct MotorData {
     float rotate_speed;  // dps

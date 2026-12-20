@@ -23,7 +23,7 @@ const float kMaxSpeedRpm = 3000.f;
 
 Motor::Motor()
     : connect_(kConnectTimeoutMs),
-      mode_(INIT),
+      mode_(WORKING),
       motor_data_{0.f},
       target_speed_(0.f),
       target_rpm_(0.f) {}
@@ -37,14 +37,10 @@ void Motor::reset(void) {
 }
 
 // Receive data callback, refresh connect status
-// 反馈信息接受回调，刷新连接状态
+// 反馈信息接收回调，刷新连接状态，保持电机处于WORKING
 void Motor::rxCallback(void) {
-  if (connect_.refresh() == CONNECT) {
-    // Receive data when in unconnected state -> reset motor
-    // 断连状态下收到反馈重置电机
-    mode_ = INIT;
-    reset();
-  }
+  connect_.refresh();
+  mode_ = WORKING;
 }
 
 // Control (5ms, called in motorTask)
@@ -57,10 +53,6 @@ void Motor::handle(void) {
     return;
   }
 
-  // Initialization 初始化
-  if (mode_ == INIT) {
-    mode_ = POWEROFF;
-  }
 
   // 速度直通: 目标转速(dps)换算为RPM直接下发, 电机板内部完成速度闭环
   // 1 RPM = 6 dps

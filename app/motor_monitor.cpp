@@ -61,15 +61,8 @@ void allMotorsStopShutoff(void) {
 // 所有电机启动
 void allMotorsOn(void) {
   for (int i = 0; i < 2; i++) {
-    if (can1_g431_motor[i] != nullptr &&
-        can1_g431_motor[i]->mode_ != Motor::INIT) {
       can1_g431_motor[i]->mode_ = Motor::WORKING;
     }
-    if (can2_g431_motor[i] != nullptr &&
-        can2_g431_motor[i]->mode_ != Motor::INIT) {
-      can2_g431_motor[i]->mode_ = Motor::WORKING;
-    }
-  }
 }
 
 // Reset all motors.
