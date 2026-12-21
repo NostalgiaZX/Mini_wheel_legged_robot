@@ -42,11 +42,37 @@ RC rc(RC_UART);
 MiniWheelLegged mini_chassis(&g431_motor1, &g431_motor2, servos[0], servos[1],
                              servos[2], servos[3], &body_imu);
 
+namespace {
+
+// 遥控器 -> RL指令。右拨杆UP=策略使能, 其余挡位/掉线=失能(急停)。
+// 摇杆量程±660, 映射到训练时的指令范围: vx±0.4m/s, wz±1.0rad/s, height 0.09~0.14m
+void UpdateCommandFromRc(void) {
+  constexpr float kChMax = 660.f;
+  if (!rc.connect_.check() || rc.switch_.r != RC::UP) {
+    mini_chassis.enable_ = false;
+    mini_chassis.cmd_.vx = 0.f;
+    mini_chassis.cmd_.wz = 0.f;
+    return;
+  }
+  mini_chassis.enable_ = true;
+  mini_chassis.cmd_.vx = 0.4f * (float)rc.channel_.r_col / kChMax;
+  // 摇杆右推(r_row>0)期望右转, 而 wz 以左转(逆时针)为正, 故取负
+  mini_chassis.cmd_.wz = -1.0f * (float)rc.channel_.r_row / kChMax;
+  // 左摇杆上下调高度: 中位0.115m, 上下各±0.025m(即0.09~0.14m)
+  mini_chassis.cmd_.height =
+      0.115f + 0.025f * (float)rc.channel_.l_col / kChMax;
+}
+
+}  // namespace
+
 /* FreeRTOS tasks-----------------------------------------------------------*/
 void controlTask(void const* argument) {
+  rc.init();
   mini_chassis.Init();
   uint32_t last_wake = osKernelSysTick();
   for (;;) {
+    rc.handle();
+    UpdateCommandFromRc();
     mini_chassis.Handle(HAL_GetTick());
     osDelayUntil(&last_wake, 5);
   }
