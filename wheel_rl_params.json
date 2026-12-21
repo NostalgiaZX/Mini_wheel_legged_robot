@@ -1,0 +1,124 @@
+{
+  "robot_project": "mini-wheellegged-robot",
+  "log_file": "D:\\project\\WHEELLEGGED\\Wheel-Legged-Robot-2026\\wheel_id_log.bin",
+  "motor_id": 1,
+  "connected": 1,
+  "quantization": {
+    "speed_lsb_dps": 43.9453125,
+    "speed_lsb_radps": 0.7669903939428206,
+    "half_lsb_radps": 0.3834951969714103,
+    "current_env_cfg_obs_noise_radps": 0.3,
+    "half_lsb_exceeds_current_obs_noise": true
+  },
+  "step": {
+    "arx": {
+      "d": 5,
+      "delay_ms": 25.0,
+      "a1": 0.6488893674440183,
+      "a2": 0.12972595303306014,
+      "b1": 0.0726464149830144,
+      "b2": 0.15502679486949653,
+      "bias": 0.7795293005329803,
+      "fit": 87.3715855396175,
+      "dc_gain": 1.028405444961869,
+      "poles": [
+        0.8092026705861088,
+        -0.16031330314209058
+      ],
+      "fn_hz": null,
+      "zeta": null
+    },
+    "metrics": [
+      {
+        "t_s": 0.405,
+        "from_dps": 4.39453125,
+        "to_dps": 300.29296874999983,
+        "rise_ms": 30.0,
+        "overshoot_pct": 47.02970297029711,
+        "settle_ms": 800.0,
+        "settle_quantized_unreliable": true
+      },
+      {
+        "t_s": 1.205,
+        "from_dps": 298.82812499999966,
+        "to_dps": -297.36298828125,
+        "rise_ms": 30.0,
+        "overshoot_pct": 45.943069259493086,
+        "settle_ms": 795.0,
+        "settle_quantized_unreliable": true
+      },
+      {
+        "t_s": 2.0,
+        "from_dps": -303.22221679687505,
+        "to_dps": 0.0,
+        "rise_ms": 25.0,
+        "overshoot_pct": 57.968199953912546,
+        "settle_ms": 215.0,
+        "settle_quantized_unreliable": true
+      }
+    ]
+  },
+  "multisine": {
+    "frf_low_gain": 0.9956488460485965,
+    "bw_from_points_hz": null,
+    "bw_from_model_hz": 14.668093991338528,
+    "repeatability": 0.9765192868049198,
+    "measured_peak_gain": 2.19103683257192,
+    "measured_peak_freq_hz": 8.0,
+    "model_peak_gain": 2.6200948962754387,
+    "model_peak_freq_hz": 9.329941752963258,
+    "fit1": {
+      "K": 1.1085567653059778,
+      "tau_ms": 0.5000000000015073,
+      "Td_ms": 17.699482111213683,
+      "err_pct": 33.68021221983076
+    },
+    "fit2": {
+      "K": 0.9880818137385886,
+      "fn_hz": 9.694704684466899,
+      "zeta": 0.19213835303168186,
+      "Td_ms": 7.350196183670189,
+      "err_pct": 3.1022559896008595
+    }
+  },
+  "ramp_clean": {
+    "lag_ms": 10.0,
+    "gain": 1.00528641954489,
+    "bias_dps": 0.7305957356261769,
+    "bias_radps": 0.012751301087706822,
+    "fit": 89.11030093389276,
+    "err_rms": 29.117245619416362,
+    "err_max": 87.27273805389287,
+    "n_dropped": 1
+  },
+  "dropped_fault_samples": 1,
+  "rl_equivalent": {
+    "WHEEL_KD_current": 0.0019,
+    "wheel_effective_inertia_xml_kgm2": 3.633819868987364e-05,
+    "wheel_damping_xml_nms_rad": 1e-05,
+    "delay_steps_current": [
+      0,
+      2
+    ],
+    "G431_target_slew_radps2": 209.43951023931953,
+    "G431_target_slew_dps_per_s": 12000.0,
+    "WHEEL_FW_MAX_SPEED_current": 122.4,
+    "WHEEL_MAX_SPEED_current": 20.0,
+    "WHEEL_torque_limit_current_Nm": 0.048,
+    "current_P_only_tau_eq_ms": 19.02523491616421,
+    "WHEEL_KD_eq_from_fn_Nms_rad": 0.00220349144563105,
+    "WHEEL_KD_eq_from_model_bw_Nms_rad": 0.0033390138823476087,
+    "Td_ms": 7.350196183670189,
+    "Td_steps_at_5ms": 1.4700392367340378,
+    "RL_P_only_droop_at_frictionloss_current_radps": 0.9076504490024137
+  },
+  "not_identifiable": [
+    "WHEEL_FW_MAX_SPEED=122.4 rad/s: 最大测试指令450.0dps=7.85 rad/s, 远未到高速饱和",
+    "WHEEL_MAX_SPEED=20.0 rad/s: 测试范围未覆盖",
+    "WHEEL torque limit=±0.048 N·m: 反馈无电流/力矩, 无法辨识",
+    "wheel joint damping vs frictionloss: 只有闭环速度反馈, 无自由滑行/电流数据",
+    "tire/ground friction 1.2: 未做地面接触/打滑测试",
+    "RL PdVelocityAction为纯P一阶结构, 无法精确复现实测二阶欠阻尼谐振/超调",
+    "ramp 中连通超时样本已剔除(1个)"
+  ]
+}
