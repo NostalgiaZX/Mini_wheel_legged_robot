@@ -35,11 +35,11 @@ struct Param {
       0.05f;  // 当向心加速度大于此值时使用其矫偏
   const float r = 0.f;
 
-  // 传感器方向变换矩阵(对应不同安装方向，默认为I(3)) pitch yaw
+  // 传感器方向变换矩阵: 原始传感器系 -> 机体系(X前 Y左 Z上)
 #if ROBOT_NATIONAL_GOLD
-  const float R_imu[3][3] = {{1.0f, 0.0f, 0.0f},
-                             {0.0f, -1.0f, 0.0f},
-                             {0.0f, 0.0f, -1.0f}};
+  const float R_imu[3][3] = {{0.0f, -1.0f, 0.0f},
+                             {1.0f, 0.0f, 0.0f},
+                             {0.0f, 0.0f, 1.0f}};
 #else
 
   const float R_imu[3][3] = {{-1.0f, 0.0f, 0.0f},
