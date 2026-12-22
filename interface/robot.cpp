@@ -34,8 +34,11 @@
 CmsisView cmsis_view;
 SeggerRtt rtt_view(false);
 
-// 遥控器
+// 遥控器对象保留给 UART 回调使用, 控制路径暂时停用
 RC rc(RC_UART);
+
+// 调试变量: 调试器 Watch 中写 1 开始平衡, 写 0 取消平衡(急停)
+uint8_t debug_balance_enable = 0;
 
 // Mini轮腿控制逻辑
 // servos[0..3] = id1(fl)/id2(bl)/id3(fr)/id4(br), 对应左腿前/后、右腿前/后舵机
@@ -44,6 +47,7 @@ MiniWheelLegged mini_chassis(&g431_motor1, &g431_motor2, servos[0], servos[1],
 
 namespace {
 
+/*
 // 遥控器 -> RL指令。右拨杆UP=策略使能, 其余挡位/掉线=失能(急停)。
 // 摇杆量程±660, 映射到训练时的指令范围: vx±0.4m/s, wz±1.0rad/s, height 0.09~0.14m
 void UpdateCommandFromRc(void) {
@@ -55,24 +59,34 @@ void UpdateCommandFromRc(void) {
     return;
   }
   mini_chassis.enable_ = true;
-  mini_chassis.cmd_.vx = 0.4f * (float)rc.channel_.r_col / kChMax;
+  //mini_chassis.cmd_.vx = 0.4f * (float)rc.channel_.r_col / kChMax;
   // 摇杆右推(r_row>0)期望右转, 而 wz 以左转(逆时针)为正, 故取负
-  mini_chassis.cmd_.wz = -1.0f * (float)rc.channel_.r_row / kChMax;
+  //mini_chassis.cmd_.wz = -1.0f * (float)rc.channel_.r_row / kChMax;
   // 左摇杆上下调高度: 中位0.115m, 上下各±0.025m(即0.09~0.14m)
-  mini_chassis.cmd_.height =
-      0.115f + 0.025f * (float)rc.channel_.l_col / kChMax;
+  //mini_chassis.cmd_.height =0.115f + 0.025f * (float)rc.channel_.l_col / kChMax;
+  mini_chassis.cmd_.vx = 0.f;
+  // 摇杆右推(r_row>0)期望右转, 而 wz 以左转(逆时针)为正, 故取负
+  mini_chassis.cmd_.wz = 0.f;
+  // 左摇杆上下调高度: 中位0.115m, 上下各±0.025m(即0.09~0.14m)
+  mini_chassis.cmd_.height =0.115f;
 }
+*/
 
 }  // namespace
 
 /* FreeRTOS tasks-----------------------------------------------------------*/
 void controlTask(void const* argument) {
-  rc.init();
+  //rc.init();
   mini_chassis.Init();
+  // 无遥控器调试: 固定零速度指令, 高度0.115m
+  mini_chassis.cmd_.vx = 0.f;
+  mini_chassis.cmd_.wz = 0.f;
+  mini_chassis.cmd_.height = 0.05f;
   uint32_t last_wake = osKernelSysTick();
   for (;;) {
-    rc.handle();
-    UpdateCommandFromRc();
+    // 遥控器控制暂时停用
+    // rc.handle();
+    // UpdateCommandFromRc();
     mini_chassis.Handle(HAL_GetTick());
     osDelayUntil(&last_wake, 5);
   }

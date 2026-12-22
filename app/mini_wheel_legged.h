@@ -24,7 +24,6 @@ class MiniWheelLegged {
   // 运行状态机
   enum State : uint8_t {
     kIdle,     // 失能: 舵机保持蹲姿, 轮子断电
-    kStandUp,  // 起立: 舵机从当前角斜坡到站姿内角 120deg, 轮子停
     kRunning,  // 策略接管
   };
 
@@ -65,7 +64,6 @@ class MiniWheelLegged {
   // 外部(遥控/上位机)写入指令
   Command cmd_{};
   // 置false可随时切回kIdle(急停)
-  bool enable_ = false;
 
   // 观测/动作/状态公开, 方便调试时直接查看(RTT/CMSIS view等)
   Observation obs_{};
@@ -99,8 +97,6 @@ class MiniWheelLegged {
   bool policy_phase_ = false;   // 5ms 调用的二分频标志
   bool prev_valid_ = false;     // 上一拍腿观测是否有效(用于差分)
   float prev_leg_pos_[kLegNum]{};
-  float standup_target_deg_[kLegNum]{};
-  uint32_t standup_ticks_ = 0;
 };
 
 #endif  // MINI_WHEEL_LEGGED_H

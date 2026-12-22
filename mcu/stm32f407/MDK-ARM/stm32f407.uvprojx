@@ -794,6 +794,11 @@
               <FileType>8</FileType>
               <FilePath>..\..\..\app\wheel_ident.cpp</FilePath>
             </File>
+            <File>
+              <FileName>rl_policy.cpp</FileName>
+              <FileType>8</FileType>
+              <FilePath>..\..\..\app\rl_policy.cpp</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

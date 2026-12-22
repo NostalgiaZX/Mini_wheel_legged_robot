@@ -136,7 +136,7 @@ IMU(四元数/机体角速度) + G431(轮速 dps) + ST3215(五连杆内角 deg)
 
 ### 运行状态机
 
-`kIdle`（舵机蹲姿 150°、轮停） → `kStandUp`（40 °/s 斜坡到站姿 120°） → `kRunning`（策略接管）。
+`kIdle`（舵机蹲姿 150°、轮停） → `kRunning`（策略接管）。
 
 遥控器右拨杆 **UP** 使能，其余挡位或掉线立即回到 `kIdle`；机体系重力 z 分量 > −0.5
 （倾斜约 60° 以上）或轮电机掉线同样判定为失效。摇杆映射见 `interface/robot.cpp`
@@ -163,7 +163,9 @@ python tools/export_policy.py <checkpoint.pt> <本仓库>/app
 
 1. `kWheelFwdSign[]`：`targetSpeed() > 0` 时该轮是否驱动车体前进
 2. `kImuAxisMap[] / kImuAxisSign[]`：IMU 机体系与策略机体系（X 前 / Y 左 / Z 上）的轴映射。
-   复核办法：平放时 `obs_.gravity_b ≈ (0,0,-1)`；低头时 `[0]` 变正；右倾时 `[1]` 变正
+   复核办法：平放时 `obs_.gravity_b ≈ (0,0,-1)`；低头时 `[0]` 变正；右倾时 `[1]` 变负
+   `R_imu` 已按实测标定到机体系（`[[0,-1,0],[1,0,0],[0,0,1]]`），`kImuAxisMap` /
+   `kImuAxisSign` 保持恒等映射
 
 另外舵机零位偏移 `app/servo.h` 的 `kServoAngleOffsetDeg[]` 必须已标定，
 否则内角读数整体偏移，策略观测会直接跑偏。

@@ -15,7 +15,7 @@
 #include "app/motor_monitor.h"
 #include "app/st3215.h"
 #include "main.h"
-
+extern uint8_t debug_balance_enable;
 namespace {
 
 constexpr float kPi = 3.14159265358979f;
@@ -41,25 +41,20 @@ constexpr float kWheelObsScale = 0.1f;
 // 控制周期: Handle() 5ms, 策略 10ms(= 训练的 decimation=2 @ 200Hz 物理步)
 constexpr float kPolicyDt = 0.01f;
 
-// 起立斜坡速度(deg/s)与超时
-constexpr float kStandUpRateDps = 40.f;
-constexpr uint32_t kStandUpMaxTicks = 400;  // 2s @5ms
-
 // 安全阈值: 机体系重力 z 分量, 直立为 -1; 倾斜超过约 60deg 判定摔倒
-constexpr float kFallGravityZ = -0.5f;
+constexpr float kFallGravityZ = -0.8f;
 
 // ---------------------------------------------------------------------------
 // 硬件约定(装配相关, 换机或改线序后必须复核)
 // ---------------------------------------------------------------------------
-// 1) 轮电机正方向: targetSpeed()>0 时该轮是否驱动车体前进。若上电后发现车体
-//    朝指令反方向跑, 把对应项取反即可(顺序 右/左)。
-constexpr float kWheelFwdSign[MiniWheelLegged::kWheelNum] = {+1.f, -1.f};
+// 1) 轮电机正方向: targetSpeed()>0 时该轮是否驱动车体前进。实测 targetSpeed()>0
+//    左轮前进、右轮后退, 故取 -1 使右轮正目标对应前进(顺序 右/左)。
+constexpr float kWheelFwdSign[MiniWheelLegged::kWheelNum] = {-1.f, +1.f};
 //
 // 2) IMU 机体系 -> 策略机体系(X前 Y左 Z上)的轴映射。
-//    imu_monitor.cpp 的 R_imu 已把传感器系转到机体系, 这里只处理机体系本身与
-//    训练用 MJCF base 系的差异。默认认为两者一致(恒等映射)。
-//    复核方法: 平放时 obs_.gravity_b 应≈(0,0,-1); 机头下压(低头)时 [0] 变正;
-//    车体右倾时 [1] 变正; 绕Z左转(逆时针)时 imu wz 为正。
+//    imu_monitor.cpp 的 R_imu 已按实测标定到机体系, 这里保持恒等。
+//    复核方法: 平放时 obs_.gravity_b 应≈(0,0,-1); 低头时 [0] 变正;
+//    车体右倾时 [1] 变负; 绕Z左转(逆时针)时 imu wz 为正。
 constexpr uint8_t kImuAxisMap[3] = {0, 1, 2};
 constexpr float kImuAxisSign[3] = {+1.f, +1.f, +1.f};
 
@@ -175,20 +170,16 @@ void MiniWheelLegged::RlPolicy(uint32_t tick_ms) {
   (void)tick_ms;
 
   // ---- 状态机 ----
-  const bool want_run = enable_ && SafetyOk();
+  const bool want_run = SafetyOk();
   if (!want_run) {
     state_ = kIdle;
   } else if (state_ == kIdle) {
-    // 从蹲姿起立: 记录当前角, 斜坡到站姿
-    state_ = kStandUp;
-    standup_ticks_ = 0;
-    for (uint8_t i = 0; i < kLegNum; i++) {
-      standup_target_deg_[i] = legs_[i]->target_angle_deg_;
-    }
+    state_ = kRunning;
+    policy_phase_ = false;
+    prev_valid_ = false;
     for (uint8_t i = 0; i < kRlNumAct; i++) {
       act_[i] = 0.f;
     }
-    prev_valid_ = false;
   }
 
   if (state_ == kIdle) {
@@ -200,34 +191,6 @@ void MiniWheelLegged::RlPolicy(uint32_t tick_ms) {
     }
     prev_valid_ = false;
     policy_phase_ = false;
-    return;
-  }
-
-  if (state_ == kStandUp) {
-    // 每 5ms 推进一次斜坡
-    bool done = true;
-    for (uint8_t i = 0; i < kLegNum; i++) {
-      const float step = kStandUpRateDps * 0.005f;
-      const float err = kLegHomeDeg - standup_target_deg_[i];
-      if (fabsf(err) <= step) {
-        standup_target_deg_[i] = kLegHomeDeg;
-      } else {
-        standup_target_deg_[i] += (err > 0.f ? step : -step);
-        done = false;
-      }
-      ctrl_.leg_angle_deg[i] = standup_target_deg_[i];
-    }
-    for (uint8_t i = 0; i < kWheelNum; i++) {
-      ctrl_.wheel_speed_dps[i] = 0.f;
-    }
-    if (++standup_ticks_ >= kStandUpMaxTicks) {
-      done = true;  // 超时也放行, 避免卡死(舵机读数异常时)
-    }
-    if (done) {
-      state_ = kRunning;
-      policy_phase_ = false;
-      prev_valid_ = false;
-    }
     return;
   }
 
@@ -294,6 +257,9 @@ void MiniWheelLegged::RlPolicy(uint32_t tick_ms) {
 }
 
 void MiniWheelLegged::ApplyControlVector() {
+  if (debug_balance_enable == 0) {
+    return;
+  }
   for (uint8_t i = 0; i < kWheelNum; i++) {
     wheels_[i]->targetSpeed() = kWheelFwdSign[i] * ctrl_.wheel_speed_dps[i];
   }
