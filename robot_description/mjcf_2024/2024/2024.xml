@@ -1,0 +1,114 @@
+<mujoco model="2024">
+  <compiler angle="radian" meshdir="meshes/" inertiafromgeom="auto" inertiagrouprange="3 3" />
+  <option timestep="0.002" integrator="implicit"/>
+  <default>
+    <joint damping="0.0005" armature="0.0001"/>
+  </default>
+  <asset>
+    <mesh name="base_body_collision" file="base_body_collision.stl" />
+    <mesh name="link1_servorf_collision" file="link1_servorf_collision.stl" />
+    <mesh name="link2_servorb_collision" file="link2_servorb_collision.stl" />
+    <mesh name="link3_servolf_collision" file="link3_servolf_collision.stl" />
+    <mesh name="link4_servolb_collision" file="link4_servolb_collision.stl" />
+    <mesh name="link5_followrf_collision" file="link5_followrf_collision.stl" />
+    <mesh name="link6_followrb_collision" file="link6_followrb_collision.stl" />
+    <mesh name="link7_followlf_collision" file="link7_followlf_collision.stl" />
+    <mesh name="link8_followlb_collision" file="link8_followlb_collision.stl" />
+    <mesh name="link9_wheelr_collision" file="link9_wheelr_collision.stl" />
+    <mesh name="link10_wheell_collision" file="link10_wheell_collision.stl" />
+    <material name="base_body_mat" rgba="1 1 1 1" specular="0" />
+    <material name="link1_servorf_mat" rgba="1 1 1 1" specular="0" />
+    <material name="link2_servorb_mat" rgba="1 1 1 1" specular="0" />
+    <material name="link3_servolf_mat" rgba="1 1 1 1" specular="0" />
+    <material name="link4_servolb_mat" rgba="1 1 1 1" specular="0" />
+    <material name="link5_followrf_mat" rgba="0.77647059 0.75686275 0.7372549 1" specular="0" />
+    <material name="link6_followrb_mat" rgba="0.77647059 0.75686275 0.7372549 1" specular="0" />
+    <material name="link7_followlf_mat" rgba="1 1 1 1" specular="0" />
+    <material name="link8_followlb_mat" rgba="1 1 1 1" specular="0" />
+    <material name="link9_wheelr_mat" rgba="0.69803922 0.69803922 0.69803922 1" specular="0" />
+    <material name="link10_wheell_mat" rgba="0.77647059 0.75686275 0.7372549 1" specular="0" />
+  </asset>
+
+  <worldbody>
+    <body name="base_body" pos="0 0 0.13">
+      <freejoint name="root"/>
+      <site name="imu" pos="0 0 0"/>
+      <inertial pos="-0.01157972 -0.000046 0.02862505" mass="1.0" fullinertia="0.004201314 0.003660394 0.006443294 -1.68281e-06 -0.000172633 -1.341293e-06"/>
+      <geom pos="0 0 0" group="1" contype="0" conaffinity="0" mass="0" material="base_body_mat" type="mesh" mesh="base_body_collision" />
+      <geom pos="0 0 0" rgba="0.9372549019607843 0.26666666666666666 0.26666666666666666 1" group="3" contype="1" conaffinity="1" type="mesh" mesh="base_body_collision" />
+      <body name="link1_servorf" pos="0.02999774 -0.0958 0.0330126">
+        <joint name="joint3_servorf" type="hinge" axis="0 -1 0" limited="true" range="0 1.047" armature="0.011" damping="0.02" frictionloss="0.08"/>
+        <inertial pos="0 0.00255722 -0.02928031" mass="0.00704" fullinertia="0.00000408 0.0000044 3.5e-7 0 0 1e-8"/>
+        <geom pos="0 0 0" group="1" contype="0" conaffinity="0" mass="0" material="link1_servorf_mat" type="mesh" mesh="link1_servorf_collision" />
+        <geom pos="0 0 0" rgba="0.9372549019607843 0.26666666666666666 0.26666666666666666 1" group="3" contype="0" conaffinity="0" type="mesh" mesh="link1_servorf_collision" />
+        <body name="link5_followrf" pos="0 -0.008 -0.065">
+          <joint name="joint5_followrf" type="hinge" axis="0 -1 0"/>
+          <inertial pos="-0.008709 0.00514322 -0.02463269" mass="0.01616302" fullinertia="0.00001813 0.00002055 0.00000288 -1e-7 -0.00000616 -2.7e-7"/>
+          <geom pos="0 0 0" group="1" contype="0" conaffinity="0" mass="0" material="link5_followrf_mat" type="mesh" mesh="link5_followrf_collision" />
+          <geom pos="0 0 0" rgba="0.9372549019607843 0.26666666666666666 0.26666666666666666 1" group="3" contype="0" conaffinity="0" type="mesh" mesh="link5_followrf_collision" />
+          <body name="link9_wheelr" pos="-0.02999796 -0.0422 -0.08485354">
+            <joint name="joint1_wheelr" type="hinge" axis="0 1 0" limited="false" armature="1e-5" damping="1e-5" frictionloss="1e-6"/>
+            <inertial pos="0.00001442 0.02377975 -0.00000963" mass="0.10213358" fullinertia="0.000029491280776022288 0.00002633819868987364 0.000029503002270766337 -2.3442989488094027e-8 1.1721494744047014e-8 1.1721494744047014e-8"/>
+            <geom pos="0 0 0" group="1" contype="0" conaffinity="0" mass="0" material="link9_wheelr_mat" type="mesh" mesh="link9_wheelr_collision" />
+            <geom name="wheelr_col" type="cylinder" fromto="0 0.009 0 0 0.053 0" size="0.028" friction="1.2 0.005 0.0001" condim="3" group="3" rgba="0.2 0.2 0.2 1"/>
+          </body>
+        </body>
+      </body>
+      <body name="link2_servorb" pos="-0.02999774 -0.1018 0.0330126">
+        <joint name="joint4_servorb" type="hinge" axis="0 1 0" limited="true" range="0 1.047" armature="0.011" damping="0.02" frictionloss="0.08"/>
+        <inertial pos="0 0.00244278 -0.02928031" mass="0.00704" fullinertia="0.00000408 0.0000044 3.5e-7 0 0 -1e-8"/>
+        <geom pos="0 0 0" group="1" contype="0" conaffinity="0" mass="0" material="link2_servorb_mat" type="mesh" mesh="link2_servorb_collision" />
+        <geom pos="0 0 0" rgba="0.9372549019607843 0.26666666666666666 0.26666666666666666 1" group="3" contype="0" conaffinity="0" type="mesh" mesh="link2_servorb_collision" />
+        <body name="link6_followrb" pos="0 0.013 -0.065">
+          <joint name="joint6_followrb" type="hinge" axis="0 1 0"/>
+          <inertial pos="0.00870901 -0.00514318 -0.02463269" mass="0.01616302" fullinertia="0.00001813 0.00002055 0.00000288 -1e-7 0.00000616 2.7e-7"/>
+          <geom pos="0 0 0" group="1" contype="0" conaffinity="0" mass="0" material="link6_followrb_mat" type="mesh" mesh="link6_followrb_collision" />
+          <geom pos="0 0 0" rgba="0.9372549019607843 0.26666666666666666 0.26666666666666666 1" group="3" contype="0" conaffinity="0" type="mesh" mesh="link6_followrb_collision" />
+        </body>
+      </body>
+      <body name="link4_servolb" pos="-0.02999774 0.1018 0.0330126">
+        <joint name="joint7_servolb" type="hinge" axis="0 -1 0" limited="true" range="-1.047 0" armature="0.011" damping="0.02" frictionloss="0.08"/>
+        <inertial pos="0 -0.00244278 -0.02928031" mass="0.00704" fullinertia="0.00000408 0.0000044 3.5e-7 0 0 1e-8"/>
+        <geom pos="0 0 0" group="1" contype="0" conaffinity="0" mass="0" material="link4_servolb_mat" type="mesh" mesh="link4_servolb_collision" />
+        <geom pos="0 0 0" rgba="0.9372549019607843 0.26666666666666666 0.26666666666666666 1" group="3" contype="0" conaffinity="0" type="mesh" mesh="link4_servolb_collision" />
+        <body name="link8_followlb" pos="0 -0.013 -0.065">
+          <joint name="joint9_followlb" type="hinge" axis="0 -1 0"/>
+          <inertial pos="0.00870763 0.00514322 -0.02463318" mass="0.01616302" fullinertia="0.00001813 0.00002055 0.00000288 1e-7 0.00000616 -2.7e-7"/>
+          <geom pos="0 0 0" group="1" contype="0" conaffinity="0" mass="0" material="link8_followlb_mat" type="mesh" mesh="link8_followlb_collision" />
+          <geom pos="0 0 0" rgba="0.9372549019607843 0.26666666666666666 0.26666666666666666 1" group="3" contype="0" conaffinity="0" type="mesh" mesh="link8_followlb_collision" />
+        </body>
+      </body>
+      <body name="link3_servolf" pos="0.02999774 0.0958 0.0330126">
+        <joint name="joint8_servolf" type="hinge" axis="0 1 0" limited="true" range="-1.047 0" armature="0.011" damping="0.02" frictionloss="0.08"/>
+        <inertial pos="0 -0.00255722 -0.02928031" mass="0.00704" fullinertia="0.00000408 0.0000044 3.5e-7 0 0 -1e-8"/>
+        <geom pos="0 0 0" group="1" contype="0" conaffinity="0" mass="0" material="link3_servolf_mat" type="mesh" mesh="link3_servolf_collision" />
+        <geom pos="0 0 0" rgba="0.9372549019607843 0.26666666666666666 0.26666666666666666 1" group="3" contype="0" conaffinity="0" type="mesh" mesh="link3_servolf_collision" />
+        <body name="link7_followlf" pos="0 0.008 -0.065">
+          <joint name="joint10_followlf" type="hinge" axis="0 1 0"/>
+          <inertial pos="-0.01026295 -0.00522271 -0.02903305" mass="0.01371356" fullinertia="0.00001629 0.00001857 0.00000257 1.1e-7 -0.00000554 3e-7"/>
+          <geom pos="0 0 0" group="1" contype="0" conaffinity="0" mass="0" material="link7_followlf_mat" type="mesh" mesh="link7_followlf_collision" />
+          <geom pos="0 0 0" rgba="0.9372549019607843 0.26666666666666666 0.26666666666666666 1" group="3" contype="0" conaffinity="0" type="mesh" mesh="link7_followlf_collision" />
+          <body name="link10_wheell" pos="-0.02999774 0.0422 -0.08485361">
+            <joint name="joint2_wheell" type="hinge" axis="0 -1 0" limited="false" armature="1e-5" damping="1e-5" frictionloss="1e-6"/>
+            <inertial pos="0.00000157 -0.02377974 0.00001725" mass="0.10213358" fullinertia="0.00002951472376551038 0.00002633819868987364 0.000029491280776022288 1.1721494744047014e-8 0 2.3442989488094027e-8"/>
+            <geom pos="0 0 0" group="1" contype="0" conaffinity="0" mass="0" material="link10_wheell_mat" type="mesh" mesh="link10_wheell_collision" />
+            <geom name="wheell_col" type="cylinder" fromto="0 -0.053 0 0 -0.009 0" size="0.028" friction="1.2 0.005 0.0001" condim="3" group="3" rgba="0.2 0.2 0.2 1"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <equality>
+    <connect name="loop_r" body1="link9_wheelr"  body2="link6_followrb" anchor="0 0 0" solref="0.005 1"/>
+    <connect name="loop_l" body1="link10_wheell" body2="link8_followlb" anchor="0 0 0" solref="0.005 1"/>
+  </equality>
+  <!-- 力矩电机: 顺序 = 动作/ctrl 顺序(先轮后腿)。PD 在 env 里算, ctrl 即力矩(N·m), forcerange 为扭矩上限 -->
+  <actuator>
+    <motor name="wheelr" joint="joint1_wheelr" gear="1" ctrlrange="-0.025 0.025" forcerange="-0.025 0.025"/>
+    <motor name="wheell" joint="joint2_wheell" gear="1" ctrlrange="-0.025 0.025" forcerange="-0.025 0.025"/>
+    <motor name="servorf" joint="joint3_servorf" gear="1" ctrlrange="-2.94 2.94" forcerange="-2.94 2.94"/>
+    <motor name="servorb" joint="joint4_servorb" gear="1" ctrlrange="-2.94 2.94" forcerange="-2.94 2.94"/>
+    <motor name="servolb" joint="joint7_servolb" gear="1" ctrlrange="-2.94 2.94" forcerange="-2.94 2.94"/>
+    <motor name="servolf" joint="joint8_servolf" gear="1" ctrlrange="-2.94 2.94" forcerange="-2.94 2.94"/>
+  </actuator>
+</mujoco>

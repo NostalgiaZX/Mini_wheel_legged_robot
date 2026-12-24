@@ -1,0 +1,2157 @@
+{
+  "capture_date": "2026-12-22",
+  "source": {
+    "servo_log": "servo_id_log.bin",
+    "wheel_log": "wheel_id_log.bin",
+    "servo_result": "servo/servo_rl_params.json",
+    "wheel_result": "wheel/wheel_rl_params.json"
+  },
+  "servo": {
+    "robot_project": "mini-wheellegged-robot",
+    "log_file": "D:\\project\\WHEELLEGGED\\Wheel-Legged-Robot-2026\\servo_id_log.bin",
+    "log_format_version": 3,
+    "rl_config": {
+      "source": "rl_repo",
+      "rl_repo": "D:\\project\\WHEELLEGGED\\mini-wheellegged-robot",
+      "env_cfg_path": "D:\\project\\WHEELLEGGED\\mini-wheellegged-robot\\rl\\mini_wlr\\env_cfg.py",
+      "xml_path": "D:\\project\\WHEELLEGGED\\mini-wheellegged-robot\\robot_description\\mjcf_2024\\2024\\2024.xml",
+      "env": {
+        "SERVO_KP": 5.4,
+        "SERVO_KD": 0.05,
+        "SIM_DT": 0.005,
+        "SERVO_DELAY_STEPS": [
+          6,
+          10
+        ],
+        "WHEEL_DELAY_STEPS": [
+          2,
+          3
+        ],
+        "DELAY_RESAMPLE_STEPS": 4000,
+        "HEIGHT_RANGE": [
+          0.09,
+          0.14
+        ],
+        "WHEEL_KD": 0.0019,
+        "WHEEL_FW_MAX_SPEED": 122.4,
+        "WHEEL_MAX_SPEED": 20.0,
+        "HOME_SERVO_Q": 0.5235987755982988,
+        "HOME_FOLLOW_Q": 0.9514,
+        "LEG_Q_RANGE": 1.0471975511965976,
+        "LEG_ACT": "joint[3478]_servo(rf|rb|lb|lf)",
+        "WHEEL_ACT": "joint[12]_wheel[rl]",
+        "_observations": {
+          "projected_gravity": {
+            "noise": [
+              -0.03,
+              0.03
+            ],
+            "scale": 1.0
+          },
+          "pitch_rate": {
+            "noise": [
+              -0.1,
+              0.1
+            ],
+            "scale": 1.0
+          },
+          "leg_pos": {
+            "noise": [
+              -0.01,
+              0.01
+            ],
+            "scale": 1.0
+          },
+          "leg_vel": {
+            "noise": [
+              -0.5,
+              0.5
+            ],
+            "scale": 1.0
+          },
+          "wheel_vel": {
+            "noise": [
+              -0.4,
+              0.4
+            ],
+            "scale": 0.1
+          }
+        },
+        "_randomizations": {
+          "wheel_friction_range": [
+            0.3,
+            1.5
+          ],
+          "ground_friction_range": [
+            0.05,
+            0.05
+          ],
+          "base_mass_alpha_range": [
+            -0.1,
+            0.1
+          ],
+          "base_com_offset_ranges": {
+            "0": [
+              -0.015,
+              0.015
+            ],
+            "1": [
+              -0.015,
+              0.015
+            ],
+            "2": [
+              -0.015,
+              0.015
+            ]
+          },
+          "servo_kp_scale_range": [
+            0.9,
+            1.1
+          ],
+          "servo_kd_scale_range": [
+            0.9,
+            1.1
+          ],
+          "servo_zero_drift_range": [
+            -0.03,
+            0.03
+          ],
+          "reset_pose_range": {
+            "roll": [
+              -0.05,
+              0.05
+            ],
+            "pitch": [
+              -0.1,
+              0.1
+            ],
+            "yaw": [
+              -3.14,
+              3.14
+            ],
+            "x": [
+              -0.2,
+              0.2
+            ],
+            "y": [
+              -0.2,
+              0.2
+            ],
+            "z": [
+              0.0,
+              0.01
+            ]
+          },
+          "push_velocity_range": {
+            "x": [
+              -0.3,
+              0.3
+            ],
+            "y": [
+              -0.2,
+              0.2
+            ],
+            "yaw": [
+              -0.5,
+              0.5
+            ]
+          }
+        },
+        "_action": {
+          "wheel_vel_kd": 0.0019,
+          "wheel_action_scale": 20.0,
+          "wheel_clip": 122.4,
+          "leg_action_kp": 5.4,
+          "leg_action_kd": 0.05,
+          "leg_action_scale": 0.5235987755982988,
+          "control_dt": 0.01
+        }
+      },
+      "servo_map": {
+        "1": {
+          "role": "fl",
+          "configured_direction": 1,
+          "joint": "joint8_servolf",
+          "armature_kgm2": 0.011,
+          "damping_xml_nms_rad": 0.78,
+          "frictionloss_xml_nm": 0.02,
+          "i_eff_mujoco_kgm2": 0.011668120808099473,
+          "forcerange_nm": [
+            -2.94,
+            2.94
+          ],
+          "ctrlrange_nm": [
+            -2.94,
+            2.94
+          ]
+        },
+        "2": {
+          "role": "bl",
+          "configured_direction": -1,
+          "joint": "joint7_servolb",
+          "armature_kgm2": 0.011,
+          "damping_xml_nms_rad": 0.78,
+          "frictionloss_xml_nm": 0.02,
+          "i_eff_mujoco_kgm2": 0.011690210939390398,
+          "forcerange_nm": [
+            -2.94,
+            2.94
+          ],
+          "ctrlrange_nm": [
+            -2.94,
+            2.94
+          ]
+        },
+        "4": {
+          "role": "fr",
+          "configured_direction": -1,
+          "joint": "joint3_servorf",
+          "armature_kgm2": 0.011,
+          "damping_xml_nms_rad": 0.78,
+          "frictionloss_xml_nm": 0.02,
+          "i_eff_mujoco_kgm2": 0.011678422456422437,
+          "forcerange_nm": [
+            -2.94,
+            2.94
+          ],
+          "ctrlrange_nm": [
+            -2.94,
+            2.94
+          ]
+        },
+        "3": {
+          "role": "br",
+          "configured_direction": 1,
+          "joint": "joint4_servorb",
+          "armature_kgm2": 0.011,
+          "damping_xml_nms_rad": 0.78,
+          "frictionloss_xml_nm": 0.02,
+          "i_eff_mujoco_kgm2": 0.011690402640130899,
+          "forcerange_nm": [
+            -2.94,
+            2.94
+          ],
+          "ctrlrange_nm": [
+            -2.94,
+            2.94
+          ]
+        }
+      },
+      "wheel_inertia": {
+        "joint1_wheelr": {
+          "body": "link9_wheelr",
+          "axis_inertia_kgm2": 2.6338229398714174e-05,
+          "armature_kgm2": 1e-05,
+          "damping_nms_rad": 1e-05,
+          "frictionloss_nm": 1e-06,
+          "total_inertia_kgm2": 3.633822939871417e-05,
+          "forcerange_nm": [
+            -0.048,
+            0.048
+          ],
+          "ctrlrange_nm": [
+            -0.048,
+            0.048
+          ]
+        },
+        "joint2_wheell": {
+          "body": "link10_wheell",
+          "axis_inertia_kgm2": 2.6338229332746096e-05,
+          "armature_kgm2": 1e-05,
+          "damping_nms_rad": 1e-05,
+          "frictionloss_nm": 1e-06,
+          "total_inertia_kgm2": 3.6338229332746095e-05,
+          "forcerange_nm": [
+            -0.048,
+            0.048
+          ],
+          "ctrlrange_nm": [
+            -0.048,
+            0.048
+          ]
+        }
+      },
+      "servo_effective_inertia": {
+        "joint3_servorf": 0.011678422456422437,
+        "joint4_servorb": 0.011690402640130899,
+        "joint7_servolb": 0.011690210939390398,
+        "joint8_servolf": 0.011668120808099473
+      }
+    },
+    "control_range_deg": [
+      90.0,
+      150.0
+    ],
+    "center_deg": 120.0,
+    "present_mask": 15,
+    "experiment_conditions": {
+      "mounted_linkage": true,
+      "all_servos_powered_and_sync_commanded": true,
+      "unloaded_baseline": false,
+      "posture": "四舵机中位120deg保持, 逐舵机阶跃±10deg(100Hz)/多正弦0.5~8Hz/斜坡90..150deg",
+      "body_support": "机体固定/轮悬空, 五连杆与轮装机",
+      "closed_loop_includes_linkage": true,
+      "load_feedback_includes_linkage_wheel_gravity_friction_inertia": true
+    },
+    "quantization": {
+      "position_lsb_deg": 0.087,
+      "position_lsb_rad": 0.0015184364492350666,
+      "speed_unit_rpm": 0.732,
+      "control_sample_period_us": 10000
+    },
+    "servos": {
+      "1": {
+        "servo_id": 1,
+        "role": "fl",
+        "rl_joint": "joint8_servolf",
+        "direction": 1,
+        "offset_deg": 274.24,
+        "control_range_deg": [
+          90.0,
+          150.0
+        ],
+        "center_deg": 120.0,
+        "closed_loop": {
+          "arx_fit_pct": 99.4582002744715,
+          "dc_gain": 0.915025993899497,
+          "fn_hz": 1.2798141345531167,
+          "zeta": 0.5988987903725872,
+          "arx": {
+            "d": 6,
+            "delay_ms": 60.0,
+            "a1": 1.9020133211193173,
+            "a2": -0.9081746173184566,
+            "b1": 0.0028915133552777084,
+            "b2": 0.002746232823048922,
+            "bias": 0.0021080554997177457,
+            "fit": 99.4582002744715,
+            "dc_gain": 0.915025993899497,
+            "poles": [
+              {
+                "real": 0.9510066605596585,
+                "imag": 0.061326575720667006
+              },
+              {
+                "real": 0.9510066605596585,
+                "imag": -0.061326575720667006
+              }
+            ],
+            "fn_hz": 1.2798141345531167,
+            "zeta": 0.5988987903725872,
+            "s_poles": [
+              {
+                "real": -4.815930452395937,
+                "imag": 6.4396793553511
+              },
+              {
+                "real": -4.815930452395937,
+                "imag": -6.4396793553511
+              }
+            ]
+          },
+          "steps": [
+            {
+              "t_s": 0.41,
+              "from_deg": 119.64000000000001,
+              "to_deg": 129.64000000000004,
+              "onset_ms": 70.0,
+              "rise_ms": 180.0,
+              "overshoot_pct": 0.0,
+              "settle_ms": 320.0
+            },
+            {
+              "t_s": 1.21,
+              "from_deg": 129.64000000000004,
+              "to_deg": 110.15000000000003,
+              "onset_ms": 90.0,
+              "rise_ms": 230.0,
+              "overshoot_pct": 1.5631940186722204e-13,
+              "settle_ms": 420.0
+            },
+            {
+              "t_s": 2.0,
+              "from_deg": 110.15,
+              "to_deg": 119.21200000000003,
+              "onset_ms": 80.0,
+              "rise_ms": 160.0,
+              "overshoot_pct": 4.723019201059017,
+              "settle_ms": 400.0
+            }
+          ],
+          "slew": {
+            "slew_max_dps": 57.4000000000035,
+            "slew_min_dps": -84.20999999999663
+          },
+          "multisine": {
+            "1": {
+              "frf_low_gain": 0.8151060740594691,
+              "frf_freq_range_hz": [
+                0.5,
+                8.0
+              ],
+              "bw_from_points_hz": 3.534069098128907,
+              "repeatability": 0.887046094006201,
+              "fit1": {
+                "K": 0.10000000000000002,
+                "tau_ms": 999.9999762456085,
+                "Td_ms": 3.2275016042246737e-29,
+                "err_pct": 99.07903191187198
+              },
+              "fit2": {
+                "K": 0.538030645393583,
+                "fn_hz": 2.6388106875012824,
+                "zeta": 0.3079001433737862,
+                "Td_ms": 42.85968431888863,
+                "err_pct": 38.10384952573615
+              },
+              "position_pp_deg": 4.690000000000012,
+              "target_pp_deg": 5.829999999999998,
+              "zero_diff_fraction": 0.374749498997996
+            }
+          },
+          "ramp": {
+            "lag_ms": 100.0,
+            "gain": 0.9882751046842945,
+            "bias_deg": 0.44378554068620446,
+            "fit": 92.11696389177389,
+            "err_rms": 4.343794830395587,
+            "err_max": 7.465000000000003
+          },
+          "frf_td_ms": 42.85968431888863
+        },
+        "load_feedback": {
+          "torque_scale_nm_per_1000units": 2.94,
+          "j_eff_kgm2": 0.01328660802308623,
+          "j_fit_r2": 0.9959910214059228,
+          "j_fit_samples": 284,
+          "viscous_damping_nms_rad": 0.6098239907601471,
+          "coulomb_friction_nm": 0.0782548832854632,
+          "gravity_coeffs_nm_rel_poly": [
+            0.0236125392014489,
+            0.016626330931949762,
+            0.19111595224088312,
+            -0.3904925132182373
+          ],
+          "gravity_torque_center_nm": 0.0236125392014489,
+          "gravity_torque_range_nm": [
+            0.023278544991330512,
+            0.06602111511137995
+          ],
+          "drag_torque_const_speed_nm": 0.5363669525208287,
+          "drag_positive_nm": 0.5286747631345599,
+          "drag_negative_nm": 0.5440591419070975,
+          "const_speed_radps": 0.7487462491055599,
+          "drag_equiv_viscous_nms_rad": 0.7163534417188252,
+          "peak_abs_torque_nm": 1.02312,
+          "peak_abs_load_units": 348.0,
+          "load_saturated": false,
+          "saturation_fraction": 0.0,
+          "j_eff_interpretation": "舵机关节装机等效惯量(含五连杆+被动关节+轮), 不是空载舵机armature",
+          "drag_interpretation": "已分离为粘滞阻尼 b*omega、库仑摩擦 tau_c*sign(omega) 与角度相关重力矩多项式",
+          "note": "负载换算按1000unit=load_full_nm; 未拆连杆时重力/摩擦为整机等效量, 无法区分舵机内部与连杆/轮贡献"
+        },
+        "rl_equivalent": {
+          "role": "fl",
+          "rl_joint": "joint8_servolf",
+          "current_rl": {
+            "SERVO_KP": 5.4,
+            "SERVO_KD": 0.05,
+            "SIM_DT_s": 0.005,
+            "SERVO_DELAY_STEPS": [
+              6,
+              10
+            ],
+            "HOME_SERVO_Q": 0.5235987755982988,
+            "LEG_Q_RANGE": 1.0471975511965976
+          },
+          "xml_joint_params": {
+            "armature_kgm2": 0.011,
+            "damping_Nms_per_rad": 0.78,
+            "frictionloss_Nm": 0.02,
+            "servo_torque_limit_Nm": 2.94
+          },
+          "inertia_check": {
+            "mujoco_effective_inertia_kgm2": 0.011668120808099473,
+            "load_fit_j_eff_kgm2": 0.01328660802308623,
+            "ratio_load_over_mujoco": 1.1387101866363327,
+            "mujoco_inertia_source": "standing-pose constrained KKT (armature + links + passive + loop closure)"
+          },
+          "candidates": {
+            "from_step_arx_mujoco_inertia": {
+              "label": "step_arx",
+              "fn_hz": 1.2798141345531167,
+              "zeta": 0.5988987903725872,
+              "wn_radps": 8.041309366144901,
+              "inertia_used_kgm2": 0.011668120808099473,
+              "SERVO_KP_eq_Nm_per_rad": 0.7544916857382932,
+              "total_closed_loop_damping_Nms_per_rad": 0.1123857166439219,
+              "xml_damping_Nms_per_rad": 0.78,
+              "SERVO_KD_eq_unclipped_Nms_per_rad": -0.6676142833560781,
+              "SERVO_KD_eq_clamped_min0": 0.0,
+              "xml_damping_exceeds_measured_damping": true,
+              "note": "二阶闭环等效反推; 含XML joint damping; 负值说明XML damping已大于实测闭环总阻尼, 需降低XML damping或重新标定"
+            },
+            "from_multisine_mujoco_inertia": {
+              "label": "multisine_test1",
+              "fn_hz": 2.6388106875012824,
+              "zeta": 0.3079001433737862,
+              "wn_radps": 16.58013654013652,
+              "inertia_used_kgm2": 0.011668120808099473,
+              "SERVO_KP_eq_Nm_per_rad": 3.2075772345405236,
+              "total_closed_loop_damping_Nms_per_rad": 0.11913212994437593,
+              "xml_damping_Nms_per_rad": 0.78,
+              "SERVO_KD_eq_unclipped_Nms_per_rad": -0.6608678700556241,
+              "SERVO_KD_eq_clamped_min0": 0.0,
+              "xml_damping_exceeds_measured_damping": true,
+              "note": "二阶闭环等效反推; 含XML joint damping; 负值说明XML damping已大于实测闭环总阻尼, 需降低XML damping或重新标定"
+            },
+            "from_step_arx_load_inertia": {
+              "label": "step_arx_load_J_eff",
+              "fn_hz": 1.2798141345531167,
+              "zeta": 0.5988987903725872,
+              "wn_radps": 8.041309366144901,
+              "inertia_used_kgm2": 0.01328660802308623,
+              "SERVO_KP_eq_Nm_per_rad": 0.8591473682826132,
+              "total_closed_loop_damping_Nms_per_rad": 0.1279747603748583,
+              "xml_damping_Nms_per_rad": 0.78,
+              "SERVO_KD_eq_unclipped_Nms_per_rad": -0.6520252396251417,
+              "SERVO_KD_eq_clamped_min0": 0.0,
+              "xml_damping_exceeds_measured_damping": true,
+              "note": "二阶闭环等效反推; 含XML joint damping; 负值说明XML damping已大于实测闭环总阻尼, 需降低XML damping或重新标定"
+            },
+            "from_multisine_load_inertia": {
+              "label": "multisine_load_J_eff",
+              "fn_hz": 2.6388106875012824,
+              "zeta": 0.3079001433737862,
+              "wn_radps": 16.58013654013652,
+              "inertia_used_kgm2": 0.01328660802308623,
+              "SERVO_KP_eq_Nm_per_rad": 3.6525008713940914,
+              "total_closed_loop_damping_Nms_per_rad": 0.13565696992334417,
+              "xml_damping_Nms_per_rad": 0.78,
+              "SERVO_KD_eq_unclipped_Nms_per_rad": -0.6443430300766558,
+              "SERVO_KD_eq_clamped_min0": 0.0,
+              "xml_damping_exceeds_measured_damping": true,
+              "note": "二阶闭环等效反推; 含XML joint damping; 负值说明XML damping已大于实测闭环总阻尼, 需降低XML damping或重新标定"
+            }
+          },
+          "delay": {
+            "frf_td_ms": 42.85968431888863,
+            "frf_fit2_err_pct": 38.10384952573615,
+            "frf_td_steps_at_sim_dt": 8.571936863777726,
+            "arx_delay_ms": 60.0,
+            "arx_delay_steps_at_sim_dt": 12.0,
+            "step_onset_median_ms": 80.0,
+            "step_onset_median_steps_at_sim_dt": 16.0,
+            "ramp_lag_ms": 100.0,
+            "ramp_lag_steps_at_sim_dt": 20.0,
+            "current_env_delay_steps": [
+              6,
+              10
+            ],
+            "current_env_delay_ms_range": [
+              30.0,
+              50.0
+            ]
+          }
+        },
+        "identifiability": [
+          "舵机输出扭矩上限未饱和: 本次峰值1.02N·m < 假设满量程2.94N·m, 无法辨识真实扭矩上限",
+          "未拆连杆: 舵机内部摩擦/惯量与五连杆+被动关节+轮负载只能得到装机总等效量(J/b/tau_c/重力矩曲线)",
+          "负载换算假定1000unit=2.94N·m(XML forcerange); 未饱和时无法独立标定该比例",
+          "内环真实PID结构/限速/死区: 仅得到闭环等效二阶+延迟",
+          "被动关节摩擦与阻尼未单独辨识(需拆连杆或锁定被动关节)",
+          "编码器零点漂移/回差/迟滞: 无外部绝对角度基准, 无法单独辨识"
+        ]
+      },
+      "2": {
+        "servo_id": 2,
+        "role": "bl",
+        "rl_joint": "joint7_servolb",
+        "direction": -1,
+        "offset_deg": -240.65,
+        "control_range_deg": [
+          90.0,
+          150.0
+        ],
+        "center_deg": 120.0,
+        "closed_loop": {
+          "arx_fit_pct": 99.40079329915432,
+          "dc_gain": 0.9192451754730864,
+          "fn_hz": 1.2995801898877917,
+          "zeta": 0.6235954343042015,
+          "arx": {
+            "d": 7,
+            "delay_ms": 70.0,
+            "a1": 1.8968388295842384,
+            "a2": -0.9031745810821288,
+            "b1": 0.008018454395481933,
+            "b2": -0.0021943453980498573,
+            "bias": 0.002283807603706215,
+            "fit": 99.40079329915432,
+            "dc_gain": 0.9192451754730864,
+            "poles": [
+              {
+                "real": 0.9484194147921191,
+                "imag": 0.06062338432900927
+              },
+              {
+                "real": 0.9484194147921191,
+                "imag": -0.06062338432900927
+              }
+            ],
+            "fn_hz": 1.2995801898877917,
+            "zeta": 0.6235954343042015,
+            "s_poles": [
+              {
+                "real": -5.091970486008001,
+                "imag": 6.383359486781359
+              },
+              {
+                "real": -5.091970486008001,
+                "imag": -6.383359486781359
+              }
+            ]
+          },
+          "steps": [
+            {
+              "t_s": 0.41,
+              "from_deg": 119.64000000000001,
+              "to_deg": 129.64000000000004,
+              "onset_ms": 60.0,
+              "rise_ms": 180.0,
+              "overshoot_pct": 0.0,
+              "settle_ms": 320.0
+            },
+            {
+              "t_s": 1.21,
+              "from_deg": 129.64000000000004,
+              "to_deg": 110.06999999999998,
+              "onset_ms": 90.0,
+              "rise_ms": 230.0,
+              "overshoot_pct": 0.0,
+              "settle_ms": 430.0
+            },
+            {
+              "t_s": 2.0,
+              "from_deg": 110.07000000000001,
+              "to_deg": 119.27853333333339,
+              "onset_ms": 80.0,
+              "rise_ms": 150.0,
+              "overshoot_pct": 3.9253446078993477,
+              "settle_ms": 400.0
+            }
+          ],
+          "slew": {
+            "slew_max_dps": 59.20000000000391,
+            "slew_min_dps": -87.64999999999668
+          },
+          "multisine": {
+            "1": {
+              "frf_low_gain": 1.0789452502731798,
+              "frf_freq_range_hz": [
+                0.5,
+                8.0
+              ],
+              "bw_from_points_hz": 1.7907906151207913,
+              "repeatability": 0.7964429671256745,
+              "fit1": {
+                "K": 0.5504222579679409,
+                "tau_ms": 174.60060367212213,
+                "Td_ms": 49.99999999999999,
+                "err_pct": 76.9054792579754
+              },
+              "fit2": {
+                "K": 0.40848870581781943,
+                "fn_hz": 2.770843418961972,
+                "zeta": 0.2563820981249606,
+                "Td_ms": 27.835510317480402,
+                "err_pct": 54.77218092518253
+              },
+              "position_pp_deg": 4.959999999999994,
+              "target_pp_deg": 5.829999999999998,
+              "zero_diff_fraction": 0.3687374749498998
+            }
+          },
+          "ramp": {
+            "lag_ms": 100.0,
+            "gain": 1.0272211909125042,
+            "bias_deg": -0.22551118146971524,
+            "fit": 94.40500212042487,
+            "err_rms": 4.593533286822123,
+            "err_max": 7.5930000000000035
+          },
+          "frf_td_ms": 27.835510317480402
+        },
+        "load_feedback": {
+          "torque_scale_nm_per_1000units": 2.94,
+          "j_eff_kgm2": 0.012249034475844496,
+          "j_fit_r2": 0.9987984102156574,
+          "j_fit_samples": 287,
+          "viscous_damping_nms_rad": 0.6276824607806526,
+          "coulomb_friction_nm": 0.06309507726438954,
+          "gravity_coeffs_nm_rel_poly": [
+            0.026892517973909014,
+            0.03298075404201373,
+            0.00958581415004705,
+            -0.07329219584282541
+          ],
+          "gravity_torque_center_nm": 0.026892517973909014,
+          "gravity_torque_range_nm": [
+            0.01966465061780071,
+            0.037020363637098916
+          ],
+          "drag_torque_const_speed_nm": 0.5344721522715388,
+          "drag_positive_nm": 0.5392292233525194,
+          "drag_negative_nm": 0.5297150811905581,
+          "const_speed_radps": 0.7497934466567688,
+          "drag_equiv_viscous_nms_rad": 0.7128258517791538,
+          "peak_abs_torque_nm": 1.01136,
+          "peak_abs_load_units": 344.0,
+          "load_saturated": false,
+          "saturation_fraction": 0.0,
+          "j_eff_interpretation": "舵机关节装机等效惯量(含五连杆+被动关节+轮), 不是空载舵机armature",
+          "drag_interpretation": "已分离为粘滞阻尼 b*omega、库仑摩擦 tau_c*sign(omega) 与角度相关重力矩多项式",
+          "note": "负载换算按1000unit=load_full_nm; 未拆连杆时重力/摩擦为整机等效量, 无法区分舵机内部与连杆/轮贡献"
+        },
+        "rl_equivalent": {
+          "role": "bl",
+          "rl_joint": "joint7_servolb",
+          "current_rl": {
+            "SERVO_KP": 5.4,
+            "SERVO_KD": 0.05,
+            "SIM_DT_s": 0.005,
+            "SERVO_DELAY_STEPS": [
+              6,
+              10
+            ],
+            "HOME_SERVO_Q": 0.5235987755982988,
+            "LEG_Q_RANGE": 1.0471975511965976
+          },
+          "xml_joint_params": {
+            "armature_kgm2": 0.011,
+            "damping_Nms_per_rad": 0.78,
+            "frictionloss_Nm": 0.02,
+            "servo_torque_limit_Nm": 2.94
+          },
+          "inertia_check": {
+            "mujoco_effective_inertia_kgm2": 0.011690210939390398,
+            "load_fit_j_eff_kgm2": 0.012249034475844496,
+            "ratio_load_over_mujoco": 1.0478026905888524,
+            "mujoco_inertia_source": "standing-pose constrained KKT (armature + links + passive + loop closure)"
+          },
+          "candidates": {
+            "from_step_arx_mujoco_inertia": {
+              "label": "step_arx",
+              "fn_hz": 1.2995801898877917,
+              "zeta": 0.6235954343042015,
+              "wn_radps": 8.165503154604629,
+              "inertia_used_kgm2": 0.011690210939390398,
+              "SERVO_KP_eq_Nm_per_rad": 0.7794499787433027,
+              "total_closed_loop_damping_Nms_per_rad": 0.11905241815716755,
+              "xml_damping_Nms_per_rad": 0.78,
+              "SERVO_KD_eq_unclipped_Nms_per_rad": -0.6609475818428325,
+              "SERVO_KD_eq_clamped_min0": 0.0,
+              "xml_damping_exceeds_measured_damping": true,
+              "note": "二阶闭环等效反推; 含XML joint damping; 负值说明XML damping已大于实测闭环总阻尼, 需降低XML damping或重新标定"
+            },
+            "from_multisine_mujoco_inertia": {
+              "label": "multisine_test1",
+              "fn_hz": 2.770843418961972,
+              "zeta": 0.2563820981249606,
+              "wn_radps": 17.40972265851711,
+              "inertia_used_kgm2": 0.011690210939390398,
+              "SERVO_KP_eq_Nm_per_rad": 3.5432847346142062,
+              "total_closed_loop_damping_Nms_per_rad": 0.10435947686623413,
+              "xml_damping_Nms_per_rad": 0.78,
+              "SERVO_KD_eq_unclipped_Nms_per_rad": -0.6756405231337659,
+              "SERVO_KD_eq_clamped_min0": 0.0,
+              "xml_damping_exceeds_measured_damping": true,
+              "note": "二阶闭环等效反推; 含XML joint damping; 负值说明XML damping已大于实测闭环总阻尼, 需降低XML damping或重新标定"
+            },
+            "from_step_arx_load_inertia": {
+              "label": "step_arx_load_J_eff",
+              "fn_hz": 1.2995801898877917,
+              "zeta": 0.6235954343042015,
+              "wn_radps": 8.165503154604629,
+              "inertia_used_kgm2": 0.012249034475844496,
+              "SERVO_KP_eq_Nm_per_rad": 0.8167097849066566,
+              "total_closed_loop_damping_Nms_per_rad": 0.12474344406618931,
+              "xml_damping_Nms_per_rad": 0.78,
+              "SERVO_KD_eq_unclipped_Nms_per_rad": -0.6552565559338107,
+              "SERVO_KD_eq_clamped_min0": 0.0,
+              "xml_damping_exceeds_measured_damping": true,
+              "note": "二阶闭环等效反推; 含XML joint damping; 负值说明XML damping已大于实测闭环总阻尼, 需降低XML damping或重新标定"
+            },
+            "from_multisine_load_inertia": {
+              "label": "multisine_load_J_eff",
+              "fn_hz": 2.770843418961972,
+              "zeta": 0.2563820981249606,
+              "wn_radps": 17.40972265851711,
+              "inertia_used_kgm2": 0.012249034475844496,
+              "SERVO_KP_eq_Nm_per_rad": 3.7126632784511737,
+              "total_closed_loop_damping_Nms_per_rad": 0.10934814064888525,
+              "xml_damping_Nms_per_rad": 0.78,
+              "SERVO_KD_eq_unclipped_Nms_per_rad": -0.6706518593511148,
+              "SERVO_KD_eq_clamped_min0": 0.0,
+              "xml_damping_exceeds_measured_damping": true,
+              "note": "二阶闭环等效反推; 含XML joint damping; 负值说明XML damping已大于实测闭环总阻尼, 需降低XML damping或重新标定"
+            }
+          },
+          "delay": {
+            "frf_td_ms": 27.835510317480402,
+            "frf_fit2_err_pct": 54.77218092518253,
+            "frf_td_steps_at_sim_dt": 5.567102063496081,
+            "arx_delay_ms": 70.0,
+            "arx_delay_steps_at_sim_dt": 14.0,
+            "step_onset_median_ms": 80.0,
+            "step_onset_median_steps_at_sim_dt": 16.0,
+            "ramp_lag_ms": 100.0,
+            "ramp_lag_steps_at_sim_dt": 20.0,
+            "current_env_delay_steps": [
+              6,
+              10
+            ],
+            "current_env_delay_ms_range": [
+              30.0,
+              50.0
+            ]
+          }
+        },
+        "identifiability": [
+          "舵机输出扭矩上限未饱和: 本次峰值1.01N·m < 假设满量程2.94N·m, 无法辨识真实扭矩上限",
+          "未拆连杆: 舵机内部摩擦/惯量与五连杆+被动关节+轮负载只能得到装机总等效量(J/b/tau_c/重力矩曲线)",
+          "负载换算假定1000unit=2.94N·m(XML forcerange); 未饱和时无法独立标定该比例",
+          "内环真实PID结构/限速/死区: 仅得到闭环等效二阶+延迟",
+          "被动关节摩擦与阻尼未单独辨识(需拆连杆或锁定被动关节)",
+          "编码器零点漂移/回差/迟滞: 无外部绝对角度基准, 无法单独辨识"
+        ]
+      },
+      "3": {
+        "servo_id": 3,
+        "role": "br",
+        "rl_joint": "joint4_servorb",
+        "direction": 1,
+        "offset_deg": 174.27,
+        "control_range_deg": [
+          90.0,
+          150.0
+        ],
+        "center_deg": 120.0,
+        "closed_loop": {
+          "arx_fit_pct": 98.94715667221124,
+          "dc_gain": 0.982187863597516,
+          "fn_hz": 1.619875375859732,
+          "zeta": 0.880515192448718,
+          "arx": {
+            "d": 8,
+            "delay_ms": 80.0,
+            "a1": 1.8264319007387348,
+            "a2": -0.8359075397707293,
+            "b1": 0.009120914824891357,
+            "b2": 0.00018594283216449847,
+            "bias": 0.003377430041234527,
+            "fit": 98.94715667221124,
+            "dc_gain": 0.982187863597516,
+            "poles": [
+              {
+                "real": 0.9132159503693675,
+                "imag": 0.04409271778539486
+              },
+              {
+                "real": 0.9132159503693675,
+                "imag": -0.04409271778539486
+              }
+            ],
+            "fn_hz": 1.619875375859732,
+            "zeta": 0.880515192448718,
+            "s_poles": [
+              {
+                "real": -8.961863518712816,
+                "imag": 4.824543642988656
+              },
+              {
+                "real": -8.961863518712816,
+                "imag": -4.824543642988656
+              }
+            ]
+          },
+          "steps": [
+            {
+              "t_s": 0.41,
+              "from_deg": 120.25,
+              "to_deg": 129.54999999999998,
+              "onset_ms": 90.0,
+              "rise_ms": 160.0,
+              "overshoot_pct": 3.126388037344441e-13,
+              "settle_ms": 320.0
+            },
+            {
+              "t_s": 1.21,
+              "from_deg": 129.55,
+              "to_deg": 110.15000000000003,
+              "onset_ms": 100.0,
+              "rise_ms": 230.0,
+              "overshoot_pct": 1.5631940186722204e-13,
+              "settle_ms": 400.0
+            },
+            {
+              "t_s": 2.0,
+              "from_deg": 110.15,
+              "to_deg": 119.15399999999998,
+              "onset_ms": 90.0,
+              "rise_ms": 160.0,
+              "overshoot_pct": 4.3980453131943165,
+              "settle_ms": 400.0
+            }
+          ],
+          "slew": {
+            "slew_max_dps": 58.02000000000339,
+            "slew_min_dps": -86.81999999999675
+          },
+          "multisine": {
+            "1": {
+              "frf_low_gain": 0.9237820305114891,
+              "frf_freq_range_hz": [
+                0.5,
+                8.0
+              ],
+              "bw_from_points_hz": 1.9874145859598586,
+              "repeatability": 0.9107210358385668,
+              "fit1": {
+                "K": 0.8015745727304945,
+                "tau_ms": 203.06925914546702,
+                "Td_ms": 49.99999999999999,
+                "err_pct": 68.5377719024822
+              },
+              "fit2": {
+                "K": 0.5871845363314661,
+                "fn_hz": 2.650502170299181,
+                "zeta": 0.3850746262875973,
+                "Td_ms": 42.17191681625669,
+                "err_pct": 36.699333923799664
+              },
+              "position_pp_deg": 4.610000000000014,
+              "target_pp_deg": 5.829999999999998,
+              "zero_diff_fraction": 0.42685370741482964
+            }
+          },
+          "ramp": {
+            "lag_ms": 100.0,
+            "gain": 1.0396618891836353,
+            "bias_deg": -0.08486373087126013,
+            "fit": 94.67804291960053,
+            "err_rms": 4.755048898651981,
+            "err_max": 7.924999999999997
+          },
+          "frf_td_ms": 42.17191681625669
+        },
+        "load_feedback": {
+          "torque_scale_nm_per_1000units": 2.94,
+          "j_eff_kgm2": 0.015218702175895958,
+          "j_fit_r2": 0.9952882339861538,
+          "j_fit_samples": 284,
+          "viscous_damping_nms_rad": 0.602761674686664,
+          "coulomb_friction_nm": 0.10851966155381515,
+          "gravity_coeffs_nm_rel_poly": [
+            0.03562497354496488,
+            -0.0026550068374306957,
+            -0.034968070573726286,
+            -0.0380597052021957
+          ],
+          "gravity_torque_center_nm": 0.03562497354496488,
+          "gravity_torque_range_nm": [
+            0.022903789786451023,
+            0.035677592605952185
+          ],
+          "drag_torque_const_speed_nm": 0.5655859311828046,
+          "drag_positive_nm": 0.5780547503124575,
+          "drag_negative_nm": 0.5531171120531517,
+          "const_speed_radps": 0.7581710270663393,
+          "drag_equiv_viscous_nms_rad": 0.7459872653948254,
+          "peak_abs_torque_nm": 1.04664,
+          "peak_abs_load_units": 356.0,
+          "load_saturated": false,
+          "saturation_fraction": 0.0,
+          "j_eff_interpretation": "舵机关节装机等效惯量(含五连杆+被动关节+轮), 不是空载舵机armature",
+          "drag_interpretation": "已分离为粘滞阻尼 b*omega、库仑摩擦 tau_c*sign(omega) 与角度相关重力矩多项式",
+          "note": "负载换算按1000unit=load_full_nm; 未拆连杆时重力/摩擦为整机等效量, 无法区分舵机内部与连杆/轮贡献"
+        },
+        "rl_equivalent": {
+          "role": "br",
+          "rl_joint": "joint4_servorb",
+          "current_rl": {
+            "SERVO_KP": 5.4,
+            "SERVO_KD": 0.05,
+            "SIM_DT_s": 0.005,
+            "SERVO_DELAY_STEPS": [
+              6,
+              10
+            ],
+            "HOME_SERVO_Q": 0.5235987755982988,
+            "LEG_Q_RANGE": 1.0471975511965976
+          },
+          "xml_joint_params": {
+            "armature_kgm2": 0.011,
+            "damping_Nms_per_rad": 0.78,
+            "frictionloss_Nm": 0.02,
+            "servo_torque_limit_Nm": 2.94
+          },
+          "inertia_check": {
+            "mujoco_effective_inertia_kgm2": 0.011690402640130899,
+            "load_fit_j_eff_kgm2": 0.015218702175895958,
+            "ratio_load_over_mujoco": 1.3018116350974163,
+            "mujoco_inertia_source": "standing-pose constrained KKT (armature + links + passive + loop closure)"
+          },
+          "candidates": {
+            "from_step_arx_mujoco_inertia": {
+              "label": "step_arx",
+              "fn_hz": 1.619875375859732,
+              "zeta": 0.880515192448718,
+              "wn_radps": 10.177977161063877,
+              "inertia_used_kgm2": 0.011690402640130899,
+              "SERVO_KP_eq_Nm_per_rad": 1.2110230611574169,
+              "total_closed_loop_damping_Nms_per_rad": 0.20953558587930618,
+              "xml_damping_Nms_per_rad": 0.78,
+              "SERVO_KD_eq_unclipped_Nms_per_rad": -0.5704644141206938,
+              "SERVO_KD_eq_clamped_min0": 0.0,
+              "xml_damping_exceeds_measured_damping": true,
+              "note": "二阶闭环等效反推; 含XML joint damping; 负值说明XML damping已大于实测闭环总阻尼, 需降低XML damping或重新标定"
+            },
+            "from_multisine_mujoco_inertia": {
+              "label": "multisine_test1",
+              "fn_hz": 2.650502170299181,
+              "zeta": 0.3850746262875973,
+              "wn_radps": 16.65359629307142,
+              "inertia_used_kgm2": 0.011690402640130899,
+              "SERVO_KP_eq_Nm_per_rad": 3.2422427994962115,
+              "total_closed_loop_damping_Nms_per_rad": 0.14993823704842493,
+              "xml_damping_Nms_per_rad": 0.78,
+              "SERVO_KD_eq_unclipped_Nms_per_rad": -0.6300617629515751,
+              "SERVO_KD_eq_clamped_min0": 0.0,
+              "xml_damping_exceeds_measured_damping": true,
+              "note": "二阶闭环等效反推; 含XML joint damping; 负值说明XML damping已大于实测闭环总阻尼, 需降低XML damping或重新标定"
+            },
+            "from_step_arx_load_inertia": {
+              "label": "step_arx_load_J_eff",
+              "fn_hz": 1.619875375859732,
+              "zeta": 0.880515192448718,
+              "wn_radps": 10.177977161063877,
+              "inertia_used_kgm2": 0.015218702175895958,
+              "SERVO_KP_eq_Nm_per_rad": 1.5765239113860152,
+              "total_closed_loop_damping_Nms_per_rad": 0.2727758636646347,
+              "xml_damping_Nms_per_rad": 0.78,
+              "SERVO_KD_eq_unclipped_Nms_per_rad": -0.5072241363353653,
+              "SERVO_KD_eq_clamped_min0": 0.0,
+              "xml_damping_exceeds_measured_damping": true,
+              "note": "二阶闭环等效反推; 含XML joint damping; 负值说明XML damping已大于实测闭环总阻尼, 需降低XML damping或重新标定"
+            },
+            "from_multisine_load_inertia": {
+              "label": "multisine_load_J_eff",
+              "fn_hz": 2.650502170299181,
+              "zeta": 0.3850746262875973,
+              "wn_radps": 16.65359629307142,
+              "inertia_used_kgm2": 0.015218702175895958,
+              "SERVO_KP_eq_Nm_per_rad": 4.220789400194987,
+              "total_closed_loop_damping_Nms_per_rad": 0.1951913415356341,
+              "xml_damping_Nms_per_rad": 0.78,
+              "SERVO_KD_eq_unclipped_Nms_per_rad": -0.5848086584643659,
+              "SERVO_KD_eq_clamped_min0": 0.0,
+              "xml_damping_exceeds_measured_damping": true,
+              "note": "二阶闭环等效反推; 含XML joint damping; 负值说明XML damping已大于实测闭环总阻尼, 需降低XML damping或重新标定"
+            }
+          },
+          "delay": {
+            "frf_td_ms": 42.17191681625669,
+            "frf_fit2_err_pct": 36.699333923799664,
+            "frf_td_steps_at_sim_dt": 8.434383363251339,
+            "arx_delay_ms": 80.0,
+            "arx_delay_steps_at_sim_dt": 16.0,
+            "step_onset_median_ms": 90.0,
+            "step_onset_median_steps_at_sim_dt": 18.0,
+            "ramp_lag_ms": 100.0,
+            "ramp_lag_steps_at_sim_dt": 20.0,
+            "current_env_delay_steps": [
+              6,
+              10
+            ],
+            "current_env_delay_ms_range": [
+              30.0,
+              50.0
+            ]
+          }
+        },
+        "identifiability": [
+          "舵机输出扭矩上限未饱和: 本次峰值1.05N·m < 假设满量程2.94N·m, 无法辨识真实扭矩上限",
+          "未拆连杆: 舵机内部摩擦/惯量与五连杆+被动关节+轮负载只能得到装机总等效量(J/b/tau_c/重力矩曲线)",
+          "负载换算假定1000unit=2.94N·m(XML forcerange); 未饱和时无法独立标定该比例",
+          "内环真实PID结构/限速/死区: 仅得到闭环等效二阶+延迟",
+          "被动关节摩擦与阻尼未单独辨识(需拆连杆或锁定被动关节)",
+          "编码器零点漂移/回差/迟滞: 无外部绝对角度基准, 无法单独辨识"
+        ]
+      },
+      "4": {
+        "servo_id": 4,
+        "role": "fr",
+        "rl_joint": "joint3_servorf",
+        "direction": -1,
+        "offset_deg": -98.06,
+        "control_range_deg": [
+          90.0,
+          150.0
+        ],
+        "center_deg": 120.0,
+        "closed_loop": {
+          "arx_fit_pct": 99.44016348866417,
+          "dc_gain": 0.9290330603430701,
+          "fn_hz": 1.3890509013640133,
+          "zeta": 0.6445051188846526,
+          "arx": {
+            "d": 7,
+            "delay_ms": 70.0,
+            "a1": 1.8863971164771203,
+            "a2": -0.8935969134981742,
+            "b1": 0.002800344571690927,
+            "b2": 0.0038885048886276863,
+            "bias": 0.003022750010321604,
+            "fit": 99.44016348866417,
+            "dc_gain": 0.9290330603430701,
+            "poles": [
+              {
+                "real": 0.9431985582385602,
+                "imag": 0.0630348573003523
+              },
+              {
+                "real": 0.9431985582385602,
+                "imag": -0.0630348573003523
+              }
+            ],
+            "fn_hz": 1.3890509013640133,
+            "zeta": 0.6445051188846526,
+            "s_poles": [
+              {
+                "real": -5.625024262071042,
+                "imag": 6.6731720111198145
+              },
+              {
+                "real": -5.625024262071042,
+                "imag": -6.6731720111198145
+              }
+            ]
+          },
+          "steps": [
+            {
+              "t_s": 0.41,
+              "from_deg": 119.90000000000002,
+              "to_deg": 129.64000000000004,
+              "onset_ms": 80.0,
+              "rise_ms": 180.0,
+              "overshoot_pct": 0.0,
+              "settle_ms": 320.0
+            },
+            {
+              "t_s": 1.21,
+              "from_deg": 129.64000000000004,
+              "to_deg": 110.06999999999998,
+              "onset_ms": 90.0,
+              "rise_ms": 230.0,
+              "overshoot_pct": 0.0,
+              "settle_ms": 430.0
+            },
+            {
+              "t_s": 2.0,
+              "from_deg": 110.07000000000001,
+              "to_deg": 119.21786666666667,
+              "onset_ms": 80.0,
+              "rise_ms": 150.0,
+              "overshoot_pct": 4.516171347782375,
+              "settle_ms": 400.0
+            }
+          ],
+          "slew": {
+            "slew_max_dps": 59.100000000003774,
+            "slew_min_dps": -86.0199999999968
+          },
+          "multisine": {
+            "1": {
+              "frf_low_gain": 0.9441743479310731,
+              "frf_freq_range_hz": [
+                0.5,
+                8.0
+              ],
+              "bw_from_points_hz": 1.9325590169927487,
+              "repeatability": 0.9331330310203759,
+              "fit1": {
+                "K": 0.6608042603212778,
+                "tau_ms": 219.32520840447802,
+                "Td_ms": 49.99999999999999,
+                "err_pct": 75.76218471588078
+              },
+              "fit2": {
+                "K": 0.4615886029379672,
+                "fn_hz": 2.729076254248761,
+                "zeta": 0.28407760118944947,
+                "Td_ms": 41.40158414562039,
+                "err_pct": 45.844841900130554
+              },
+              "position_pp_deg": 4.699999999999989,
+              "target_pp_deg": 5.829999999999998,
+              "zero_diff_fraction": 0.3927855711422846
+            }
+          },
+          "ramp": {
+            "lag_ms": 100.0,
+            "gain": 1.0314872642900124,
+            "bias_deg": -0.04529943763885189,
+            "fit": 95.22169495166689,
+            "err_rms": 4.6840984881221885,
+            "err_max": 7.5930000000000035
+          },
+          "frf_td_ms": 41.40158414562039
+        },
+        "load_feedback": {
+          "torque_scale_nm_per_1000units": 2.94,
+          "j_eff_kgm2": 0.013013514100266837,
+          "j_fit_r2": 0.9988159726662889,
+          "j_fit_samples": 305,
+          "viscous_damping_nms_rad": 0.6257200300388113,
+          "coulomb_friction_nm": 0.07724242282106186,
+          "gravity_coeffs_nm_rel_poly": [
+            0.028975250411904782,
+            0.017845834695309204,
+            -0.003443352387654434,
+            0.11055004749363681
+          ],
+          "gravity_torque_center_nm": 0.028975250411904782,
+          "gravity_torque_range_nm": [
+            0.008892423393877979,
+            0.04726208822106103
+          ],
+          "drag_torque_const_speed_nm": 0.5486175661035408,
+          "drag_positive_nm": 0.549884182656275,
+          "drag_negative_nm": 0.5473509495508067,
+          "const_speed_radps": 0.7582873823498026,
+          "drag_equiv_viscous_nms_rad": 0.7234955755210762,
+          "peak_abs_torque_nm": 1.02312,
+          "peak_abs_load_units": 348.0,
+          "load_saturated": false,
+          "saturation_fraction": 0.0,
+          "j_eff_interpretation": "舵机关节装机等效惯量(含五连杆+被动关节+轮), 不是空载舵机armature",
+          "drag_interpretation": "已分离为粘滞阻尼 b*omega、库仑摩擦 tau_c*sign(omega) 与角度相关重力矩多项式",
+          "note": "负载换算按1000unit=load_full_nm; 未拆连杆时重力/摩擦为整机等效量, 无法区分舵机内部与连杆/轮贡献"
+        },
+        "rl_equivalent": {
+          "role": "fr",
+          "rl_joint": "joint3_servorf",
+          "current_rl": {
+            "SERVO_KP": 5.4,
+            "SERVO_KD": 0.05,
+            "SIM_DT_s": 0.005,
+            "SERVO_DELAY_STEPS": [
+              6,
+              10
+            ],
+            "HOME_SERVO_Q": 0.5235987755982988,
+            "LEG_Q_RANGE": 1.0471975511965976
+          },
+          "xml_joint_params": {
+            "armature_kgm2": 0.011,
+            "damping_Nms_per_rad": 0.78,
+            "frictionloss_Nm": 0.02,
+            "servo_torque_limit_Nm": 2.94
+          },
+          "inertia_check": {
+            "mujoco_effective_inertia_kgm2": 0.011678422456422437,
+            "load_fit_j_eff_kgm2": 0.013013514100266837,
+            "ratio_load_over_mujoco": 1.1143212320693348,
+            "mujoco_inertia_source": "standing-pose constrained KKT (armature + links + passive + loop closure)"
+          },
+          "candidates": {
+            "from_step_arx_mujoco_inertia": {
+              "label": "step_arx",
+              "fn_hz": 1.3890509013640133,
+              "zeta": 0.6445051188846526,
+              "wn_radps": 8.72766421437493,
+              "inertia_used_kgm2": 0.011678422456422437,
+              "SERVO_KP_eq_Nm_per_rad": 0.889570227579269,
+              "total_closed_loop_damping_Nms_per_rad": 0.131382819320183,
+              "xml_damping_Nms_per_rad": 0.78,
+              "SERVO_KD_eq_unclipped_Nms_per_rad": -0.648617180679817,
+              "SERVO_KD_eq_clamped_min0": 0.0,
+              "xml_damping_exceeds_measured_damping": true,
+              "note": "二阶闭环等效反推; 含XML joint damping; 负值说明XML damping已大于实测闭环总阻尼, 需降低XML damping或重新标定"
+            },
+            "from_multisine_mujoco_inertia": {
+              "label": "multisine_test1",
+              "fn_hz": 2.729076254248761,
+              "zeta": 0.28407760118944947,
+              "wn_radps": 17.147291822868517,
+              "inertia_used_kgm2": 0.011678422456422437,
+              "SERVO_KP_eq_Nm_per_rad": 3.4338020803749174,
+              "total_closed_loop_damping_Nms_per_rad": 0.11377496435341647,
+              "xml_damping_Nms_per_rad": 0.78,
+              "SERVO_KD_eq_unclipped_Nms_per_rad": -0.6662250356465835,
+              "SERVO_KD_eq_clamped_min0": 0.0,
+              "xml_damping_exceeds_measured_damping": true,
+              "note": "二阶闭环等效反推; 含XML joint damping; 负值说明XML damping已大于实测闭环总阻尼, 需降低XML damping或重新标定"
+            },
+            "from_step_arx_load_inertia": {
+              "label": "step_arx_load_J_eff",
+              "fn_hz": 1.3890509013640133,
+              "zeta": 0.6445051188846526,
+              "wn_radps": 8.72766421437493,
+              "inertia_used_kgm2": 0.013013514100266837,
+              "SERVO_KP_eq_Nm_per_rad": 0.9912669920083294,
+              "total_closed_loop_damping_Nms_per_rad": 0.14640266509760913,
+              "xml_damping_Nms_per_rad": 0.78,
+              "SERVO_KD_eq_unclipped_Nms_per_rad": -0.6335973349023909,
+              "SERVO_KD_eq_clamped_min0": 0.0,
+              "xml_damping_exceeds_measured_damping": true,
+              "note": "二阶闭环等效反推; 含XML joint damping; 负值说明XML damping已大于实测闭环总阻尼, 需降低XML damping或重新标定"
+            },
+            "from_multisine_load_inertia": {
+              "label": "multisine_load_J_eff",
+              "fn_hz": 2.729076254248761,
+              "zeta": 0.28407760118944947,
+              "wn_radps": 17.147291822868517,
+              "inertia_used_kgm2": 0.013013514100266837,
+              "SERVO_KP_eq_Nm_per_rad": 3.8263585648856226,
+              "total_closed_loop_damping_Nms_per_rad": 0.1267818584569437,
+              "xml_damping_Nms_per_rad": 0.78,
+              "SERVO_KD_eq_unclipped_Nms_per_rad": -0.6532181415430564,
+              "SERVO_KD_eq_clamped_min0": 0.0,
+              "xml_damping_exceeds_measured_damping": true,
+              "note": "二阶闭环等效反推; 含XML joint damping; 负值说明XML damping已大于实测闭环总阻尼, 需降低XML damping或重新标定"
+            }
+          },
+          "delay": {
+            "frf_td_ms": 41.40158414562039,
+            "frf_fit2_err_pct": 45.844841900130554,
+            "frf_td_steps_at_sim_dt": 8.280316829124079,
+            "arx_delay_ms": 70.0,
+            "arx_delay_steps_at_sim_dt": 14.0,
+            "step_onset_median_ms": 80.0,
+            "step_onset_median_steps_at_sim_dt": 16.0,
+            "ramp_lag_ms": 100.0,
+            "ramp_lag_steps_at_sim_dt": 20.0,
+            "current_env_delay_steps": [
+              6,
+              10
+            ],
+            "current_env_delay_ms_range": [
+              30.0,
+              50.0
+            ]
+          }
+        },
+        "identifiability": [
+          "舵机输出扭矩上限未饱和: 本次峰值1.02N·m < 假设满量程2.94N·m, 无法辨识真实扭矩上限",
+          "未拆连杆: 舵机内部摩擦/惯量与五连杆+被动关节+轮负载只能得到装机总等效量(J/b/tau_c/重力矩曲线)",
+          "负载换算假定1000unit=2.94N·m(XML forcerange); 未饱和时无法独立标定该比例",
+          "内环真实PID结构/限速/死区: 仅得到闭环等效二阶+延迟",
+          "被动关节摩擦与阻尼未单独辨识(需拆连杆或锁定被动关节)",
+          "编码器零点漂移/回差/迟滞: 无外部绝对角度基准, 无法单独辨识"
+        ]
+      }
+    },
+    "aggregate": {
+      "SERVO_KP_suggestions_Nm_per_rad": {
+        "from_step_arx_mujoco_inertia": {
+          "median": 0.8345101031612858,
+          "min": 0.7544916857382932,
+          "max": 1.2110230611574169,
+          "n": 4
+        },
+        "from_multisine_mujoco_inertia": {
+          "median": 3.3380224399355645,
+          "min": 3.2075772345405236,
+          "max": 3.5432847346142062,
+          "n": 4
+        },
+        "from_step_arx_load_inertia": {
+          "median": 0.9252071801454713,
+          "min": 0.8167097849066566,
+          "max": 1.5765239113860152,
+          "n": 4
+        },
+        "from_multisine_load_inertia": {
+          "median": 3.769510921668398,
+          "min": 3.6525008713940914,
+          "max": 4.220789400194987,
+          "n": 4
+        }
+      },
+      "SERVO_KD_suggestions_clamped_Nms_per_rad": {
+        "from_step_arx_mujoco_inertia": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "n": 4
+        },
+        "from_multisine_mujoco_inertia": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "n": 4
+        },
+        "from_step_arx_load_inertia": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "n": 4
+        },
+        "from_multisine_load_inertia": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "n": 4
+        }
+      },
+      "SERVO_KD_suggestions_unclipped_Nms_per_rad": {
+        "from_step_arx_mujoco_inertia": {
+          "median": -0.6547823812613247,
+          "min": -0.6676142833560781,
+          "max": -0.5704644141206938
+        },
+        "from_multisine_mujoco_inertia": {
+          "median": -0.6635464528511038,
+          "min": -0.6756405231337659,
+          "max": -0.6300617629515751
+        },
+        "from_step_arx_load_inertia": {
+          "median": -0.6428112872637664,
+          "min": -0.6552565559338107,
+          "max": -0.5072241363353653
+        },
+        "from_multisine_load_inertia": {
+          "median": -0.6487805858098561,
+          "min": -0.6706518593511148,
+          "max": -0.5848086584643659
+        }
+      },
+      "delay_ms": {
+        "frf_td_ms": {
+          "median": 41.78675048093854,
+          "min": 27.835510317480402,
+          "max": 42.85968431888863,
+          "n": 4
+        },
+        "arx_delay_ms": {
+          "median": 70.0,
+          "min": 60.0,
+          "max": 80.0,
+          "n": 4
+        },
+        "step_onset_median_ms": {
+          "median": 80.0,
+          "min": 80.0,
+          "max": 90.0,
+          "n": 4
+        },
+        "ramp_lag_ms": {
+          "median": 100.0,
+          "min": 100.0,
+          "max": 100.0,
+          "n": 4
+        }
+      },
+      "delay_measured_envelope_ms_frf_arx": [
+        27.835510317480402,
+        80.0
+      ],
+      "delay_measured_envelope_steps_at_sim_dt": [
+        5.567102063496081,
+        16.0
+      ],
+      "current_SERVO_KP": 5.4,
+      "current_SERVO_KD": 0.05,
+      "current_SERVO_DELAY_STEPS": [
+        6,
+        10
+      ],
+      "current_SERVO_DELAY_ms_range": [
+        30.0,
+        50.0
+      ],
+      "xml_damping_current_Nms_per_rad": 0.78,
+      "per_servo": {
+        "1": {
+          "role": "fl",
+          "rl_joint": "joint8_servolf",
+          "direction": 1,
+          "offset_deg": 274.24,
+          "arx_fn_hz": 1.2798141345531167,
+          "arx_zeta": 0.5988987903725872,
+          "arx_delay_ms": 60.0,
+          "frf_td_ms": 42.85968431888863,
+          "load_j_eff_kgm2": 0.01328660802308623,
+          "load_fit_r2": 0.9959910214059228,
+          "load_peak_abs_torque_nm": 1.02312,
+          "load_saturated": false
+        },
+        "2": {
+          "role": "bl",
+          "rl_joint": "joint7_servolb",
+          "direction": -1,
+          "offset_deg": -240.65,
+          "arx_fn_hz": 1.2995801898877917,
+          "arx_zeta": 0.6235954343042015,
+          "arx_delay_ms": 70.0,
+          "frf_td_ms": 27.835510317480402,
+          "load_j_eff_kgm2": 0.012249034475844496,
+          "load_fit_r2": 0.9987984102156574,
+          "load_peak_abs_torque_nm": 1.01136,
+          "load_saturated": false
+        },
+        "3": {
+          "role": "br",
+          "rl_joint": "joint4_servorb",
+          "direction": 1,
+          "offset_deg": 174.27,
+          "arx_fn_hz": 1.619875375859732,
+          "arx_zeta": 0.880515192448718,
+          "arx_delay_ms": 80.0,
+          "frf_td_ms": 42.17191681625669,
+          "load_j_eff_kgm2": 0.015218702175895958,
+          "load_fit_r2": 0.9952882339861538,
+          "load_peak_abs_torque_nm": 1.04664,
+          "load_saturated": false
+        },
+        "4": {
+          "role": "fr",
+          "rl_joint": "joint3_servorf",
+          "direction": -1,
+          "offset_deg": -98.06,
+          "arx_fn_hz": 1.3890509013640133,
+          "arx_zeta": 0.6445051188846526,
+          "arx_delay_ms": 70.0,
+          "frf_td_ms": 41.40158414562039,
+          "load_j_eff_kgm2": 0.013013514100266837,
+          "load_fit_r2": 0.9988159726662889,
+          "load_peak_abs_torque_nm": 1.02312,
+          "load_saturated": false
+        }
+      }
+    },
+    "not_identifiable": [
+      "舵机真实扭矩上限: 仅当负载反馈饱和(|unit|>=995)时可给下限, 否则只有本次峰值(<假设满量程)",
+      "未拆连杆时舵机内部摩擦/惯量与五连杆+被动关节+轮负载不可分离; 本脚本给出装机总等效J/b/tau_c/重力矩曲线",
+      "负载反馈换算依赖1000unit=2.94N·m(XML forcerange)假设; 未饱和时无法独立标定, 用MuJoCo装机有效惯量交叉校验",
+      "舵机内环真实PID结构/限速/死区: 只能辨识闭环等效二阶+延迟",
+      "被动关节摩擦与阻尼、单独连杆/轮质量惯量质心: 未单独辨识(需拆连杆/锁被动关节/称重)",
+      "舵机零点漂移/回差/迟滞: 无外部绝对角度基准, 无法单独辨识",
+      "机体质量/质心/惯量与地面/轮接触摩擦随机化: 本辨识为固定机体悬空, 相关参数不可辨识(需落地滑行/称重/摆动实验)"
+    ]
+  },
+  "wheel": {
+    "log_file": "D:\\project\\WHEELLEGGED\\Wheel-Legged-Robot-2026\\wheel_id_log.bin",
+    "format": "WID2",
+    "done": 1,
+    "motor_mask": 3,
+    "sample_period_us": 5000,
+    "max_command_dps": 6500.0,
+    "rl_config": {
+      "source": "rl_repo",
+      "rl_repo": "D:\\project\\WHEELLEGGED\\mini-wheellegged-robot",
+      "env_cfg_path": "D:\\project\\WHEELLEGGED\\mini-wheellegged-robot\\rl\\mini_wlr\\env_cfg.py",
+      "xml_path": "D:\\project\\WHEELLEGGED\\mini-wheellegged-robot\\robot_description\\mjcf_2024\\2024\\2024.xml"
+    },
+    "env": {
+      "WHEEL_KD": 0.0019,
+      "SIM_DT": 0.005,
+      "WHEEL_DELAY_STEPS": [
+        2,
+        3
+      ],
+      "WHEEL_MAX_SPEED": 20.0,
+      "WHEEL_FW_MAX_SPEED": 122.4,
+      "observations": {
+        "projected_gravity": {
+          "noise": [
+            -0.03,
+            0.03
+          ],
+          "scale": 1.0
+        },
+        "pitch_rate": {
+          "noise": [
+            -0.1,
+            0.1
+          ],
+          "scale": 1.0
+        },
+        "leg_pos": {
+          "noise": [
+            -0.01,
+            0.01
+          ],
+          "scale": 1.0
+        },
+        "leg_vel": {
+          "noise": [
+            -0.5,
+            0.5
+          ],
+          "scale": 1.0
+        },
+        "wheel_vel": {
+          "noise": [
+            -0.4,
+            0.4
+          ],
+          "scale": 0.1
+        }
+      },
+      "randomizations": {
+        "wheel_friction_range": [
+          0.3,
+          1.5
+        ],
+        "ground_friction_range": [
+          0.05,
+          0.05
+        ],
+        "base_mass_alpha_range": [
+          -0.1,
+          0.1
+        ],
+        "base_com_offset_ranges": {
+          "0": [
+            -0.015,
+            0.015
+          ],
+          "1": [
+            -0.015,
+            0.015
+          ],
+          "2": [
+            -0.015,
+            0.015
+          ]
+        },
+        "servo_kp_scale_range": [
+          0.9,
+          1.1
+        ],
+        "servo_kd_scale_range": [
+          0.9,
+          1.1
+        ],
+        "servo_zero_drift_range": [
+          -0.03,
+          0.03
+        ],
+        "reset_pose_range": {
+          "roll": [
+            -0.05,
+            0.05
+          ],
+          "pitch": [
+            -0.1,
+            0.1
+          ],
+          "yaw": [
+            -3.14,
+            3.14
+          ],
+          "x": [
+            -0.2,
+            0.2
+          ],
+          "y": [
+            -0.2,
+            0.2
+          ],
+          "z": [
+            0.0,
+            0.01
+          ]
+        },
+        "push_velocity_range": {
+          "x": [
+            -0.3,
+            0.3
+          ],
+          "y": [
+            -0.2,
+            0.2
+          ],
+          "yaw": [
+            -0.5,
+            0.5
+          ]
+        }
+      }
+    },
+    "g431_assumptions": {
+      "target_slew_dps_per_s": 12000.0,
+      "target_slew_radps2": 209.43951023931953,
+      "speed_feedback_lsb_dps": 43.9453125
+    },
+    "quantization": {
+      "log_speed_lsb_dps": 0.5,
+      "log_speed_lsb_radps": 0.008726646259971648,
+      "g431_speed_feedback_lsb_dps_assumed": 43.9453125,
+      "g431_speed_feedback_lsb_radps_assumed": 0.7669903939428206,
+      "wheel_vel_obs_noise_raw_range_radps": [
+        -0.4,
+        0.4
+      ],
+      "wheel_vel_obs_scale": 0.1,
+      "wheel_vel_obs_noise_final_range_radps": [
+        -0.04000000000000001,
+        0.04000000000000001
+      ],
+      "half_g431_lsb_raw_radps": 0.3834951969714103,
+      "half_g431_lsb_final_obs_radps": 0.03834951969714104,
+      "half_lsb_exceeds_obs_noise_raw": false,
+      "half_lsb_exceeds_obs_noise_final": false
+    },
+    "motors": {
+      "1": {
+        "motor_id": 1,
+        "segments": [
+          {
+            "index": 0,
+            "test_id": 0,
+            "count": 480,
+            "amplitude_dps": 1000.0
+          },
+          {
+            "index": 1,
+            "test_id": 1,
+            "count": 1200,
+            "amplitude_dps": 80.0
+          },
+          {
+            "index": 2,
+            "test_id": 2,
+            "count": 1000,
+            "amplitude_dps": 1000.0
+          },
+          {
+            "index": 3,
+            "test_id": 3,
+            "count": 1200,
+            "amplitude_dps": 6500.0
+          }
+        ],
+        "step": {
+          "arx": {
+            "d": 6,
+            "delay_ms": 30.0,
+            "a1": 0.7177003336759263,
+            "a2": 0.18991356005040338,
+            "b1": 0.027189787629287296,
+            "b2": 0.06652349579216912,
+            "bias": 3.140958554714769,
+            "fit": 94.54993610088206,
+            "dc_gain": 1.0143655491211494,
+            "poles": [
+              0.9233738619031371,
+              -0.20567352822721066
+            ],
+            "fn_hz": null,
+            "zeta": null
+          },
+          "metrics": [
+            {
+              "t_s": 0.405,
+              "from_dps": 0.0,
+              "to_dps": 997.5666666666668,
+              "onset_ms": 15.0,
+              "rise_ms": 45.0,
+              "overshoot_pct": 23.350152036622433,
+              "settle_ms": 800.0,
+              "settle_quantized_unreliable": true
+            },
+            {
+              "t_s": 1.205,
+              "from_dps": 1001.9500000000004,
+              "to_dps": -1001.9166666666665,
+              "onset_ms": 15.0,
+              "rise_ms": 130.0,
+              "overshoot_pct": 11.407112915030936,
+              "settle_ms": 795.0,
+              "settle_quantized_unreliable": true
+            },
+            {
+              "t_s": 2.0,
+              "from_dps": -1004.1249999999998,
+              "to_dps": -1.4666666666667971,
+              "onset_ms": 25.0,
+              "rise_ms": 50.0,
+              "overshoot_pct": 13.311280845086841,
+              "settle_ms": 360.0,
+              "settle_quantized_unreliable": true
+            }
+          ]
+        },
+        "multisine": {
+          "freq_range_hz": [
+            0.5,
+            20.0
+          ],
+          "frf_low_gain": 1.0135257155199862,
+          "bw_from_points_hz": 14.77104827337897,
+          "bw_from_model_hz": 14.024390210380366,
+          "repeatability": 0.9532530667296443,
+          "measured_peak_gain": 2.2395976509476556,
+          "measured_peak_freq_hz": 8.0,
+          "model_peak_gain": 2.3154736419997812,
+          "model_peak_freq_hz": 8.883520713377198,
+          "fit1": {
+            "K": 1.0166866873225444,
+            "tau_ms": 18.133875582998023,
+            "Td_ms": 16.765825064061186,
+            "err_pct": 57.28487618792304
+          },
+          "fit2": {
+            "K": 0.9957819615206619,
+            "fn_hz": 9.34950770465175,
+            "zeta": 0.22045124670111232,
+            "Td_ms": 3.3647981813347685,
+            "err_pct": 5.922994736622055
+          }
+        },
+        "ramp": {
+          "lag_ms": 15.0,
+          "gain": 1.0010120977597041,
+          "bias_dps": 0.7957637763068796,
+          "bias_radps": 0.01388869796465869,
+          "fit": 93.19750558383177,
+          "err_rms": 41.085188937133495,
+          "err_max": 252.0,
+          "n_dropped": 0,
+          "peak_target_dps": 1000.0,
+          "peak_speed_dps": 1054.5,
+          "peak_target_radps": 17.453292519943297,
+          "peak_speed_radps": 18.404496962280206,
+          "peak_speed_ratio": 1.0545,
+          "max_target_slew_dps_s": 800.0000000000291,
+          "max_speed_slew_dps_s": 21949.999999999935,
+          "high_speed_follow_90pct_frac": 0.9959839357429718
+        },
+        "high_speed_ramp": {
+          "lag_ms": -100.0,
+          "gain": 0.394891044322863,
+          "bias_dps": 199.7384988353992,
+          "bias_radps": 3.4860944476685756,
+          "fit": 32.47487392221999,
+          "err_rms": 2688.018294673594,
+          "err_max": 19243.5,
+          "n_dropped": 0,
+          "peak_target_dps": 6500.0,
+          "peak_speed_dps": 16383.5,
+          "peak_target_radps": 113.44640137963142,
+          "peak_speed_radps": 285.946018000491,
+          "peak_speed_ratio": 2.5205384615384614,
+          "max_target_slew_dps_s": 4400.000000000094,
+          "max_speed_slew_dps_s": 1822900.0000000389,
+          "high_speed_follow_90pct_frac": 0.0903010033444816,
+          "clipped_int16": true,
+          "valid_for_model": false
+        },
+        "rl_equivalent": {
+          "current": {
+            "WHEEL_KD": 0.0019,
+            "inertia_kgm2": 3.6338229332746095e-05,
+            "damping_xml_nms_rad": 1e-05,
+            "frictionloss_xml_nm": 1e-06,
+            "torque_limit_nm": 0.048,
+            "predicted_P_only_tau_ms": 19.02525095955293,
+            "predicted_P_only_dc_gain": 0.9947643979057591,
+            "predicted_P_only_friction_droop_radps": 0.0005235602094240837,
+            "delay_steps_current": [
+              2,
+              3
+            ],
+            "delay_ms_current": [
+              10.0,
+              15.0
+            ]
+          },
+          "candidates": {
+            "from_fit1_tau": {
+              "WHEEL_KD": 0.0019938865473862703,
+              "tau_ms": 18.133875582998023,
+              "dc_gain_measured": 1.0166866873225444,
+              "dc_gain_model": 0.9950344769853204
+            },
+            "from_fit2_fn": {
+              "WHEEL_KD": 0.002124677996923695,
+              "tau_eq_ms": 17.02281533098363,
+              "fn_hz": 9.34950770465175,
+              "zeta": 0.22045124670111232
+            },
+            "from_fit2_bandwidth": {
+              "WHEEL_KD": 0.0031920463695084096,
+              "bw_hz": 14.024390210380366
+            }
+          },
+          "delay": {
+            "measurements": {
+              "step_onset_ms": 15.0,
+              "arx_delay_ms": 30.0,
+              "frf_Td_ms": 3.3647981813347685,
+              "ramp_lag_ms": 15.0
+            },
+            "envelope": {
+              "min_ms": 3.3647981813347685,
+              "max_ms": 30.0,
+              "min_steps_at_sim_dt": 0.6729596362669537,
+              "max_steps_at_sim_dt": 6.0
+            }
+          }
+        }
+      },
+      "2": {
+        "motor_id": 2,
+        "segments": [
+          {
+            "index": 4,
+            "test_id": 0,
+            "count": 480,
+            "amplitude_dps": 1000.0
+          },
+          {
+            "index": 5,
+            "test_id": 1,
+            "count": 1200,
+            "amplitude_dps": 80.0
+          },
+          {
+            "index": 6,
+            "test_id": 2,
+            "count": 1000,
+            "amplitude_dps": 1000.0
+          },
+          {
+            "index": 7,
+            "test_id": 3,
+            "count": 1200,
+            "amplitude_dps": 6500.0
+          }
+        ],
+        "step": {
+          "arx": {
+            "d": 7,
+            "delay_ms": 35.0,
+            "a1": 0.8305636659576966,
+            "a2": 0.10093250874754964,
+            "b1": 0.03482253321837636,
+            "b2": 0.03293442137189378,
+            "bias": 1.532367076798778,
+            "fit": 90.97703825999723,
+            "dc_gain": 0.9890973868791993,
+            "poles": [
+              0.9381503724319518,
+              -0.10758670647425525
+            ],
+            "fn_hz": null,
+            "zeta": null
+          },
+          "metrics": [
+            {
+              "t_s": 0.405,
+              "from_dps": 2.2,
+              "to_dps": 1000.4833333333329,
+              "onset_ms": 30.0,
+              "rise_ms": 55.0,
+              "overshoot_pct": 23.041220762308683,
+              "settle_ms": 800.0,
+              "settle_quantized_unreliable": true
+            },
+            {
+              "t_s": 1.205,
+              "from_dps": 969.0249999999993,
+              "to_dps": -1007.6666666666667,
+              "onset_ms": 35.0,
+              "rise_ms": 125.0,
+              "overshoot_pct": 9.047103114210174,
+              "settle_ms": 750.0,
+              "settle_quantized_unreliable": true
+            },
+            {
+              "t_s": 2.0,
+              "from_dps": -1010.5750000000004,
+              "to_dps": -1.4666666666667973,
+              "onset_ms": 20.0,
+              "rise_ms": 50.0,
+              "overshoot_pct": 17.586483116282523,
+              "settle_ms": 400.0,
+              "settle_quantized_unreliable": true
+            }
+          ]
+        },
+        "multisine": {
+          "freq_range_hz": [
+            0.5,
+            20.0
+          ],
+          "frf_low_gain": 0.9966089522510693,
+          "bw_from_points_hz": 11.662924259420498,
+          "bw_from_model_hz": 10.341943571563297,
+          "repeatability": 0.9695829125970651,
+          "measured_peak_gain": 2.065403889922507,
+          "measured_peak_freq_hz": 8.0,
+          "model_peak_gain": 2.0258549936578327,
+          "model_peak_freq_hz": 6.5703634585116495,
+          "fit1": {
+            "K": 0.7797395213853936,
+            "tau_ms": 59.58257001490816,
+            "Td_ms": 11.249975739323059,
+            "err_pct": 76.80025264432642
+          },
+          "fit2": {
+            "K": 0.7971654505450906,
+            "fn_hz": 6.8525864984574,
+            "zeta": 0.20084022268242385,
+            "Td_ms": 2.9556701259342063e-23,
+            "err_pct": 29.87105870034792
+          }
+        },
+        "ramp": {
+          "lag_ms": -5.0,
+          "gain": 0.9663568188023816,
+          "bias_dps": 3.0128214015669172,
+          "bias_radps": 0.05258365323189295,
+          "fit": 81.38739138867928,
+          "err_rms": 107.61088931887885,
+          "err_max": 816.0,
+          "n_dropped": 0,
+          "peak_target_dps": 1000.0,
+          "peak_speed_dps": 1010.5,
+          "peak_target_radps": 17.453292519943297,
+          "peak_speed_radps": 17.6365520914027,
+          "peak_speed_ratio": 1.0105,
+          "max_target_slew_dps_s": 800.0000000000291,
+          "max_speed_slew_dps_s": 83500.00000000178,
+          "high_speed_follow_90pct_frac": 0.9056224899598394
+        },
+        "high_speed_ramp": {
+          "lag_ms": 55.0,
+          "gain": 0.5269676801262893,
+          "bias_dps": -1313.7267442965342,
+          "bias_radps": -22.92885715948016,
+          "fit": 51.959655198263185,
+          "err_rms": 2450.6599928216624,
+          "err_max": 19494.0,
+          "n_dropped": 0,
+          "peak_target_dps": 6500.0,
+          "peak_speed_dps": 13579.0,
+          "peak_target_radps": 113.44640137963142,
+          "peak_speed_radps": 236.99825912831,
+          "peak_speed_ratio": 2.0890769230769233,
+          "max_target_slew_dps_s": 4400.000000000094,
+          "max_speed_slew_dps_s": 1467750.0000000645,
+          "high_speed_follow_90pct_frac": 0.4214046822742475,
+          "clipped_int16": false,
+          "valid_for_model": false
+        },
+        "rl_equivalent": {
+          "current": {
+            "WHEEL_KD": 0.0019,
+            "inertia_kgm2": 3.633822939871417e-05,
+            "damping_xml_nms_rad": 1e-05,
+            "frictionloss_xml_nm": 1e-06,
+            "torque_limit_nm": 0.048,
+            "predicted_P_only_tau_ms": 19.025250994091188,
+            "predicted_P_only_dc_gain": 0.9947643979057591,
+            "predicted_P_only_friction_droop_radps": 0.0005235602094240837,
+            "delay_steps_current": [
+              2,
+              3
+            ],
+            "delay_ms_current": [
+              10.0,
+              15.0
+            ]
+          },
+          "candidates": {
+            "from_fit1_tau": {
+              "WHEEL_KD": 0.0005998801946546109,
+              "tau_ms": 59.58257001490816,
+              "dc_gain_measured": 0.7797395213853936,
+              "dc_gain_model": 0.9838678504552449
+            },
+            "from_fit2_fn": {
+              "WHEEL_KD": 0.0015545813778570408,
+              "tau_eq_ms": 23.22552851069053,
+              "fn_hz": 6.8525864984574,
+              "zeta": 0.20084022268242385
+            },
+            "from_fit2_bandwidth": {
+              "WHEEL_KD": 0.0023512707882722477,
+              "bw_hz": 10.341943571563297
+            }
+          },
+          "delay": {
+            "measurements": {
+              "step_onset_ms": 30.0,
+              "arx_delay_ms": 35.0,
+              "frf_Td_ms": 2.9556701259342063e-23,
+              "ramp_lag_ms": -5.0
+            },
+            "envelope": {
+              "min_ms": -5.0,
+              "max_ms": 35.0,
+              "min_steps_at_sim_dt": -1.0,
+              "max_steps_at_sim_dt": 7.0
+            }
+          }
+        }
+      }
+    },
+    "aggregate": {
+      "motor_count": 2,
+      "candidates": {
+        "from_fit1_tau": {
+          "median": 0.0012968833710204405,
+          "min": 0.0005998801946546109,
+          "max": 0.0019938865473862703,
+          "count": 2
+        },
+        "from_fit2_fn": {
+          "median": 0.001839629687390368,
+          "min": 0.0015545813778570408,
+          "max": 0.002124677996923695,
+          "count": 2
+        },
+        "from_fit2_bandwidth": {
+          "median": 0.0027716585788903287,
+          "min": 0.0023512707882722477,
+          "max": 0.0031920463695084096,
+          "count": 2
+        }
+      },
+      "delay_envelope": {
+        "measurements_ms": {
+          "m1_step_onset_ms": 15.0,
+          "m1_arx_delay_ms": 30.0,
+          "m1_frf_Td_ms": 3.3647981813347685,
+          "m1_ramp_lag_ms": 15.0,
+          "m2_step_onset_ms": 30.0,
+          "m2_arx_delay_ms": 35.0,
+          "m2_frf_Td_ms": 2.9556701259342063e-23,
+          "m2_ramp_lag_ms": -5.0
+        },
+        "min_ms": -5.0,
+        "max_ms": 35.0,
+        "min_steps_at_sim_dt": -1.0,
+        "max_steps_at_sim_dt": 7.0
+      },
+      "max_observed_speed_radps": 18.404496962280206,
+      "max_tested_target_radps": 113.44640137963142
+    },
+    "dropped_fault_samples": 0,
+    "not_identifiable": [
+      "G431内部速度环结构/PI增益/目标斜率限制: 无G431改动与内部数据, 只能辨识整体闭环等效响应",
+      "轮电机扭矩上限(XML forcerange ±0.048 N·m): 反馈只有速度, 无电流/力矩遥测, 无法由速度响应验证",
+      "轮关节 damping / frictionloss / armature 与G431内环的分离: 仅轮悬空闭环测速, 无自由滑行/直接力矩激励, 只能得到装机闭环等效传递函数",
+      "高速上限 WHEEL_FW_MAX_SPEED=122.4 rad/s / WHEEL_MAX_SPEED=20.0 rad/s: 本次高速段目标113.4 rad/s未有效跟踪(保护/振荡/int16截断), 有效最大实际轮速仅18.4 rad/s; >18.4 rad/s的真实速度上限/限幅不可辨识",
+      "轮地/轮胎接触摩擦随机化(env wheel_friction=0.3..1.5, ground_friction=(0.05, 0.05)): 轮悬空, 无地面接触/打滑测试",
+      "机体质量/质心/惯量随机化与腿五连杆装机参数: 需整机称重/倒摆或腿部辨识, 轮电机悬空测速不可辨识",
+      "RL PdVelocityAction为纯P + 关节阻尼结构, 无法精确复现实测二阶/G431内环细节; 只能匹配等效时间常数/带宽/延迟"
+    ]
+  }
+}
