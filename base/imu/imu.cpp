@@ -16,7 +16,6 @@
 #include "base/common/matrix.h"
 #include "base/common/timer.h"
 #include "base/imu/driver/bmi088.h"
-#include "lib/arm_math/arm_math.h"
 #include "main.h"
 #include "spi.h"
 
