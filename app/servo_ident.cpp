@@ -21,7 +21,14 @@
 #include "main.h"
 #include "usart.h"
 
-ServoIdLog servo_id_log;
+#if defined(__ARMCC_VERSION) || defined(__CC_ARM)
+#define SERVO_ID_SECTION __attribute__((section(".ARM.__at_0x10000000")))
+#else
+#define SERVO_ID_SECTION __attribute__((section(".ccmram")))
+#endif
+
+// 日志约48KB, 放入64KB CCM RAM, 避免挤爆128KB主SRAM
+ServoIdLog servo_id_log SERVO_ID_SECTION;
 
 namespace {
 
@@ -64,7 +71,7 @@ void SendReadRequest() {
     sum += frame[i];
   }
   frame[7] = (uint8_t)(~sum);
-  HAL_UART_Transmit(&huart1, frame, sizeof(frame), 10);
+  st3215_send_frame(frame, (uint8_t)sizeof(frame));
 }
 
 void CommandRaw(int16_t raw) {
@@ -181,7 +188,7 @@ void RunMultiSine(uint32_t samples, float amp_per_tone, uint8_t test_id) {
 }
 
 void ServoIdInit() {
-  HAL_UART_Receive_IT(&huart1, &ptrread, 1);
+  HAL_UART_Receive_IT(&huart6, &ptrread, 1);
   cpuStatsTimerInit();
   osDelay(50);
   // 应答级别0: 只有读/PING应答, 写目标位置不再回ACK, 避免污染逐点读

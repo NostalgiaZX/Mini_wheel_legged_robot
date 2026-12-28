@@ -23,14 +23,8 @@
 #include "app/motor_monitor.h"
 #include "base/imu/driver/bmi088.h"
 #include "base/remote/remote.h"
-#include "base/remote/wfly.h"
 
-#ifdef RF206S
-extern WFLY rc;
-#endif
-#ifdef DR16
 extern RC rc;
-#endif
 
 // CAN receive callback
 // CAN接收回调
@@ -44,7 +38,11 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef* hcan) {
 
 // UART transmit callback
 // UART发送中断回调
-void HAL_UART_TxCpltCallback(UART_HandleTypeDef* huart) {}
+void HAL_UART_TxCpltCallback(UART_HandleTypeDef* huart) {
+  if (huart->Instance == USART6) {
+    st3215_on_tx_complete();
+  }
+}
 
 // UART receive callback
 // UART接收中断回调
@@ -52,14 +50,21 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef* huart) {
   if (rc.uartCheck(huart)) {
     rc.rxCallback();
   }
-
-  if (huart->Instance == USART1) {
+  if (huart->Instance == USART6) {
     st3215_on_byte_received(ptrread);
-    HAL_UART_Receive_IT(&huart1, &ptrread, 1);
+    HAL_UART_Receive_IT(&huart6, &ptrread, 1);
   }
 }
 
-void HAL_UART_ErrorCallback(UART_HandleTypeDef* huart) {}
+void HAL_UART_ErrorCallback(UART_HandleTypeDef* huart) {
+  if (huart->Instance == USART6) {
+    // RXNE=0 时 HAL 的错误分支不会读 DR，需用读 SR+DR 序列清 ORE 等标志，否则 EIE 会反复重入
+    if ((huart->Instance->SR & (USART_SR_ORE | USART_SR_NE | USART_SR_FE | USART_SR_PE)) != 0U) {
+      __HAL_UART_CLEAR_OREFLAG(huart);
+    }
+    HAL_UART_Receive_IT(&huart6, &ptrread, 1);
+  }
+}
 
 // UART idle callback. Called in stm32f4xx_it.c USARTx_IRQHandler()
 // UART空闲中断处理，在stm32f4xx_it.c的USARTx_IRQHandler()函数中调用

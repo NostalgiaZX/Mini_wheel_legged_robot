@@ -11,6 +11,11 @@
 #include "app/st3215.h"
 #include "base/common/math.h"
 
+namespace {
+// 初始站立姿态(五边形内角, deg), 与RL分支/仿真reset一致
+constexpr float kLegHomeDeg = 120.f;
+}  // namespace
+
 MiniWheelLegged::MiniWheelLegged(Motor* wheel_l, Motor* wheel_r,
                                  servo* leg_l_front, servo* leg_l_back,
                                  servo* leg_r_front, servo* leg_r_back,
@@ -31,11 +36,20 @@ void MiniWheelLegged::Init() {
   for (uint8_t i = 0; i < 4; i++) {
     WriteServoRegister(all[i]->id_, 33, 0, 1);  // 运行模式: 位置伺服
     WriteServoRegister(all[i]->id_, 40, 1, 1);  // 扭矩开关: 开
+    all[i]->target_angle_deg_ = kLegHomeDeg;    // 初始姿态
   }
   allMotorsOn();
 }
 
 void MiniWheelLegged::Handle(uint32_t tick_ms) {
+  // 双轮均连接且仍处于POWEROFF时自动使能: Init()可能先于电机首个反馈帧执行,
+  // 此时allMotorsOn()会因mode==INIT被跳过, 此处兜底重试(含断连重连后重新使能)
+  if (wheel_l_->mode_ == Motor::POWEROFF &&
+      wheel_r_->mode_ == Motor::POWEROFF && wheel_l_->connect_.check() &&
+      wheel_r_->connect_.check()) {
+    allMotorsOn();
+  }
+
   UpdateJump(tick_ms);
   UpdateLegFeedback();
 

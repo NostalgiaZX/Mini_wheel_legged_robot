@@ -34,7 +34,7 @@ public:
     ss status_;
     float intensity_;
     // 目标角度(deg), 机械中位(2048)对应0deg, 由控制环写入, applyintensity()读取并打包发送
-    float target_angle_deg_ = 0.f;
+    float target_angle_deg_ = 150.f;
     // 机械零位标定偏移(deg), 用法与原hip/knee电机的JointMotorOffset一致:
     // 加在舵机自身原始角度上(乘direction_之前), 使target_angle_deg_=0对应腿部设计零位
     // (而非舵机自身中位)。安装后需实测: 把腿摆到设计零位姿态, offset临时置0,

@@ -425,7 +425,8 @@ void USART6_IRQHandler(void)
   /* USER CODE END USART6_IRQn 0 */
   HAL_UART_IRQHandler(&huart6);
   /* USER CODE BEGIN USART6_IRQn 1 */
-  User_UART_IdleHandler(&huart6);
+  // USART6现为ST3215舵机单字节RX中断接收, 不能调用User_UART_IdleHandler:
+  // 其清IDLE标志的实现会读DR, 在1Mbps连续字节流下可能吞掉下一个接收字节
   /* USER CODE END USART6_IRQn 1 */
 }
 
