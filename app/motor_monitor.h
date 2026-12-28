@@ -1,14 +1,14 @@
 /**
  ******************************************************************************
  * @file    motor_monitor.cpp/h
- * @brief   Motor management. 电机统一管理(仅G431 FOC轮电机)
+ * @brief   Motor management. 电机统一管理(DJI 3508轮电机)
  ******************************************************************************
  */
 
 #ifndef MOTOR_MONITOR_H
 #define MOTOR_MONITOR_H
 
-#include "base/motor/driver/g431_motor_driver.h"
+#include "base/motor/driver/dji_motor_driver.h"
 #include "base/motor/motor.h"
 
 // Manage all motors' mode. 统一操作电机模式
@@ -38,8 +38,8 @@ union MotorConnection {
 
 extern MotorConnection motor_connection;
 
-extern Motor g431_motor1, g431_motor2;
-extern Motor* can1_g431_motor[2];
-extern Motor* can2_g431_motor[2];
+extern Motor wheel_l, wheel_r;
+extern Motor* can1_dji_motor[11];
+extern Motor* can2_dji_motor[11];
 
 #endif  // MOTOR_MONITOR_H

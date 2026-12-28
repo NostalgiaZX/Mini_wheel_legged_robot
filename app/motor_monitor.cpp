@@ -1,7 +1,7 @@
 /**
  ******************************************************************************
  * @file    motor_monitor.cpp/h
- * @brief   Motor management. 电机统一管理(仅G431 FOC轮电机)
+ * @brief   Motor management. 电机统一管理(DJI 3508轮电机)
  ******************************************************************************
  */
 
@@ -9,48 +9,79 @@
 
 #include <cmath>
 
+#include "base/common/math.h"
+
+// 3508 + C620 力矩输出模型: torque(N*m) -> C620控制量[-16384,16384]
+// 3508转子转矩系数0.3/19.2, C620线性映射系数16384/20
+float TorqueToC620Intensity(const Motor& motor, const float& torque,
+                            const float& speed) {
+  (void)speed;
+  return math::limitAbs(torque * 52428.8f / fabs(motor.ratio_), 16384);
+}
+
 // 电机停转速度上限(dps)
 const float motor_stop_rotate_speed_thres = 1200;
 
-// G431 FOC驱动板轮电机, 挂载在CAN1, 对应电机板CAN_MOTOR_ID=1/2
-// 控制方式: TORQUE(无输出模型), targetTorque直接作为目标电流(A)下发,
-// 与电机板0x101报文的float电流指令一致; max_intensity由G431_FOC类型限定为8A。
-// 启用卡尔曼滤波, 供Mini控制读取kfSpeed()作为轮速反馈。
-Motor g431_motor1(Motor::G431_FOC, 1.0f, Motor::TORQUE, PID(), PID(), true);
-Motor g431_motor2(Motor::G431_FOC, 1.0f, Motor::TORQUE, PID(), PID(), true);
-Motor* can1_g431_motor[2] = {
-    &g431_motor1,  // id:1 (CAN_MOTOR_ID=1)
-    &g431_motor2,  // id:2 (CAN_MOTOR_ID=2)
+// DJI 3508 + C620电调轮电机, 挂载在CAN1
+// 控制方式: TORQUE, 由TorqueToC620Intensity把targetTorque换算为C620控制量,
+// 与其他轮电机共用CAN1 0x200控制帧; 启用卡尔曼滤波(默认参数),
+// 供Mini控制读取kfSpeed()。ratio=1。
+// 默认假设CAN1 ID1=左轮, ID2=右轮; 若实车电调ID不同请调整数组槽位。
+Motor wheel_l(Motor::M3508, 1.0f, Motor::TORQUE, PID(), PID(), true,
+              TorqueToC620Intensity);
+Motor wheel_r(Motor::M3508, 1.0f, Motor::TORQUE, PID(), PID(), true,
+              TorqueToC620Intensity);
+Motor* can1_dji_motor[11] = {
+    &wheel_l,  // id:1
+    &wheel_r,  // id:2
+    nullptr,   // id:3
+    nullptr,   // id:4
+    nullptr,   // id:5
+    nullptr,   // id:6
+    nullptr,   // id:7
+    nullptr,   // id:8
+    nullptr,   // id:9
+    nullptr,   // id:10
+    nullptr,   // id:11
 };
-Motor* can2_g431_motor[2] = {
+Motor* can2_dji_motor[11] = {
     nullptr,  // id:1
     nullptr,  // id:2
+    nullptr,  // id:3
+    nullptr,  // id:4
+    nullptr,  // id:5
+    nullptr,  // id:6
+    nullptr,  // id:7
+    nullptr,  // id:8
+    nullptr,  // id:9
+    nullptr,  // id:10
+    nullptr,  // id:11
 };
 
-G431MotorDriver g431_motor_driver(can1_g431_motor, can2_g431_motor);
+DJIMotorDriver dji_motor_driver(can1_dji_motor, can2_dji_motor);
 
 MotorConnection motor_connection;
 
 // Stop and shut off all motors
 // 所有电机先停转再断电
 void allMotorsStopShutoff(void) {
-  for (int i = 0; i < 2; i++) {
-    if (can1_g431_motor[i] != nullptr &&
-        can1_g431_motor[i]->mode_ != Motor::INIT) {
-      if (fabs(can1_g431_motor[i]->motor_data_.rotate_speed) >
+  for (int i = 0; i < 11; i++) {
+    if (can1_dji_motor[i] != nullptr &&
+        can1_dji_motor[i]->mode_ != Motor::INIT) {
+      if (fabs(can1_dji_motor[i]->motor_data_.rotate_speed) >
           motor_stop_rotate_speed_thres) {
-        can1_g431_motor[i]->mode_ = Motor::STOP;
+        can1_dji_motor[i]->mode_ = Motor::STOP;
       } else {
-        can1_g431_motor[i]->mode_ = Motor::POWEROFF;
+        can1_dji_motor[i]->mode_ = Motor::POWEROFF;
       }
     }
-    if (can2_g431_motor[i] != nullptr &&
-        can2_g431_motor[i]->mode_ != Motor::INIT) {
-      if (fabs(can2_g431_motor[i]->motor_data_.rotate_speed) >
+    if (can2_dji_motor[i] != nullptr &&
+        can2_dji_motor[i]->mode_ != Motor::INIT) {
+      if (fabs(can2_dji_motor[i]->motor_data_.rotate_speed) >
           motor_stop_rotate_speed_thres) {
-        can2_g431_motor[i]->mode_ = Motor::STOP;
+        can2_dji_motor[i]->mode_ = Motor::STOP;
       } else {
-        can2_g431_motor[i]->mode_ = Motor::POWEROFF;
+        can2_dji_motor[i]->mode_ = Motor::POWEROFF;
       }
     }
   }
@@ -59,14 +90,14 @@ void allMotorsStopShutoff(void) {
 // Startup all motors
 // 所有电机启动
 void allMotorsOn(void) {
-  for (int i = 0; i < 2; i++) {
-    if (can1_g431_motor[i] != nullptr &&
-        can1_g431_motor[i]->mode_ != Motor::INIT) {
-      can1_g431_motor[i]->mode_ = Motor::WORKING;
+  for (int i = 0; i < 11; i++) {
+    if (can1_dji_motor[i] != nullptr &&
+        can1_dji_motor[i]->mode_ != Motor::INIT) {
+      can1_dji_motor[i]->mode_ = Motor::WORKING;
     }
-    if (can2_g431_motor[i] != nullptr &&
-        can2_g431_motor[i]->mode_ != Motor::INIT) {
-      can2_g431_motor[i]->mode_ = Motor::WORKING;
+    if (can2_dji_motor[i] != nullptr &&
+        can2_dji_motor[i]->mode_ != Motor::INIT) {
+      can2_dji_motor[i]->mode_ = Motor::WORKING;
     }
   }
 }
@@ -74,13 +105,13 @@ void allMotorsOn(void) {
 // Reset all motors.
 // 电机统一初始化
 void allMotorsInit(void) {
-  g431_motor_driver.idConfig();
-  for (int i = 0; i < 2; i++) {
-    if (can1_g431_motor[i] != nullptr) {
-      can1_g431_motor[i]->reset();
+  dji_motor_driver.idConfig();
+  for (int i = 0; i < 11; i++) {
+    if (can1_dji_motor[i] != nullptr) {
+      can1_dji_motor[i]->reset();
     }
-    if (can2_g431_motor[i] != nullptr) {
-      can2_g431_motor[i]->reset();
+    if (can2_dji_motor[i] != nullptr) {
+      can2_dji_motor[i]->reset();
     }
   }
 }
@@ -88,12 +119,12 @@ void allMotorsInit(void) {
 // Handle all motors. Called in motorTask
 // 电机统一处理，在motorTask中调用
 void allMotorsHandle(void) {
-  for (int i = 0; i < 2; i++) {
-    if (can1_g431_motor[i] != nullptr) {
-      can1_g431_motor[i]->handle();
+  for (int i = 0; i < 11; i++) {
+    if (can1_dji_motor[i] != nullptr) {
+      can1_dji_motor[i]->handle();
     }
-    if (can2_g431_motor[i] != nullptr) {
-      can2_g431_motor[i]->handle();
+    if (can2_dji_motor[i] != nullptr) {
+      can2_dji_motor[i]->handle();
     }
   }
   allMotorsConnection();
@@ -103,13 +134,13 @@ void allMotorsHandle(void) {
 // 校验接收信息的CAN通道和ID，调用对应回调函数
 void motorsCanRxMsgHandle(CAN_HandleTypeDef* hcan,
                           CAN_RxHeaderTypeDef rx_header, uint8_t* rx_data) {
-  if (g431_motor_driver.canRxMsgCheck(hcan, rx_header)) {
-    g431_motor_driver.canRxMsgCallback(hcan, rx_header, rx_data);
+  if (dji_motor_driver.canRxMsgCheck(hcan, rx_header)) {
+    dji_motor_driver.canRxMsgCallback(hcan, rx_header, rx_data);
   }
 }
 
 void allMotorsConnection() {
   motor_connection.raw = 0;
-  motor_connection.bits.wheel_l = g431_motor1.connect_.check();
-  motor_connection.bits.wheel_r = g431_motor2.connect_.check();
+  motor_connection.bits.wheel_l = wheel_l.connect_.check();
+  motor_connection.bits.wheel_r = wheel_r.connect_.check();
 }

@@ -48,8 +48,9 @@ class Motor {
 
   // motor kalman filter parameters(Q & R)
   typedef struct KFParam {
-    KFParam(const float& Q11, const float& Q22, const float& R11,
-            const float& K11, const float& K21) {
+    KFParam(const float& Q11 = 2, const float& Q22 = 1e4,
+            const float& R11 = 1, const float& K11 = 0.75,
+            const float& K21 = 50) {
       Q[0] = Q11;
       Q[1] = 0;
       Q[2] = 0;
@@ -67,8 +68,14 @@ class Motor {
  public:
   Motor(const Type_e& type, const float& ratio, const ControlMethod_e& method,
         const PID& ppid, const PID& spid, bool use_kf,
-        const KFParam_t& kf_param = KFParam_t(2, 1e4, 1, 0.75, 50),
+        const KFParam_t& kf_param = KFParam_t(),
         float (*model)(const Motor&, const float&, const float&) = nullptr);
+
+  // 使用默认卡尔曼参数
+  Motor(const Type_e& type, const float& ratio, const ControlMethod_e& method,
+        const PID& ppid, const PID& spid, bool use_kf,
+        float (*model)(const Motor&, const float&, const float&))
+      : Motor(type, ratio, method, ppid, spid, use_kf, KFParam_t(), model) {}
 
   // Reset motor
   // 初始化/重置电机

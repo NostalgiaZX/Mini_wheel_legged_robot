@@ -20,7 +20,6 @@
 #include "app/motor_monitor.h"
 #include "app/rtt_view.h"
 #include "base/remote/remote.h"
-#include "base/remote/wfly.h"
 #include "app/st3215.h"
 #include "app/servo.h"
 #include "app/mini_wheel_legged.h"
@@ -33,21 +32,12 @@
 CmsisView cmsis_view;
 SeggerRtt rtt_view(false);
 
-// 遥控器
-#ifdef RC_UART
-#ifdef RF206S
-WFLY rc(RC_UART);
-#endif
-#ifdef DR16
+// 遥控器对象保留给 UART 回调使用
 RC rc(RC_UART);
-#endif
-#else
-RC rc;
-#endif  // RC_UART
 
 // Mini轮腿控制逻辑
-// servos[0..3] = id1(fl)/id2(bl)/id3(fr)/id4(br), 对应左腿前/后、右腿前/后舵机
-MiniWheelLegged mini_chassis(&g431_motor1, &g431_motor2, servos[0], servos[1],
+// servos[0..3] = fl(ID1)/bl(ID2)/fr(ID4)/br(ID3), 对应左腿前/后、右腿前/后舵机
+MiniWheelLegged mini_chassis(&wheel_l, &wheel_r, servos[0], servos[1],
                              servos[2], servos[3], &body_imu);
 
 // 重载new/delete
@@ -76,8 +66,9 @@ void controlTask(void const* argument) {
 
 osThreadId motorTaskHandle;
 void motorTask(void const* argument) {
-  HAL_UART_Receive_IT(&huart1, &ptrread, 1);
+  HAL_UART_Receive_IT(&huart6, &ptrread, 1);
   allMotorsInit();
+  uint32_t last_wake = osKernelSysTick();
   for (;;) {
     applyintensity();
     addchecksum();
@@ -85,7 +76,7 @@ void motorTask(void const* argument) {
     servos_reading();
 
     allMotorsHandle();
-    osDelay(10);
+    osDelayUntil(&last_wake, 5);
   }
 }
 

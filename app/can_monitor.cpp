@@ -10,9 +10,9 @@
 #include "cmsis_os.h"
 #include "app/motor_monitor.h"
 
-extern G431MotorDriver g431_motor_driver;
+extern DJIMotorDriver dji_motor_driver;
 
-// CAN filter初始化(CAN1: G431轮电机)
+// CAN filter初始化(CAN1: DJI 3508轮电机, 反馈0x201/0x202)
 void canFilterInit(void) {
   CAN_FilterTypeDef filter;
   filter.FilterActivation = ENABLE;
@@ -33,6 +33,6 @@ void canFilterInit(void) {
 
 // CAN通信发送管理
 void canTxMonitor(void) {
-  g431_motor_driver.canTxMsg(1);  // can1, id: 0x101
+  dji_motor_driver.canTxMsg(1, djimotor::ID_1_4);  // can1, 0x200: id1~4
   osDelay(1);
 }

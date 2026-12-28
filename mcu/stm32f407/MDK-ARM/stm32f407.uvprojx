@@ -789,20 +789,10 @@
               <FileType>8</FileType>
               <FilePath>..\..\..\app\st3215.cpp</FilePath>
             </File>
-          </Files>
-        </Group>
-        <Group>
-          <GroupName>base/bsp</GroupName>
-          <Files>
             <File>
-              <FileName>bsp_led.cpp</FileName>
+              <FileName>servo_ident.cpp</FileName>
               <FileType>8</FileType>
-              <FilePath>..\..\..\base\bsp\bsp_led.cpp</FilePath>
-            </File>
-            <File>
-              <FileName>bsp_buzzer.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\bsp\bsp_buzzer.cpp</FilePath>
+              <FilePath>..\..\..\app\servo_ident.cpp</FilePath>
             </File>
           </Files>
         </Group>
@@ -825,29 +815,9 @@
               <FilePath>..\..\..\base\common\kalman_filter.cpp</FilePath>
             </File>
             <File>
-              <FileName>lqr.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\common\lqr.cpp</FilePath>
-            </File>
-            <File>
               <FileName>connect.cpp</FileName>
               <FileType>8</FileType>
               <FilePath>..\..\..\base\common\connect.cpp</FilePath>
-            </File>
-            <File>
-              <FileName>crc.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\common\crc.cpp</FilePath>
-            </File>
-            <File>
-              <FileName>bool_input.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\common\bool_input.cpp</FilePath>
-            </File>
-            <File>
-              <FileName>fifo_buffer.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\common\fifo_buffer.cpp</FilePath>
             </File>
             <File>
               <FileName>math.cpp</FileName>
@@ -858,11 +828,6 @@
               <FileName>matrix.cpp</FileName>
               <FileType>8</FileType>
               <FilePath>..\..\..\base\common\matrix.cpp</FilePath>
-            </File>
-            <File>
-              <FileName>timer.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\common\timer.cpp</FilePath>
             </File>
           </Files>
         </Group>
@@ -884,16 +849,6 @@
               <FileType>8</FileType>
               <FilePath>..\..\..\base\imu\driver\bmi088.cpp</FilePath>
             </File>
-            <File>
-              <FileName>ist8310.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\imu\driver\ist8310.cpp</FilePath>
-            </File>
-            <File>
-              <FileName>mpu6500.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\imu\driver\mpu6500.cpp</FilePath>
-            </File>
           </Files>
         </Group>
         <Group>
@@ -905,9 +860,9 @@
               <FilePath>..\..\..\base\motor\motor.cpp</FilePath>
             </File>
             <File>
-              <FileName>g431_motor_driver.cpp</FileName>
+              <FileName>dji_motor_driver.cpp</FileName>
               <FileType>8</FileType>
-              <FilePath>..\..\..\base\motor\driver\g431_motor_driver.cpp</FilePath>
+              <FilePath>..\..\..\base\motor\driver\dji_motor_driver.cpp</FilePath>
             </File>
           </Files>
         </Group>
@@ -918,11 +873,6 @@
               <FileName>remote.cpp</FileName>
               <FileType>8</FileType>
               <FilePath>..\..\..\base\remote\remote.cpp</FilePath>
-            </File>
-            <File>
-              <FileName>wfly.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\base\remote\wfly.cpp</FilePath>
             </File>
           </Files>
         </Group>
