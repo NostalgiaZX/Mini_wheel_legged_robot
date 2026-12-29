@@ -35,9 +35,9 @@ Motor wheel_l(Motor::M3508, 1.0f, Motor::TORQUE, PID(), PID(), true,
 Motor wheel_r(Motor::M3508, 1.0f, Motor::TORQUE, PID(), PID(), true,
               TorqueToC620Intensity);
 Motor* can1_dji_motor[11] = {
-    &wheel_l,  // id:1
+    &wheel_r,  // id:1
     nullptr,  // id:2
-    &wheel_r,   // id:3
+    &wheel_l,   // id:3
     nullptr,   // id:4
     nullptr,   // id:5
     nullptr,   // id:6
