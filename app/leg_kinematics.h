@@ -12,11 +12,15 @@
 // 两个主动电机(前/后)固定在机体上，间距d，对称分布在腿中心线两侧；
 // 每个主动电机通过长度l1的主动杆连到一个关节点，两个关节点再各通过长度l2的
 // 从动杆连到共同的足端(轮轴)点，构成闭合五边形(机体边+2条主动杆+2条从动杆)。
-// TODO: d/l1/l2 为占位值，需按实际腿部结构测量后修改
+// 已按 2024 MJCF(2024.xml) 核对(关节轴均沿横向，取矢状面投影):
+// d = 2*0.02999774 = 0.05999548 m
+// l1 = 0.065 m
+// l2 = hypot(0.02999796, 0.08485354) ≈ 0.0900000 m
+// 站立中位(内角120deg)对应足端在电机连线中点正下方 L0≈0.121053 m
 struct FiveBarGeometry {
-  float d = 0.06f;    // 前后主动电机轴间距
-  float l1 = 0.075f;  // 主动杆长度(电机轴到关节点)
-  float l2 = 0.120f;  // 从动杆长度(关节点到足端)
+  float d = 0.05999548f;  // 前后主动电机轴间距
+  float l1 = 0.065f;      // 主动杆长度(电机轴到关节点)
+  float l2 = 0.09f;       // 从动杆长度(关节点到足端)
 };
 
 // 腿部虚拟坐标: L0 足端到腿中心线原点的距离(腿长)，phi0 腿摆角
@@ -29,7 +33,12 @@ struct LegVirtualState {
 };
 
 // 两个主动杆相对机体的角度(theta_front 前电机, theta_back 后电机)
-// 角度零点定义: 沿电机连线方向为0，向下转为正(与足端同侧)
+// 坐标系: x向前, y向下; 角度零点=竖直向下, 向前(+x)转为正.
+// 站立中位(五边形内角120deg): theta_front=+30deg, theta_back=-30deg.
+// 与ST3215五边形内角(inner, deg)的换算(左右腿相同):
+//   inner_front = 90 + deg(theta_front)
+//   inner_back  = 90 - deg(theta_back)
+// 即 theta_front=deg2rad(inner_front-90), theta_back=-deg2rad(inner_back-90)
 struct LegJointAngle {
   float theta_front = 0;
   float theta_back = 0;

@@ -14,6 +14,12 @@
 namespace {
 // 初始站立姿态(五边形内角, deg), 与RL分支/仿真reset一致
 constexpr float kLegHomeDeg = 120.f;
+// ST3215五边形内角工作范围(deg)
+constexpr float kLegMinDeg = 90.f;
+constexpr float kLegMaxDeg = 150.f;
+// 轮半径(m)与轮速换算: kfSpeed为轮轴dps(3508直驱, ratio符号由motor_monitor标定)
+constexpr float kWheelRadius = 0.028f;
+constexpr float kWheelDpsToMps = kWheelRadius * 0.0174532925f;
 }  // namespace
 
 MiniWheelLegged::MiniWheelLegged(Motor* wheel_l, Motor* wheel_r,
@@ -50,7 +56,8 @@ void MiniWheelLegged::Handle(uint32_t tick_ms) {
     allMotorsOn();
   }
 
-  UpdateJump(tick_ms);
+  // 跳跃暂关闭, 只做平衡控制
+  // UpdateJump(tick_ms);
   UpdateLegFeedback();
 
   if (tick_ms % 5 == 0) {
@@ -67,14 +74,15 @@ void MiniWheelLegged::Handle(uint32_t tick_ms) {
 }
 
 void MiniWheelLegged::JumpStart() {
-  if (jump_phase_ == JumpPhase::kNone) {
-    jump_phase_ = JumpPhase::kBurst;
-    jump_phase_start_ms_ = HAL_GetTick();
-    pid_pitch_kp_backup_ = pid_pitch.kp_;
-    pid_speed_kp_backup_ = pid_speed.kp_;
-    pid_pitch.kp_ *= 0.5f;
-    pid_speed.kp_ *= 0.5f;
-  }
+  // 跳跃暂关闭, 只做平衡控制; 恢复时取消下面注释
+  // if (jump_phase_ == JumpPhase::kNone) {
+  //   jump_phase_ = JumpPhase::kBurst;
+  //   jump_phase_start_ms_ = HAL_GetTick();
+  //   pid_pitch_kp_backup_ = pid_pitch.kp_;
+  //   pid_speed_kp_backup_ = pid_speed.kp_;
+  //   pid_pitch.kp_ *= 0.5f;
+  //   pid_speed.kp_ *= 0.5f;
+  // }
 }
 
 void MiniWheelLegged::UpdateAngularVelocityLoop() {
@@ -92,10 +100,12 @@ void MiniWheelLegged::UpdateAngleLoop() {
 }
 
 void MiniWheelLegged::UpdateSpeedLoop() {
-  // 补偿型(正反馈): target=期望车速 vs 轮速反馈, 输出直接叠加到腿摆角phi0(解耦, 不进角度环)
+  // 补偿型(正反馈): target=期望车速(m/s) vs 前进方向轮速反馈(m/s),
+  // 输出直接叠加到腿摆角phi0(解耦, 不进角度环)
   wheel_l_speed_fdb_ = wheel_l_->kfSpeed();
   wheel_r_speed_fdb_ = wheel_r_->kfSpeed();
-  speed_fdb_ = 0.5f * (wheel_l_speed_fdb_ + wheel_r_speed_fdb_);
+  const float fwd_dps = 0.5f * (wheel_l_speed_fdb_ + wheel_r_speed_fdb_);
+  speed_fdb_ = fwd_dps * kWheelDpsToMps;
   float out = pid_speed.calc(target_velocity, speed_fdb_);
   phi0_offset_ = math::limitAbs(out, math::deg2rad(phi0_limit_deg));
 }
@@ -104,6 +114,7 @@ void MiniWheelLegged::UpdateLegHeightLoop() {
   // 增量式PD: target=机械零点(0deg) vs 实际横滚角, 输出为左右腿长差分
   roll_fdb_ = imu_->roll();
   L0_diff_ += pid_roll.calc(0.f, roll_fdb_);
+  L0_diff_ = math::limitAbs(L0_diff_, L0_diff_limit);
 }
 
 void MiniWheelLegged::UpdateJump(uint32_t tick_ms) {
@@ -137,36 +148,38 @@ void MiniWheelLegged::UpdateJump(uint32_t tick_ms) {
 }
 
 void MiniWheelLegged::ApplyLegTargets() {
-  float L0_base = L0_nominal;
-  float phi0_base = phi0_offset_;
-
-  if (jump_phase_ == JumpPhase::kBurst) {
-    L0_base = L0_jump_extend;
-  } else if (jump_phase_ == JumpPhase::kAirPrep) {
-    L0_base = L0_jump_prep;
-  }
-  // kLanding阶段沿用L0_nominal, 由位置伺服的有限响应速度实现"缓慢收腿"缓冲
-
-  LegVirtualState state_l{L0_base + 0.5f * L0_diff_, phi0_base};
-  LegVirtualState state_r{L0_base - 0.5f * L0_diff_, phi0_base};
+  // 跳跃暂关闭, 固定站立腿长, 只由速度环/roll环给出phi0/L0差分
+  LegVirtualState state_l{L0_nominal + 0.5f * L0_diff_, phi0_offset_};
+  LegVirtualState state_r{L0_nominal - 0.5f * L0_diff_, phi0_offset_};
   LegJointAngle joint_l, joint_r;
 
+  // 内角与运动学角换算(左右腿相同): 前=90+theta_front, 后=90-theta_back;
+  // 限幅到ST3215工作范围[90,150]deg后下发; 逆解失败则保持原目标
   if (LegInverseKinematics(state_l, leg_geo, &joint_l)) {
-    //leg_l_front_->target_angle_deg_ = math::rad2deg(joint_l.theta_front);
-    //leg_l_back_->target_angle_deg_ = math::rad2deg(joint_l.theta_back);
+    leg_l_front_->target_angle_deg_ =
+        math::limit(kLegMinDeg + math::rad2deg(joint_l.theta_front),
+                    kLegMinDeg, kLegMaxDeg);
+    leg_l_back_->target_angle_deg_ =
+        math::limit(kLegMinDeg - math::rad2deg(joint_l.theta_back),
+                    kLegMinDeg, kLegMaxDeg);
   }
   if (LegInverseKinematics(state_r, leg_geo, &joint_r)) {
-    //leg_r_front_->target_angle_deg_ = math::rad2deg(joint_r.theta_front);
-    //leg_r_back_->target_angle_deg_ = math::rad2deg(joint_r.theta_back);
+    leg_r_front_->target_angle_deg_ =
+        math::limit(kLegMinDeg + math::rad2deg(joint_r.theta_front),
+                    kLegMinDeg, kLegMaxDeg);
+    leg_r_back_->target_angle_deg_ =
+        math::limit(kLegMinDeg - math::rad2deg(joint_r.theta_back),
+                    kLegMinDeg, kLegMaxDeg);
   }
 }
 
 void MiniWheelLegged::UpdateLegFeedback() {
-  // 正解输入必须是五边形内角的真实角度(标定偏置后), 而非舵机自身原始反馈角度
-  LegJointAngle joint_l{math::deg2rad(leg_l_front_->status_.angle),
-                        math::deg2rad(leg_l_back_->status_.angle)};
-  LegJointAngle joint_r{math::deg2rad(leg_r_front_->status_.angle),
-                        math::deg2rad(leg_r_back_->status_.angle)};
+  // status_.angle是已标定的五边形内角(deg), 换成运动学theta(rad):
+  // theta_front = inner_front - 90, theta_back = -(inner_back - 90)
+  LegJointAngle joint_l{math::deg2rad(leg_l_front_->status_.angle - kLegMinDeg),
+                        -math::deg2rad(leg_l_back_->status_.angle - kLegMinDeg)};
+  LegJointAngle joint_r{math::deg2rad(leg_r_front_->status_.angle - kLegMinDeg),
+                        -math::deg2rad(leg_r_back_->status_.angle - kLegMinDeg)};
   LegForwardKinematics(joint_l, leg_geo, &leg_l_state_fdb_);
   LegForwardKinematics(joint_r, leg_geo, &leg_r_state_fdb_);
 }

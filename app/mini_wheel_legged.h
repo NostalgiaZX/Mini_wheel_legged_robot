@@ -41,17 +41,24 @@ class MiniWheelLegged {
   float target_velocity = 0.f;      // 期望车速, m/s, 前进为正
   float target_yaw_velocity = 0.f;  // 期望偏航角速度, dps(占位, 未接入转向)
 
-  // 5个环的PID参数(占位值, 需实测调参), 公开成员方便后续在线整定
-  PID pid_wz{0.f, 0.f, 0.f, 0.f, 0.f};     // 角速度环(1ms), 负反馈
-  PID pid_pitch{0.f, 0.f, 0.f, 0.f, 0.f};  // 角度环(5ms), 负反馈
-  PID pid_speed{0.f, 0.f, 0.f, 0.f, 0.f};  // 速度环(20ms), 补偿型, 输出到腿摆角
-  PID pid_roll{0.f, 0.f, 0.f, 0.f, 0.f};   // 腿高环(roll平衡), 增量式PD
+  // PID(2026-12-22辨识 + 2024 MJCF, 2026-12-29质量/参数大范围域随机化鲁棒性整定;
+  // 3508去掉减速箱, 电机输出轴直连轮子: |ratio|=1时targetTorque即轮轴力矩N*m,
+  // C620限幅±0.3125N*m)
+  // 符号约定: torque_output_>0=两轮前进方向力矩指令; 各轮方向由motor_monitor.cpp中
+  // wheel_l/wheel_r的ratio符号(1或-1)标定, 同时归一化力矩输出与轮速反馈方向.
+  // phi0>0=足端向前, speed_fdb_=前进方向车速m/s(由kfSpeed换算).
+  PID pid_wz{-1.6e-3f, 0.f, 0.f, 0.f, 0.18f};        // 1ms, N*m/dps, 限幅0.18N*m/轮(抓地极限内)
+  PID pid_pitch{11.f, 0.f, 0.f, 0.f, 200.f};         // 5ms, 输出期望角速度dps, dps/deg
+  PID pid_speed{-0.42f, -0.004f, 0.f, 40.f, 0.35f};  // 20ms, rad/(m/s), 输出phi0(rad), 实际由phi0_limit_deg限幅
+  PID pid_roll{2.0e-5f, 0.f, 1.2e-3f, 0.f, 1.0e-3f};  // 5ms增量式PD, kp[m/deg/拍], kd[m/deg], out_max[m/拍]
 
-  // 五连杆几何参数(占位值, 需实测后在构造后修改)
+  // 五连杆几何参数(默认值已按 2024.xml 校对)
   FiveBarGeometry leg_geo;
 
-  // 腿部虚拟坐标的标称值/限幅(占位值)
-  float L0_nominal = 0.15f;      // 站立腿长中位
+  // 腿部虚拟坐标的标称值/限幅
+  float L0_nominal = 0.121053f;  // 站立腿长(电机连线中点到轮轴)
+  float L0_diff_limit = 0.015f;  // roll平衡左右腿长差限幅(防增量积分饱和)
+  // 跳跃暂时关闭, 以下参数与状态机保留待后续启用
   float L0_jump_extend = 0.22f;  // 跳跃爆发阶段腿长
   float L0_jump_prep = 0.17f;    // 空中准备阶段腿长
   float phi0_limit_deg = 20.f;   // 腿摆角(来自速度环解耦量)限幅
@@ -66,9 +73,9 @@ class MiniWheelLegged {
   float pitch_fdb_ = 0.f;          // 实际俯仰角反馈, deg
   float roll_fdb_ = 0.f;           // 实际横滚角反馈, deg
   float wy_fdb_ = 0.f;             // 实际俯仰角速度反馈, dps
-  float wheel_l_speed_fdb_ = 0.f;  // 左轮速度反馈(kfSpeed)
-  float wheel_r_speed_fdb_ = 0.f;  // 右轮速度反馈(kfSpeed)
-  float speed_fdb_ = 0.f;          // 左右轮速度反馈均值, 速度环反馈量
+  float wheel_l_speed_fdb_ = 0.f;  // 左轮kfSpeed(dps, 已按ratio符号归一化, 前进应为正)
+  float wheel_r_speed_fdb_ = 0.f;  // 右轮kfSpeed(dps, 已按ratio符号归一化, 前进应为正)
+  float speed_fdb_ = 0.f;          // 左右轮前进方向车速均值, m/s(速度环反馈量)
 
   // 实际腿部虚拟状态(正解反馈, 调试用): 由舵机status_.angle(即标定偏置后的
   // 五边形内角真实角度, 而非舵机自身原始角度)做正解得到, 和下发目标(L0/phi0)对比
@@ -82,7 +89,7 @@ class MiniWheelLegged {
   float phi0_offset_ = 0.f;     // 速度环输出, 左右腿同号叠加到phi0
   float L0_diff_ = 0.f;         // 腿高环输出, 左右腿反号叠加到L0
 
-  // 跳跃状态机当前状态(调试查看用)
+  // 跳跃状态机当前状态(调试查看用; 当前跳跃已关闭)
   JumpPhase jump_phase_ = JumpPhase::kNone;
   uint32_t jump_phase_start_ms_ = 0;
 

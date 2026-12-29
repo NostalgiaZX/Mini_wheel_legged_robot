@@ -62,11 +62,11 @@ bool LegForwardKinematics(const LegJointAngle& joint,
   Point joint_back = {p_back.x + geo.l1 * std::sin(joint.theta_back),
                       p_back.y + geo.l1 * std::cos(joint.theta_back)};
 
-  // 足端为两从动杆圆的交点，取远离机体连线(y更大，即更靠下)的一侧:
-  // cross(joint_back-joint_front, foot-joint_front) > 0 对应该侧
-  // (由IntersectEqualRadiusCircles内部按cross符号选支实现)
+  // 足端为两从动杆圆的交点，取远离机体连线(更靠下，y更大)的一侧:
+  // 对p_front=+d/2, p_back=-d/2, 足端侧对应
+  // cross(joint_back-joint_front, foot-joint_front) < 0
   Point foot;
-  if (!IntersectEqualRadiusCircles(joint_front, joint_back, geo.l2, true,
+  if (!IntersectEqualRadiusCircles(joint_front, joint_back, geo.l2, false,
                                    &foot)) {
     return false;
   }
