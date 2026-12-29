@@ -69,14 +69,20 @@ void motorTask(void const* argument) {
   HAL_UART_Receive_IT(&huart6, &ptrread, 1);
   allMotorsInit();
   uint32_t last_wake = osKernelSysTick();
+  uint8_t servo_tick = 0;
   for (;;) {
-    applyintensity();
-    addchecksum();
-    servos_writing();
-    servos_reading();
-
+    // Motor::handle按1ms周期(默认卡尔曼滤波与1ms控制周期均按1ms设计),
+    // 舵机同步读写仍保持5ms一次, 避免1Mbps单总线被1ms轮询占满。
     allMotorsHandle();
-    osDelayUntil(&last_wake, 5);
+
+    if (++servo_tick >= 5) {
+      servo_tick = 0;
+      applyintensity();
+      addchecksum();
+      servos_writing();
+      servos_reading();
+    }
+    osDelayUntil(&last_wake, 1);
   }
 }
 
