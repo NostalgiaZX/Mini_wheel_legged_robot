@@ -32,7 +32,7 @@ const float motor_stop_rotate_speed_thres = 1200;
 // 当前实车电调ID: CAN1 ID1=左轮, ID3=右轮; 若更换电调ID请调整下面数组槽位。
 Motor wheel_l(Motor::M3508, 1.0f, Motor::TORQUE, PID(), PID(), true,
               TorqueToC620Intensity);
-Motor wheel_r(Motor::M3508, -1.0f, Motor::TORQUE, PID(), PID(), true,
+Motor wheel_r(Motor::M3508, 1.0f, Motor::TORQUE, PID(), PID(), true,
               TorqueToC620Intensity);
 Motor* can1_dji_motor[11] = {
     &wheel_l,  // id:1

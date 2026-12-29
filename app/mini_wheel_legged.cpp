@@ -10,7 +10,7 @@
 #include "app/motor_monitor.h"
 #include "app/st3215.h"
 #include "base/common/math.h"
-
+bool debugmode=false;
 namespace {
 // 初始站立姿态(五边形内角, deg), 与RL分支/仿真reset一致
 constexpr float kLegHomeDeg = 120.f;
@@ -89,8 +89,10 @@ void MiniWheelLegged::UpdateAngularVelocityLoop() {
   // 负反馈: target=0(含角度环扰动) vs 实际俯仰角速度
   wy_fdb_ = imu_->wyWorld();
   torque_output_ = pid_wz.calc(wz_disturbance_, wy_fdb_);
-  wheel_l_->targetTorque() = torque_output_;
-  wheel_r_->targetTorque() = torque_output_;
+  if (debugmode) {
+    wheel_l_->targetTorque() = torque_output_;
+    wheel_r_->targetTorque() = torque_output_;
+  }
 }
 
 void MiniWheelLegged::UpdateAngleLoop() {
