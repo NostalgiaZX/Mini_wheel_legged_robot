@@ -25,16 +25,19 @@ const float motor_stop_rotate_speed_thres = 1200;
 // DJI 3508 + C620电调轮电机, 挂载在CAN1
 // 控制方式: TORQUE, 由TorqueToC620Intensity把targetTorque换算为C620控制量,
 // 与其他轮电机共用CAN1 0x200控制帧; 启用卡尔曼滤波(默认参数),
-// 供Mini控制读取kfSpeed()。ratio=1。
-// 默认假设CAN1 ID1=左轮, ID2=右轮; 若实车电调ID不同请调整数组槽位。
+// 供Mini控制读取kfSpeed()(要求Motor::handle按1ms周期调用)。
+// 3508直驱无减速箱: ratio绝对值=1, 符号=轮子安装正方向(1或-1);
+// 符号同时归一化力矩输出与轮速反馈方向。手拨该轮向车头滚动, 若kfSpeed()为负
+// 则把该轮ratio符号取反。
+// 当前实车电调ID: CAN1 ID1=左轮, ID3=右轮; 若更换电调ID请调整下面数组槽位。
 Motor wheel_l(Motor::M3508, 1.0f, Motor::TORQUE, PID(), PID(), true,
               TorqueToC620Intensity);
-Motor wheel_r(Motor::M3508, 1.0f, Motor::TORQUE, PID(), PID(), true,
+Motor wheel_r(Motor::M3508, -1.0f, Motor::TORQUE, PID(), PID(), true,
               TorqueToC620Intensity);
 Motor* can1_dji_motor[11] = {
     &wheel_l,  // id:1
-    &wheel_r,  // id:2
-    nullptr,   // id:3
+    nullptr,  // id:2
+    &wheel_r,   // id:3
     nullptr,   // id:4
     nullptr,   // id:5
     nullptr,   // id:6
