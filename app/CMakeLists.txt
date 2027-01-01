@@ -1,3 +1,8 @@
 project(app)
 aux_source_directory(. src)
 add_library(app STATIC ${src})
+option(D56_SYSID "Build a one-shot D56 WID3 recorder without the actor" OFF)
+if(D56_SYSID)
+    target_compile_definitions(app PRIVATE D56_SYSID=1)
+    set_source_files_properties(rl_policy.cpp PROPERTIES HEADER_FILE_ONLY TRUE)
+endif()

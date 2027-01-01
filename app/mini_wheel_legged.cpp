@@ -16,7 +16,18 @@
 #include "app/st3215.h"
 #include "main.h"
 // Explicit debugger opt-in. A fault clears the request and requires rearming.
+#ifdef D56_SYSID
+#include "app/d56_sysid.h"
+#include "debug_config.h"
+#if SERVO_ID_MODE
+#error "Disable SERVO_ID_MODE for D56_SYSID"
+#endif
+sysid::Capture d56_capture{};
+volatile uint8_t sysid_request = 0;
+static volatile uint8_t& debug_balance_enable = sysid_request;
+#else
 volatile uint8_t debug_balance_enable = 0;
+#endif
 namespace {
 constexpr float kLegHomeDeg = 120.f;
 constexpr float kPolicyDt = .01f;
@@ -61,13 +72,40 @@ void MiniWheelLegged::Init() {
   wheel_l_->targetTorque() = wheel_r_->targetTorque() = 0.f;
 
   // 上电自检: 手写推理与训练端导出的黄金向量对拍
+#ifdef D56_SYSID
+  d56_capture.magic = sysid::kMagic;
+  d56_capture.period_ms = 10;
+  selftest_err_ = 0.f;  // No network linked.
+#else
   selftest_err_ = RlPolicySelfTest();
+#endif
 }
 
 void MiniWheelLegged::Handle(uint32_t tick_ms) {
   Observer();
+#ifdef D56_SYSID
+  auto& log = d56_capture;
+  const bool active = log.state == sysid::Recording;
+  const bool complete = active && log.count == sysid::kCount && policy_phase_ == false;
+  // Check both 5 ms substeps. Decline late arming and never automatically retry.
+  const bool bad_timing = active && log.count &&
+      tick_ms - log.frames[log.count-1].tick_ms > (policy_phase_ ? 7u : 12u);
+  const bool bad_motion = obs_.gravity_b[2] > -.965f ||
+      fabsf(obs_.wheel_fwd_rate[0]) > 20.f || fabsf(obs_.wheel_fwd_rate[1]) > 20.f;
+  const bool bad_start = !active && (fabsf(obs_.gravity_b[0]) > .12f ||
+      fabsf(obs_.gravity_b[1]) > .06f || fabsf(obs_.gyro[1]) > .5f ||
+      fabsf(obs_.wheel_fwd_rate[0]) > 1.f || fabsf(obs_.wheel_fwd_rate[1]) > 1.f);
+  if (log.state >= sysid::Complete || complete || bad_timing || bad_motion ||
+      bad_start || sysid_request != 1) sysid_request = 0;
+#endif
   Controller(tick_ms);
   ApplyControlVector();
+#ifdef D56_SYSID
+  if (active && state_ == kIdle) {
+    for (auto leg : legs_) leg->target_angle_deg_ = kLegHomeDeg;
+    log.state = complete && !bad_timing && !bad_motion ? sysid::Complete : sysid::Aborted;
+  }
+#endif
 }
 
 void MiniWheelLegged::Observer() {
@@ -186,7 +224,22 @@ void MiniWheelLegged::RlPolicy(uint32_t tick_ms) {
       return;
     }
   }
+#ifdef D56_SYSID
+  const uint32_t index = d56_capture.count;
+  if (index >= sysid::kCount) {
+    sysid_request = 0;
+    return;
+  }
+  sysid::Generate(obs_vec_, index, act_);
+  auto& frame = d56_capture.frames[index];
+  frame.tick_ms = tick_ms;
+  memcpy(frame.obs, obs_vec_, sizeof(frame.obs));
+  memcpy(frame.action, act_, sizeof(frame.action));
+  d56_capture.count = index + 1;
+  d56_capture.state = sysid::Recording;
+#else
   RlPolicyInfer(obs_vec_, act_);
+#endif
   infer_us_ = (float)(NowUs() - t_begin);
   for (float x : act_) {
     if (!d56::Finite(x)) {

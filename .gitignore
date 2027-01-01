@@ -33,3 +33,8 @@ DebugConfig
 *.i
 *.user
 /第21届智能车 轮腿穿越组 之逐飞演示车模浅析.pdf
+
+# Local D56 identification outputs
+__pycache__/
+/d56_capture.bin
+/sysid_runs/
