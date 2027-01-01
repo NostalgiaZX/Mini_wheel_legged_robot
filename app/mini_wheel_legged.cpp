@@ -15,52 +15,12 @@
 #include "app/motor_monitor.h"
 #include "app/st3215.h"
 #include "main.h"
-extern uint8_t debug_balance_enable;
+// Explicit debugger opt-in. A fault clears the request and requires rearming.
+volatile uint8_t debug_balance_enable = 0;
 namespace {
-
-constexpr float kPi = 3.14159265358979f;
-constexpr float kDegToRad = kPi / 180.f;
-constexpr float kRadToDeg = 180.f / kPi;
-constexpr float kRadsToDps = kRadToDeg;
-
-// ---- 与训练端的常量对应(改训练参数时必须同步) ----
-// env_cfg.py: 站姿 |q|=pi/6, 内角 = 90deg + |q|, 故站姿内角 120deg
 constexpr float kLegHomeDeg = 120.f;
-// env_cfg.py: 腿动作 scale=offset=pi/6 -> 内角(deg) = 120 + 30 * a
-constexpr float kLegActScaleDeg = 30.f;
-// env_cfg.py: 腿关节限位 |q| ∈ [0, pi/3] -> 内角 ∈ [90, 150] deg
-constexpr float kLegMinDeg = 90.f;
-constexpr float kLegMaxDeg = 150.f;
-// env_cfg.py: WHEEL_MAX_SPEED, 动作 ±1 对应的轮速(rad/s)
-constexpr float kWheelActScaleRads = 20.f;
-// env_cfg.py: WHEEL_FW_MAX_SPEED, 3V 限压下的最大转速(rad/s)
-constexpr float kWheelMaxRads = 122.4f;
-// env_cfg.py: wheel_vel 观测缩放
-constexpr float kWheelObsScale = 0.1f;
-
-// 控制周期: Handle() 5ms, 策略 10ms(= 训练的 decimation=2 @ 200Hz 物理步)
-constexpr float kPolicyDt = 0.01f;
-
-// 安全阈值: 机体系重力 z 分量, 直立为 -1; 倾斜超过约 60deg 判定摔倒
-constexpr float kFallGravityZ = -0.8f;
-
-// ---------------------------------------------------------------------------
-// 硬件约定(装配相关, 换机或改线序后必须复核)
-// ---------------------------------------------------------------------------
-// 1) 轮电机正方向: targetSpeed()>0 时该轮是否驱动车体前进。实测 targetSpeed()>0
-//    左轮前进、右轮后退, 故取 -1 使右轮正目标对应前进(顺序 右/左)。
-constexpr float kWheelFwdSign[MiniWheelLegged::kWheelNum] = {-1.f, +1.f};
-//
-// 2) IMU 机体系 -> 策略机体系(X前 Y左 Z上)的轴映射。
-//    imu_monitor.cpp 的 R_imu 已按实测标定到机体系, 这里保持恒等。
-//    复核方法: 平放时 obs_.gravity_b 应≈(0,0,-1); 低头时 [0] 变正;
-//    车体右倾时 [1] 变负; 绕Z左转(逆时针)时 imu wz 为正。
-constexpr uint8_t kImuAxisMap[3] = {0, 1, 2};
-constexpr float kImuAxisSign[3] = {+1.f, +1.f, +1.f};
-
-inline float Clamp(float x, float lo, float hi) {
-  return x < lo ? lo : (x > hi ? hi : x);
-}
+constexpr float kPolicyDt = .01f;
+constexpr float kDegToRad = d56::kRad;
 
 uint32_t NowUs() {
   static const uint32_t kDiv = HAL_RCC_GetHCLKFreq() / 1000000u;
@@ -96,23 +56,15 @@ void MiniWheelLegged::Init() {
   for (uint8_t i = 0; i < kLegNum; i++) {
     WriteServoRegister(legs_[i]->id_, 33, 0, 1);  // 运行模式: 位置伺服
     WriteServoRegister(legs_[i]->id_, 40, 1, 1);  // 扭矩开关: 开
-    legs_[i]->target_angle_deg_ = kLegMaxDeg;     // 初始蹲姿
+    legs_[i]->target_angle_deg_ = kLegHomeDeg;    // PID 分支的站姿
   }
-  allMotorsOn();
+  wheel_l_->targetTorque() = wheel_r_->targetTorque() = 0.f;
 
   // 上电自检: 手写推理与训练端导出的黄金向量对拍
   selftest_err_ = RlPolicySelfTest();
 }
 
 void MiniWheelLegged::Handle(uint32_t tick_ms) {
-  // 双轮均连接且仍处于POWEROFF时自动使能: Init()可能先于电机板首个反馈帧执行,
-  // 此时allMotorsOn()会因mode==INIT被跳过, 此处兜底重试(含断连重连后重新使能)
-  if (wheel_l_->mode_ == Motor::POWEROFF &&
-      wheel_r_->mode_ == Motor::POWEROFF && wheel_l_->connect_.check() &&
-      wheel_r_->connect_.check()) {
-    allMotorsOn();
-  }
-
   Observer();
   Controller(tick_ms);
   ApplyControlVector();
@@ -129,13 +81,11 @@ void MiniWheelLegged::Observer() {
       -2.f * (qy * qz + qw * qx),
       -(1.f - 2.f * (qx * qx + qy * qy)),
   };
-  // 机体系 -> 策略机体系(X前 Y左 Z上)
-  for (uint8_t i = 0; i < 3; i++) {
-    obs_.gravity_b[i] = kImuAxisSign[i] * g_imu[kImuAxisMap[i]];
+  const float gyro[3] = {imu_->wxSensor(), imu_->wySensor(), imu_->wzSensor()};
+  for (uint8_t i = 0; i < 3; ++i) {
+    obs_.gravity_b[i] = g_imu[i];
+    obs_.gyro[i] = gyro[i] * kDegToRad;
   }
-  // 俯仰角速度取机体系(训练用的是 root_link_ang_vel_b, 不是世界系!)
-  const float w_imu[3] = {imu_->wxSensor(), imu_->wySensor(), imu_->wzSensor()};
-  obs_.pitch_rate = kImuAxisSign[1] * w_imu[kImuAxisMap[1]] * kDegToRad;
   obs_.pitch_deg = imu_->pitch();
   obs_.roll_deg = imu_->roll();
 
@@ -144,10 +94,10 @@ void MiniWheelLegged::Observer() {
     obs_.leg_angle_deg[i] = legs_[i]->status_.angle;
   }
 
-  // ---- 轮: realSpeed() 为 dps, 统一换算成"前进为正"的 rad/s ----
+  // ---- 轮: realSpeed() 已由 PID 分支 ratio 统一方向, 单位 dps, 统一换算成"前进为正"的 rad/s ----
   for (uint8_t i = 0; i < kWheelNum; i++) {
     obs_.wheel_fwd_rate[i] =
-        kWheelFwdSign[i] * wheels_[i]->realSpeed() * kDegToRad;
+        wheels_[i]->realSpeed() * kDegToRad;
   }
 }
 
@@ -157,41 +107,34 @@ void MiniWheelLegged::Controller(uint32_t tick_ms) {
 }
 
 bool MiniWheelLegged::SafetyOk() const {
-  if (obs_.gravity_b[2] > kFallGravityZ) {
-    return false;  // 倾倒
+  if (!d56::Finite(selftest_err_) || selftest_err_ < 0.f || selftest_err_ > 1e-3f ||
+      obs_.gravity_b[2] > -.8f) return false;
+  float norm = 0.f;
+  for (int i = 0; i < 4; ++i) norm += imu_->quat(i) * imu_->quat(i);
+  if (!d56::Finite(norm) || norm < .95f || norm > 1.05f) return false;
+  for (auto leg : legs_) {
+    const uint32_t stamp = leg->feedback_ms_;
+    if (!stamp || HAL_GetTick() - stamp > 50 || leg->status_.error) return false;
   }
-  if (!wheel_l_->connect_.check() || !wheel_r_->connect_.check()) {
-    return false;  // 轮电机掉线
+  for (auto wheel : wheels_) {
+    if (!wheel->connect_.check() || wheel->mode_ == Motor::INIT ||
+        !d56::Finite(wheel->realSpeed())) return false;
   }
   return true;
 }
 
 void MiniWheelLegged::RlPolicy(uint32_t tick_ms) {
   (void)tick_ms;
-
-  // ---- 状态机 ----
-  const bool want_run = SafetyOk();
-  if (!want_run) {
+  if (!debug_balance_enable || !SafetyOk()) {
+    debug_balance_enable = 0;
     state_ = kIdle;
-  } else if (state_ == kIdle) {
-    state_ = kRunning;
-    policy_phase_ = false;
-    prev_valid_ = false;
-    for (uint8_t i = 0; i < kRlNumAct; i++) {
-      act_[i] = 0.f;
-    }
-  }
-
-  if (state_ == kIdle) {
-    for (uint8_t i = 0; i < kWheelNum; i++) {
-      ctrl_.wheel_speed_dps[i] = 0.f;
-    }
-    for (uint8_t i = 0; i < kLegNum; i++) {
-      ctrl_.leg_angle_deg[i] = kLegMaxDeg;  // 蹲下
-    }
-    prev_valid_ = false;
-    policy_phase_ = false;
+    prev_valid_ = policy_phase_ = false;
     return;
+  }
+  if (state_ == kIdle) {
+    ctrl_ = ControlVector();
+    allMotorsOn();
+    state_ = kRunning;
   }
 
   // ---- kRunning: 策略 100Hz, 本函数 200Hz 调用, 二分频 ----
@@ -220,50 +163,52 @@ void MiniWheelLegged::RlPolicy(uint32_t tick_ms) {
   for (uint8_t i = 0; i < 3; i++) {
     obs_vec_[kRlObsGravity + i] = obs_.gravity_b[i];
   }
-  obs_vec_[kRlObsPitchRate] = obs_.pitch_rate;
+  for (int i = 0; i < 3; ++i) {
+    obs_vec_[kRlObsGyro + i] = obs_.gyro[i];
+    // Uncalibrated platform: assume locked at q=0. No fifth bus write.
+    obs_vec_[kRlObsLevelGravity + i] = obs_.gravity_b[i];
+  }
+  obs_vec_[kRlObsLevelPos] = obs_vec_[kRlObsLevelVel] = 0.f;
   for (uint8_t i = 0; i < kLegNum; i++) {
     obs_vec_[kRlObsLegPos + i] = leg_pos[i];
     obs_vec_[kRlObsLegVel + i] = obs_.leg_rate[i];
   }
   for (uint8_t i = 0; i < kWheelNum; i++) {
-    obs_vec_[kRlObsWheelVel + i] = obs_.wheel_fwd_rate[i] * kWheelObsScale;
-  }
-  for (uint8_t i = 0; i < kRlNumAct; i++) {
-    obs_vec_[kRlObsAction + i] = act_[i];  // 上一拍原始动作
+    obs_vec_[kRlObsWheelVel + i] = obs_.wheel_fwd_rate[i] * .1f;
   }
   obs_vec_[kRlObsCommand + 0] = cmd_.vx;
   obs_vec_[kRlObsCommand + 1] = cmd_.wz;
   obs_vec_[kRlObsCommand + 2] = cmd_.height;
 
-  // 推理
+  for (float x : obs_vec_) {
+    if (!d56::Finite(x)) {
+      debug_balance_enable = 0;
+      return;
+    }
+  }
   RlPolicyInfer(obs_vec_, act_);
   infer_us_ = (float)(NowUs() - t_begin);
-
-  // 动作映射(与 env_cfg.py 的 PdVelocityAction / PdPositionAction 等价):
-  //  轮: 目标转速 = a * 20 rad/s(前进为正), 再限幅到 ±122.4 rad/s
-  //  腿: 目标内角 = 120 + 30 * a (deg), 限幅到 [90, 150]
-  // 注: 真机舵机/轮电机自带位置环/速度环, 训练端的 kp/kd 是为了拟合真机响应,
-  //     这里不再复算力矩, 直接下发目标值。
-  for (uint8_t i = 0; i < kWheelNum; i++) {
-    const float rads = Clamp(act_[kRlActWheel + i] * kWheelActScaleRads,
-                             -kWheelMaxRads, kWheelMaxRads);
-    ctrl_.wheel_speed_dps[i] = rads * kRadsToDps;
+  for (float x : act_) {
+    if (!d56::Finite(x)) {
+      debug_balance_enable = 0;
+      return;
+    }
   }
-  for (uint8_t i = 0; i < kLegNum; i++) {
-    ctrl_.leg_angle_deg[i] =
-        Clamp(kLegHomeDeg + kLegActScaleDeg * act_[kRlActLeg + i], kLegMinDeg,
-              kLegMaxDeg);
-  }
+  ctrl_.Update(act_);
 }
 
 void MiniWheelLegged::ApplyControlVector() {
-  if (debug_balance_enable == 0) {
+  if (state_ != kRunning || !debug_balance_enable) {
+    state_ = kIdle;
+    prev_valid_ = policy_phase_ = false;
+    for (int i = 0; i < kWheelNum; ++i) {
+      speed_pd_[i].valid = false;
+      wheels_[i]->targetTorque() = 0.f;
+    }
     return;
   }
-  for (uint8_t i = 0; i < kWheelNum; i++) {
-    wheels_[i]->targetSpeed() = kWheelFwdSign[i] * ctrl_.wheel_speed_dps[i];
-  }
-  for (uint8_t i = 0; i < kLegNum; i++) {
+  for (int i = 0; i < kLegNum; ++i)
     legs_[i]->target_angle_deg_ = ctrl_.leg_angle_deg[i];
-  }
+  for (int i = 0; i < kWheelNum; ++i)
+    wheels_[i]->targetTorque() = speed_pd_[i].Step(ctrl_.wheel_speed[i], obs_.wheel_fwd_rate[i]);
 }

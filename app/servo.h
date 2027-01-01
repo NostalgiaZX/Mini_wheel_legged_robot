@@ -2,6 +2,7 @@
 #ifndef MINI_WHEEL_LEGGED_ROBOT_SERVO_H
 #define MINI_WHEEL_LEGGED_ROBOT_SERVO_H
 #include <cstdint>
+#include <cmath>
 
 enum work_status {
     IDLE,
@@ -27,11 +28,20 @@ constexpr int32_t kServoCenterRaw = 2048;
 class servo {
 public:
     servo(uint8_t id, int8_t direction = 1) : id_(id), direction_(direction) {};
+    float Decode(int32_t raw) const {
+        return direction_ * ((raw - kServoCenterRaw) * kServoDegPerUnit + angle_offset_deg_);
+    }
+    int32_t Encode(float target_deg) const {
+        const float degrees = direction_ * target_deg - angle_offset_deg_;
+        const int32_t raw = kServoCenterRaw + (int32_t)std::lround(degrees / kServoDegPerUnit);
+        return raw < 0 ? 0 : (raw > 4094 ? 4094 : raw);
+    }
     uint8_t id_;
     // 安装转向: 1=与设计正方向一致, -1=反向(镜像安装). 目标角编码和反馈角解析
     // 都乘它, 保证target_angle_deg_/status_.angle始终在设计坐标系下
     int8_t direction_;
-    ss status_;
+    ss status_{};
+    volatile uint32_t feedback_ms_ = 0;
     float intensity_;
     // 目标角度(deg), 机械中位(2048)对应0deg, 由控制环写入, applyintensity()读取并打包发送
     float target_angle_deg_ = 150.f;

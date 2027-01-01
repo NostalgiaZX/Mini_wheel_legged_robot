@@ -8,6 +8,7 @@
 #include "app/rl_policy.h"
 
 #include <cmath>
+#include "app/d56_control.h"
 
 #include "app/policy_weights.h"
 
@@ -19,6 +20,7 @@
 #include "app/policy_golden.h"
 #endif
 
+static_assert(D56_POLICY_LAYOUT == 3, "Expected D56 servo-first smooth PD");
 static_assert(POLICY_N_OBS == kRlNumObs, "权重头文件与 rl_policy.h 的观测维度不一致");
 static_assert(POLICY_N_ACT == kRlNumAct, "权重头文件与 rl_policy.h 的动作维度不一致");
 
@@ -68,6 +70,7 @@ float RlPolicySelfTest(void) {
     RlPolicyInfer(kGoldenObs[k], act);
     for (uint8_t i = 0; i < kRlNumAct; i++) {
       const float err = fabsf(act[i] - kGoldenAct[k][i]);
+      if (!d56::Finite(err)) return 1.f;
       if (err > max_err) {
         max_err = err;
       }

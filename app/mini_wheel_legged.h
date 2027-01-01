@@ -11,6 +11,7 @@
 #include <cstdint>
 
 #include "app/rl_policy.h"
+#include "app/d56_control.h"
 #include "app/servo.h"
 #include "base/imu/imu.h"
 #include "base/motor/motor.h"
@@ -23,14 +24,14 @@ class MiniWheelLegged {
 
   // 运行状态机
   enum State : uint8_t {
-    kIdle,     // 失能: 舵机保持蹲姿, 轮子断电
+    kIdle,     // 失能: 保持腿目标, 轮力矩为零
     kRunning,  // 策略接管
   };
 
   // RL观测, Observer()采集填充(物理单位, 未归一化)
   struct Observation {
     float gravity_b[3];          // 机体系重力方向单位向量, 直立时≈(0,0,-1)
-    float pitch_rate;            // 机体系绕Y(左)轴角速度, rad/s
+    float gyro[3];            // 机体系三轴角速度, rad/s
     float leg_angle_deg[4];      // 五连杆内角(deg), 顺序 右前/右后/左后/左前
     float leg_rate[4];           // leg_pos 观测量的导数, rad/s
     float wheel_fwd_rate[2];     // 轮速(前进为正), rad/s, 顺序 右/左
@@ -40,16 +41,13 @@ class MiniWheelLegged {
   };
 
   // RL动作, Controller()产出, ApplyControlVector()执行
-  struct ControlVector {
-    float wheel_speed_dps[2];  // 轮目标转速(dps, 设计正方向=前进), 顺序 右/左
-    float leg_angle_deg[4];    // 舵机目标内角(deg), 顺序 右前/右后/左后/左前
-  };
+  using ControlVector = d56::Targets;
 
   // 指令: 与训练端 WLRCommandCfg 同义, 范围也应落在训练范围内
   struct Command {
     float vx = 0.f;         // 前进速度, m/s   (训练范围 ±0.4)
     float wz = 0.f;         // 偏航角速度, rad/s (训练范围 ±1.0)
-    float height = 0.12f;   // 机体离地高度, m  (训练范围 0.09~0.14)
+    float height = 0.117f;   // 机体离地高度, m  (训练范围 0.09~0.14)
   };
 
   MiniWheelLegged(Motor* wheel_l, Motor* wheel_r, servo* leg_l_front,
@@ -63,7 +61,7 @@ class MiniWheelLegged {
 
   // 外部(遥控/上位机)写入指令
   Command cmd_{};
-  // 置false可随时切回kIdle(急停)
+
 
   // 观测/动作/状态公开, 方便调试时直接查看(RTT/CMSIS view等)
   Observation obs_{};
@@ -94,6 +92,7 @@ class MiniWheelLegged {
   servo* legs_[kLegNum]{};    // 按 kLegRf/kLegRb/kLegLb/kLegLf 排好的舵机指针
   Motor* wheels_[kWheelNum]{};  // 按 kWheelR/kWheelL 排好的电机指针
 
+  d56::SpeedPD speed_pd_[2]{};
   bool policy_phase_ = false;   // 5ms 调用的二分频标志
   bool prev_valid_ = false;     // 上一拍腿观测是否有效(用于差分)
   float prev_leg_pos_[kLegNum]{};

@@ -775,6 +775,11 @@
               <FilePath>..\..\..\app\mini_wheel_legged.cpp</FilePath>
             </File>
             <File>
+              <FileName>rl_policy.cpp</FileName>
+              <FileType>8</FileType>
+              <FilePath>..\..\..\app\rl_policy.cpp</FilePath>
+            </File>
+            <File>
               <FileName>servo.cpp</FileName>
               <FileType>8</FileType>
               <FilePath>..\..\..\app\servo.cpp</FilePath>
@@ -789,20 +794,7 @@
               <FileType>8</FileType>
               <FilePath>..\..\..\app\servo_ident.cpp</FilePath>
             </File>
-            <File>
-              <FileName>wheel_ident.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\app\wheel_ident.cpp</FilePath>
-            </File>
-            <File>
-              <FileName>rl_policy.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\app\rl_policy.cpp</FilePath>
-            </File>
           </Files>
-        </Group>
-        <Group>
-          <GroupName>base/bsp</GroupName>
         </Group>
         <Group>
           <GroupName>base/common</GroupName>
@@ -816,6 +808,11 @@
               <FileName>filter.cpp</FileName>
               <FileType>8</FileType>
               <FilePath>..\..\..\base\common\filter.cpp</FilePath>
+            </File>
+            <File>
+              <FileName>kalman_filter.cpp</FileName>
+              <FileType>8</FileType>
+              <FilePath>..\..\..\base\common\kalman_filter.cpp</FilePath>
             </File>
             <File>
               <FileName>connect.cpp</FileName>
@@ -863,9 +860,9 @@
               <FilePath>..\..\..\base\motor\motor.cpp</FilePath>
             </File>
             <File>
-              <FileName>g431_motor_driver.cpp</FileName>
+              <FileName>dji_motor_driver.cpp</FileName>
               <FileType>8</FileType>
-              <FilePath>..\..\..\base\motor\driver\g431_motor_driver.cpp</FilePath>
+              <FilePath>..\..\..\base\motor\driver\dji_motor_driver.cpp</FilePath>
             </File>
           </Files>
         </Group>
@@ -881,6 +878,13 @@
         </Group>
         <Group>
           <GroupName>lib/arm_math</GroupName>
+          <Files>
+            <File>
+              <FileName>arm_cortexM4lf_math.lib</FileName>
+              <FileType>4</FileType>
+              <FilePath>..\..\..\lib\arm_math\arm_cortexM4lf_math.lib</FilePath>
+            </File>
+          </Files>
         </Group>
         <Group>
           <GroupName>lib/RTT</GroupName>

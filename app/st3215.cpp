@@ -71,13 +71,13 @@ void handle_complete_frame() {
         const int32_t angle_raw = (pos_u & 0x8000u) ? -(int32_t)(pos_u & 0x7FFFu) : (int32_t)pos_u;
         const uint16_t spd_u = (uint16_t)(p[2] | (p[3] << 8));
         const int32_t speed_raw = (spd_u & 0x8000u) ? -(int32_t)(spd_u & 0x7FFFu) : (int32_t)spd_u;
-        const float servo_deg = (float)(angle_raw - kServoCenterRaw) * kServoDegPerUnit;
         s->status_.error   = rx_frame[4];
-        s->status_.angle   = (float)s->direction_ * (servo_deg + s->angle_offset_deg_);
+        s->status_.angle   = s->Decode(angle_raw);
         s->status_.speed   = (float)s->direction_ * (float)speed_raw * kServoSpeedRpmPerUnit;
         s->status_.load    = (uint16_t)(p[4] | (p[5] << 8));
         s->status_.voltage = p[6];
         s->status_.temp    = p[7];
+        s->feedback_ms_ = HAL_GetTick();
         s->status_.state = IDLE;
         return;
     }
@@ -97,11 +97,7 @@ void applyintensity() {
     for (uint8_t i = 0; i < SERVO_NUM; i++) {
         // 舵机自身角度 = direction_*目标角 - offset(offset是舵机坐标系零位偏置),
         // 再编码为原始位置; 与读取反馈时的"加offset后乘direction_"互为逆运算
-        float raw_deg = (float)servos[i]->direction_ * servos[i]->target_angle_deg_ -
-                        servos[i]->angle_offset_deg_;
-        int32_t raw = kServoCenterRaw + (int32_t)std::lround(raw_deg / kServoDegPerUnit);
-        if (raw < 0) raw = 0;
-        if (raw > 4094) raw = 4094;
+        const int32_t raw = servos[i]->Encode(servos[i]->target_angle_deg_);
         uint8_t idx = 7 + 3 * i;
         data_write[idx] = servos[i]->id_;
         data_write[idx + 1] = (uint8_t)(raw & 0xFF);
