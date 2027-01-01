@@ -1,0 +1,23 @@
+C++ self-test max error 4.76837158203125e-07
+wheel radius 29.3023 mm
+pitch=-0.17 delay=1ms time=0.54s max_displacement=0.198m min_height_after_1s=0.000m final_height=0.065m
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.661m min_height_after_1s=0.114m final_height=0.114m
+pitch=+0.17 delay=1ms time=10.00s max_displacement=0.853m min_height_after_1s=0.114m final_height=0.114m
+pitch=-0.17 delay=2ms time=0.53s max_displacement=0.196m min_height_after_1s=0.000m final_height=0.064m
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.665m min_height_after_1s=0.114m final_height=0.114m
+pitch=+0.17 delay=2ms time=10.00s max_displacement=0.852m min_height_after_1s=0.114m final_height=0.114m
+pitch=-0.17 delay=3ms time=0.52s max_displacement=0.187m min_height_after_1s=0.000m final_height=0.063m
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.660m min_height_after_1s=0.114m final_height=0.114m
+pitch=+0.17 delay=3ms time=10.00s max_displacement=0.849m min_height_after_1s=0.114m final_height=0.114m
+10 s standing trials: 6/9
+wheel radius 28.0000 mm
+pitch=-0.17 delay=1ms time=0.45s max_displacement=0.147m min_height_after_1s=0.000m final_height=0.058m
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.643m min_height_after_1s=0.113m final_height=0.113m
+pitch=+0.17 delay=1ms time=10.00s max_displacement=0.797m min_height_after_1s=0.113m final_height=0.113m
+pitch=-0.17 delay=2ms time=0.45s max_displacement=0.145m min_height_after_1s=0.000m final_height=0.057m
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.644m min_height_after_1s=0.113m final_height=0.113m
+pitch=+0.17 delay=2ms time=10.00s max_displacement=0.794m min_height_after_1s=0.113m final_height=0.113m
+pitch=-0.17 delay=3ms time=0.44s max_displacement=0.142m min_height_after_1s=0.000m final_height=0.057m
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.654m min_height_after_1s=0.113m final_height=0.113m
+pitch=+0.17 delay=3ms time=10.00s max_displacement=0.794m min_height_after_1s=0.113m final_height=0.113m
+10 s standing trials: 6/9

@@ -1,0 +1,23 @@
+C++ self-test max error 4.76837158203125e-07
+wheel radius 29.3023 mm
+pitch=-0.10 delay=1ms time=10.00s max_displacement=0.091m min_height_after_1s=0.116m final_height=0.116m
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.661m min_height_after_1s=0.114m final_height=0.114m
+pitch=+0.10 delay=1ms time=10.00s max_displacement=0.841m min_height_after_1s=0.114m final_height=0.114m
+pitch=-0.10 delay=2ms time=10.00s max_displacement=0.091m min_height_after_1s=0.116m final_height=0.116m
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.665m min_height_after_1s=0.114m final_height=0.114m
+pitch=+0.10 delay=2ms time=10.00s max_displacement=0.841m min_height_after_1s=0.114m final_height=0.114m
+pitch=-0.10 delay=3ms time=10.00s max_displacement=0.091m min_height_after_1s=0.116m final_height=0.116m
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.660m min_height_after_1s=0.114m final_height=0.114m
+pitch=+0.10 delay=3ms time=10.00s max_displacement=0.841m min_height_after_1s=0.114m final_height=0.114m
+10 s standing trials: 9/9
+wheel radius 28.0000 mm
+pitch=-0.10 delay=1ms time=10.00s max_displacement=0.140m min_height_after_1s=0.115m final_height=0.115m
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.643m min_height_after_1s=0.113m final_height=0.113m
+pitch=+0.10 delay=1ms time=10.00s max_displacement=0.800m min_height_after_1s=0.113m final_height=0.113m
+pitch=-0.10 delay=2ms time=10.00s max_displacement=0.147m min_height_after_1s=0.115m final_height=0.115m
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.644m min_height_after_1s=0.113m final_height=0.113m
+pitch=+0.10 delay=2ms time=10.00s max_displacement=0.802m min_height_after_1s=0.113m final_height=0.113m
+pitch=-0.10 delay=3ms time=10.00s max_displacement=0.154m min_height_after_1s=0.115m final_height=0.115m
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.654m min_height_after_1s=0.113m final_height=0.113m
+pitch=+0.10 delay=3ms time=10.00s max_displacement=0.800m min_height_after_1s=0.113m final_height=0.113m
+10 s standing trials: 9/9
