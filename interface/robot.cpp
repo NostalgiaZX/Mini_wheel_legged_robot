@@ -74,9 +74,11 @@ void motorTask(void const* argument) {
 
     if (++servo_tick >= 5) {
       servo_tick = 0;
-      applyintensity();
-      addchecksum();
-      servos_writing();
+      if (mini_chassis.servo_writes_ready_) {
+        applyintensity();
+        addchecksum();
+        servos_writing();
+      }
       servos_reading();
     }
     osDelayUntil(&last_wake, 1);

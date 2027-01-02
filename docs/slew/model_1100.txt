@@ -1,0 +1,120 @@
+servo_delay_ms=70 gain_scale=1.0 pitch_rad=±0.1
+C++ self-test max error 3.5762786865234375e-07
+wheel radius 29.3023 mm
+pitch=-0.10 delay=1ms time=10.00s max_displacement=0.067m min_height_after_1s=0.111m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.261
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.062m min_height_after_1s=0.111m final_height=0.112m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=+0.10 delay=1ms time=10.00s max_displacement=0.079m min_height_after_1s=0.109m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.174
+pitch=-0.10 delay=2ms time=10.00s max_displacement=0.067m min_height_after_1s=0.111m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.348
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.060m min_height_after_1s=0.111m final_height=0.112m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=+0.10 delay=2ms time=10.00s max_displacement=0.082m min_height_after_1s=0.109m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.174
+pitch=-0.10 delay=3ms time=10.00s max_displacement=0.067m min_height_after_1s=0.111m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.348
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.055m min_height_after_1s=0.111m final_height=0.112m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=+0.10 delay=3ms time=10.00s max_displacement=0.082m min_height_after_1s=0.109m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.174
+10 s standing trials: 9/9
+wheel radius 28.0000 mm
+pitch=-0.10 delay=1ms time=10.00s max_displacement=0.075m min_height_after_1s=0.109m final_height=0.110m peak_step_deg=0.957 steady_step_deg=0.435
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.143m min_height_after_1s=0.110m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=+0.10 delay=1ms time=10.00s max_displacement=0.044m min_height_after_1s=0.108m final_height=0.110m peak_step_deg=0.957 steady_step_deg=0.174
+pitch=-0.10 delay=2ms time=10.00s max_displacement=0.076m min_height_after_1s=0.109m final_height=0.110m peak_step_deg=0.957 steady_step_deg=0.435
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.142m min_height_after_1s=0.110m final_height=0.110m peak_step_deg=0.957 steady_step_deg=0.174
+pitch=+0.10 delay=2ms time=10.00s max_displacement=0.042m min_height_after_1s=0.108m final_height=0.110m peak_step_deg=0.957 steady_step_deg=0.174
+pitch=-0.10 delay=3ms time=10.00s max_displacement=0.077m min_height_after_1s=0.109m final_height=0.110m peak_step_deg=0.957 steady_step_deg=0.435
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.143m min_height_after_1s=0.110m final_height=0.110m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=+0.10 delay=3ms time=10.00s max_displacement=0.042m min_height_after_1s=0.108m final_height=0.110m peak_step_deg=0.957 steady_step_deg=0.174
+10 s standing trials: 9/9
+servo_delay_ms=50 gain_scale=1.2 pitch_rad=±0.1
+C++ self-test max error 3.5762786865234375e-07
+wheel radius 29.3023 mm
+pitch=-0.10 delay=1ms time=10.00s max_displacement=0.113m min_height_after_1s=0.115m final_height=0.117m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.063m min_height_after_1s=0.115m final_height=0.117m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=+0.10 delay=1ms time=10.00s max_displacement=0.067m min_height_after_1s=0.114m final_height=0.116m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=-0.10 delay=2ms time=10.00s max_displacement=0.112m min_height_after_1s=0.115m final_height=0.117m peak_step_deg=0.957 steady_step_deg=0.174
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.063m min_height_after_1s=0.115m final_height=0.117m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=+0.10 delay=2ms time=10.00s max_displacement=0.067m min_height_after_1s=0.114m final_height=0.116m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=-0.10 delay=3ms time=10.00s max_displacement=0.111m min_height_after_1s=0.115m final_height=0.117m peak_step_deg=0.957 steady_step_deg=0.174
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.062m min_height_after_1s=0.115m final_height=0.117m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=+0.10 delay=3ms time=10.00s max_displacement=0.069m min_height_after_1s=0.114m final_height=0.116m peak_step_deg=0.957 steady_step_deg=0.087
+10 s standing trials: 9/9
+wheel radius 28.0000 mm
+pitch=-0.10 delay=1ms time=10.00s max_displacement=0.085m min_height_after_1s=0.114m final_height=0.116m peak_step_deg=0.957 steady_step_deg=0.174
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.102m min_height_after_1s=0.113m final_height=0.115m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=+0.10 delay=1ms time=10.00s max_displacement=0.031m min_height_after_1s=0.113m final_height=0.115m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=-0.10 delay=2ms time=10.00s max_displacement=0.083m min_height_after_1s=0.114m final_height=0.116m peak_step_deg=0.957 steady_step_deg=0.174
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.100m min_height_after_1s=0.113m final_height=0.115m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=+0.10 delay=2ms time=10.00s max_displacement=0.030m min_height_after_1s=0.113m final_height=0.115m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=-0.10 delay=3ms time=10.00s max_displacement=0.082m min_height_after_1s=0.114m final_height=0.116m peak_step_deg=0.957 steady_step_deg=0.174
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.098m min_height_after_1s=0.113m final_height=0.115m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=+0.10 delay=3ms time=10.00s max_displacement=0.030m min_height_after_1s=0.113m final_height=0.115m peak_step_deg=0.957 steady_step_deg=0.087
+10 s standing trials: 9/9
+servo_delay_ms=90 gain_scale=0.8 pitch_rad=±0.1
+C++ self-test max error 3.5762786865234375e-07
+wheel radius 29.3023 mm
+pitch=-0.10 delay=1ms time=10.00s max_displacement=0.321m min_height_after_1s=0.098m final_height=0.098m peak_step_deg=0.957 steady_step_deg=0.261
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.201m min_height_after_1s=0.100m final_height=0.100m peak_step_deg=0.957 steady_step_deg=0.261
+pitch=+0.10 delay=1ms time=10.00s max_displacement=0.048m min_height_after_1s=0.100m final_height=0.100m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=-0.10 delay=2ms time=10.00s max_displacement=0.322m min_height_after_1s=0.098m final_height=0.098m peak_step_deg=0.957 steady_step_deg=0.261
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.200m min_height_after_1s=0.100m final_height=0.100m peak_step_deg=0.957 steady_step_deg=0.261
+pitch=+0.10 delay=2ms time=10.00s max_displacement=0.049m min_height_after_1s=0.100m final_height=0.100m peak_step_deg=0.957 steady_step_deg=0.174
+pitch=-0.10 delay=3ms time=10.00s max_displacement=0.319m min_height_after_1s=0.098m final_height=0.098m peak_step_deg=0.957 steady_step_deg=0.261
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.196m min_height_after_1s=0.100m final_height=0.100m peak_step_deg=0.957 steady_step_deg=0.261
+pitch=+0.10 delay=3ms time=10.00s max_displacement=0.051m min_height_after_1s=0.100m final_height=0.100m peak_step_deg=0.957 steady_step_deg=0.174
+10 s standing trials: 9/9
+wheel radius 28.0000 mm
+pitch=-0.10 delay=1ms time=10.00s max_displacement=0.294m min_height_after_1s=0.095m final_height=0.095m peak_step_deg=0.957 steady_step_deg=0.348
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.232m min_height_after_1s=0.099m final_height=0.099m peak_step_deg=0.957 steady_step_deg=0.174
+pitch=+0.10 delay=1ms time=10.00s max_displacement=0.036m min_height_after_1s=0.099m final_height=0.099m peak_step_deg=0.957 steady_step_deg=0.174
+pitch=-0.10 delay=2ms time=10.00s max_displacement=0.291m min_height_after_1s=0.095m final_height=0.095m peak_step_deg=0.957 steady_step_deg=0.435
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.233m min_height_after_1s=0.099m final_height=0.099m peak_step_deg=0.957 steady_step_deg=0.174
+pitch=+0.10 delay=2ms time=10.00s max_displacement=0.038m min_height_after_1s=0.099m final_height=0.099m peak_step_deg=0.957 steady_step_deg=0.174
+pitch=-0.10 delay=3ms time=10.00s max_displacement=0.290m min_height_after_1s=0.095m final_height=0.095m peak_step_deg=0.957 steady_step_deg=0.435
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.231m min_height_after_1s=0.099m final_height=0.099m peak_step_deg=0.957 steady_step_deg=0.174
+pitch=+0.10 delay=3ms time=10.00s max_displacement=0.041m min_height_after_1s=0.099m final_height=0.099m peak_step_deg=0.957 steady_step_deg=0.174
+10 s standing trials: 9/9
+servo_delay_ms=70 gain_scale=1.0 pitch_rad=±0.1 kicks=True
+C++ self-test max error 3.5762786865234375e-07
+wheel radius 29.3023 mm
+pitch=-0.10 delay=1ms time=10.00s max_displacement=0.095m min_height_after_1s=0.110m final_height=0.112m peak_step_deg=0.957 steady_step_deg=0.957
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.102m min_height_after_1s=0.110m final_height=0.113m peak_step_deg=0.957 steady_step_deg=0.957
+pitch=+0.10 delay=1ms time=10.00s max_displacement=0.085m min_height_after_1s=0.109m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.957
+pitch=-0.10 delay=2ms time=10.00s max_displacement=0.093m min_height_after_1s=0.110m final_height=0.112m peak_step_deg=0.957 steady_step_deg=0.957
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.100m min_height_after_1s=0.110m final_height=0.113m peak_step_deg=0.957 steady_step_deg=0.957
+pitch=+0.10 delay=2ms time=10.00s max_displacement=0.085m min_height_after_1s=0.109m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.957
+pitch=-0.10 delay=3ms time=10.00s max_displacement=0.091m min_height_after_1s=0.110m final_height=0.112m peak_step_deg=0.957 steady_step_deg=0.957
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.095m min_height_after_1s=0.110m final_height=0.113m peak_step_deg=0.957 steady_step_deg=0.957
+pitch=+0.10 delay=3ms time=10.00s max_displacement=0.087m min_height_after_1s=0.109m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.957
+10 s standing trials: 9/9
+wheel radius 28.0000 mm
+pitch=-0.10 delay=1ms time=10.00s max_displacement=0.075m min_height_after_1s=0.108m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.957
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.177m min_height_after_1s=0.109m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.957
+pitch=+0.10 delay=1ms time=10.00s max_displacement=0.059m min_height_after_1s=0.108m final_height=0.110m peak_step_deg=0.957 steady_step_deg=0.957
+pitch=-0.10 delay=2ms time=10.00s max_displacement=0.076m min_height_after_1s=0.108m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.957
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.176m min_height_after_1s=0.109m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.957
+pitch=+0.10 delay=2ms time=10.00s max_displacement=0.059m min_height_after_1s=0.108m final_height=0.110m peak_step_deg=0.957 steady_step_deg=0.957
+pitch=-0.10 delay=3ms time=10.00s max_displacement=0.077m min_height_after_1s=0.108m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.957
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.176m min_height_after_1s=0.109m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.957
+pitch=+0.10 delay=3ms time=10.00s max_displacement=0.059m min_height_after_1s=0.108m final_height=0.110m peak_step_deg=0.957 steady_step_deg=0.957
+10 s standing trials: 9/9
+servo_delay_ms=70 gain_scale=1.0 pitch_rad=±0.174532925
+C++ self-test max error 3.5762786865234375e-07
+wheel radius 29.3023 mm
+pitch=-0.17 delay=1ms time=0.47s max_displacement=0.163m min_height_after_1s=0.000m final_height=0.059m peak_step_deg=0.957 steady_step_deg=0.000
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.062m min_height_after_1s=0.111m final_height=0.112m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=+0.17 delay=1ms time=10.00s max_displacement=0.136m min_height_after_1s=0.108m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=-0.17 delay=2ms time=0.47s max_displacement=0.162m min_height_after_1s=0.000m final_height=0.059m peak_step_deg=0.957 steady_step_deg=0.000
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.060m min_height_after_1s=0.111m final_height=0.112m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=+0.17 delay=2ms time=10.00s max_displacement=0.136m min_height_after_1s=0.108m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.174
+pitch=-0.17 delay=3ms time=0.46s max_displacement=0.158m min_height_after_1s=0.000m final_height=0.058m peak_step_deg=0.957 steady_step_deg=0.000
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.055m min_height_after_1s=0.111m final_height=0.112m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=+0.17 delay=3ms time=10.00s max_displacement=0.138m min_height_after_1s=0.108m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.087
+10 s standing trials: 6/9
+wheel radius 28.0000 mm
+pitch=-0.17 delay=1ms time=0.42s max_displacement=0.136m min_height_after_1s=0.000m final_height=0.057m peak_step_deg=0.957 steady_step_deg=0.000
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.143m min_height_after_1s=0.110m final_height=0.111m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=+0.17 delay=1ms time=10.00s max_displacement=0.109m min_height_after_1s=0.107m final_height=0.110m peak_step_deg=0.957 steady_step_deg=0.174
+pitch=-0.17 delay=2ms time=0.42s max_displacement=0.134m min_height_after_1s=0.000m final_height=0.056m peak_step_deg=0.957 steady_step_deg=0.000
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.142m min_height_after_1s=0.110m final_height=0.110m peak_step_deg=0.957 steady_step_deg=0.174
+pitch=+0.17 delay=2ms time=10.00s max_displacement=0.110m min_height_after_1s=0.107m final_height=0.110m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=-0.17 delay=3ms time=0.41s max_displacement=0.132m min_height_after_1s=0.000m final_height=0.056m peak_step_deg=0.957 steady_step_deg=0.000
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.143m min_height_after_1s=0.110m final_height=0.110m peak_step_deg=0.957 steady_step_deg=0.087
+pitch=+0.17 delay=3ms time=10.00s max_displacement=0.109m min_height_after_1s=0.107m final_height=0.110m peak_step_deg=0.957 steady_step_deg=0.174
+10 s standing trials: 6/9

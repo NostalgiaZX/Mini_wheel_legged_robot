@@ -56,6 +56,8 @@ class MiniWheelLegged {
 
   // 舵机/电机一次性初始化(运行模式、扭矩开关等)
   void Init();
+  // Motor task is the sole writer on the bus. Never send constructor defaults.
+  volatile bool servo_writes_ready_ = false;
   // 按5ms周期调用; 策略本身按 10ms(100Hz, 与训练一致)执行
   void Handle(uint32_t tick_ms);
 
@@ -93,6 +95,9 @@ class MiniWheelLegged {
   Motor* wheels_[kWheelNum]{};  // 按 kWheelR/kWheelL 排好的电机指针
 
   d56::SpeedPD speed_pd_[2]{};
+  bool home_ready_ = false;
+  uint32_t home_step_ms_ = 0;
+  bool MoveToHome(uint32_t tick_ms);
   bool policy_phase_ = false;   // 5ms 调用的二分频标志
   uint32_t stable_since_ms_ = 0;
   uint32_t last_control_ms_ = 0;

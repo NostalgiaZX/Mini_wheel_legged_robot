@@ -1,4 +1,4 @@
-"""Export only D56 v3 forward dynamics from a trusted training checkpoint."""
+"""Export only D56 v3/v4 forward dynamics from a trusted training checkpoint."""
 import argparse
 from pathlib import Path
 
@@ -12,11 +12,11 @@ def main():
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     part = torch.load(args.checkpoint, map_location="cpu", weights_only=False)["world_model"]
-    if part["version"] != 3:
-        parser.error("Expected a D56 v3 checkpoint")
+    if part["version"] not in (3, 4):
+        parser.error("Expected a D56 v3/v4 checkpoint")
     selected = {k: v.detach().numpy() for k, v in part["model"].items()
                 if k.startswith("dynamics.") or k in ("amin", "amax", "center", "radius", "scale")}
-    np.savez_compressed(args.output, version=3, names=part["names"], **selected)
+    np.savez_compressed(args.output, version=part["version"], names=part["names"], **selected)
 
 
 if __name__ == "__main__":

@@ -20,7 +20,7 @@
 #include "app/policy_golden.h"
 #endif
 
-static_assert(D56_POLICY_LAYOUT == 3, "Expected D56 servo-first smooth PD");
+static_assert(D56_POLICY_LAYOUT == 4, "Expected D56 slew-limited targets");
 static_assert(POLICY_N_H1 == 64 && POLICY_N_H2 == 48, "Expected compact actor");
 static_assert(POLICY_N_OBS == kRlNumObs, "权重头文件与 rl_policy.h 的观测维度不一致");
 static_assert(POLICY_N_ACT == kRlNumAct, "权重头文件与 rl_policy.h 的动作维度不一致");

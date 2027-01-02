@@ -29,6 +29,18 @@ class IdentificationTest(unittest.TestCase):
         self.assertTrue(torch.equal(train[0][-1, -1], x[319]))
         self.assertTrue(torch.equal(val[0][0, 0], x[321]))
 
+    def test_slew_log_versions(self):
+        with self.assertRaises(ValueError):
+            load_frames(A, version=4)
+        x, a, _ = load_frames(A)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"test.npz"
+            np.savez(path, policy_layout=4, dt_s=.01, time_s=np.arange(400)*.01,
+                     obs=x.numpy(), action_applied=a.numpy(), action_raw=np.zeros_like(a.numpy()))
+            torch.testing.assert_close(load_frames(path, version=4)[1], a)
+            with self.assertRaises(ValueError):
+                load_frames(path, version=3)
+
     def test_invalid_and_gaps(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/"test.wid3"

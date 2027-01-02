@@ -1,4 +1,4 @@
-"""D56 WID3 offline world-model identification. No policy, simulator or GPU required."""
+"""D56 WID3/WID4 offline world-model identification. No policy, simulator or GPU required."""
 import argparse
 import json
 from pathlib import Path
@@ -23,8 +23,9 @@ class Forward(nn.Module):
                                       nn.SiLU(), nn.Linear(128, 105))
         with np.load(path, allow_pickle=False) as data:
             self.names = data["names"].tolist()
-            if int(data["version"]) != 3 or len(self.names) != 17:
-                raise ValueError("Expected D56 v3, 17 parameter labels")
+            self.version = int(data["version"])
+            if self.version not in (3, 4) or len(self.names) != 17:
+                raise ValueError("Expected D56 v3/v4, 17 parameter labels")
             for key, n in (("scale", 21), ("center", 17), ("radius", 17), ("amin", 7), ("amax", 7)):
                 self.register_buffer(key, torch.empty(n))
             self.load_state_dict({k: torch.from_numpy(data[k]) for k in data.files
@@ -42,13 +43,13 @@ class Forward(nn.Module):
         return (delta - actual)[:, :, :16]
 
 
-def load_frames(path):
+def load_frames(path, version=3):
     path = Path(path)
     if path.suffix.lower() == ".npz":
         with np.load(path, allow_pickle=False) as f:
-            if int(f["policy_layout"]) != 3 or not np.isclose(float(f["dt_s"]), .01):
-                raise ValueError("Expected v3 pre-EMA targets at 100 Hz")
-            x, a = f["obs"].astype("f4"), f["action_raw"].astype("f4")
+            if int(f["policy_layout"]) != version or not np.isclose(float(f["dt_s"]), .01):
+                raise ValueError("Model and log must use the same layout at 100 Hz")
+            x, a = f["obs"].astype("f4"), f["action_applied" if version == 4 else "action_raw"].astype("f4")
             if x.shape not in ((len(x), 21), (len(x), 24)) or a.shape != (len(x), 7):
                 raise ValueError("Expected [N,21 or 24] observations and [N,7] commands")
             x = x[:, :21]
@@ -64,8 +65,8 @@ def load_frames(path):
             dt = np.diff(tick)
     else:
         buf = path.read_bytes()
-        if len(buf) != 16 + FRAME.itemsize*N or struct.unpack_from("<4I", buf) != (0x33444957, 2, N, 10):
-            raise ValueError(f"{path}: need a complete WID3 capture (state=2, count=400)")
+        if len(buf) != 16 + FRAME.itemsize*N or struct.unpack_from("<4I", buf) != (0x34444957 if version == 4 else 0x33444957, 2, N, 10):
+            raise ValueError(f"{path}: need a complete WID{version} capture (state=2, count=400)")
         frames = np.frombuffer(buf, FRAME, offset=16)
         x, a = frames["obs"], frames["action"]
         dt = np.diff(frames["tick"]).astype(float)  # uint32 wrap
@@ -77,7 +78,7 @@ def load_frames(path):
     if np.any(np.abs(a[:, 4]) > 1e-5) or np.any(np.abs(x[:, 19:]) > 1e-5):
         raise ValueError("Use only fixed-platform logs with a[4]=q_level=dq_level=0")
     if np.any(np.abs(a) > 1.001):
-        raise ValueError("Expected normalized pre-EMA commands, not torque or physical targets")
+        raise ValueError("Expected normalized commands, not torque or physical targets")
     bad[:-1] |= np.abs(dt-10) > 1.00001
     return torch.tensor(x.copy()), torch.tensor(a.copy()), torch.tensor(bad)
 
@@ -97,8 +98,8 @@ def windows(data):
             a[:-1].unfold(0, STEPS, 1).transpose(1, 2)[idx])
 
 
-def split(paths):
-    logs = [load_frames(p) for p in paths]
+def split(paths, version=3):
+    logs = [load_frames(p, version) for p in paths]
     if len(logs) == 1:
         k = int(.8*len(logs[0][0]))
         train, val = [tuple(v[:k] for v in logs[0])], tuple(v[k:] for v in logs[0])
@@ -203,7 +204,7 @@ def fit(model, train, validation, names, steps=200, kappa=1., fixed=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("logs", type=Path, nargs="+", help="WID3 or v3 NPZ. Last run held out if multiple.")
+    parser.add_argument("logs", type=Path, nargs="+", help="WID3/WID4 or matching NPZ. Last run held out if multiple.")
     parser.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     parser.add_argument("--fit", nargs="+", default=DEFAULT_FIT)
     parser.add_argument("--fixed", action="append", default=[], metavar="NAME=VALUE")
@@ -218,7 +219,8 @@ def main():
     torch.set_num_threads(min(4, torch.get_num_threads()))
     try:
         fixed = dict(item.split("=",1) for item in args.fixed)
-        report = fit(Forward(args.model), *split(args.logs), args.fit, args.steps, args.kappa,
+        model = Forward(args.model)
+        report = fit(model, *split(args.logs, model.version), args.fit, args.steps, args.kappa,
                      {k: float(v) for k,v in fixed.items()})
         report.update(model=args.model.name, logs=[p.name for p in args.logs],
                       holdout="last_run" if len(args.logs)>1 else "last_20_percent")

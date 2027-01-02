@@ -59,11 +59,10 @@ MiniWheelLegged::MiniWheelLegged(Motor* wheel_l, Motor* wheel_r,
 void MiniWheelLegged::Init() {
   InitServoOffsets();
 
-  // 4个ST3215舵机: 运行模式=0(位置伺服), 扭矩开(addr 40=1)
-  for (uint8_t i = 0; i < kLegNum; i++) {
-    WriteServoRegister(legs_[i]->id_, 33, 0, 1);  // 运行模式: 位置伺服
-    WriteServoRegister(legs_[i]->id_, 40, 1, 1);  // 扭矩开关: 开
-    legs_[i]->target_angle_deg_ = kLegHomeDeg;    // PID 分支的站姿
+  // Set position mode first. Read actual angles before enabling position commands.
+  for (auto leg : legs_) {
+    leg->feedback_ms_ = 0;
+    WriteServoRegister(leg->id_, 33, 0, 1);
   }
   wheel_l_->targetTorque() = wheel_r_->targetTorque() = 0.f;
 
@@ -77,7 +76,45 @@ void MiniWheelLegged::Init() {
 #endif
 }
 
+bool MiniWheelLegged::MoveToHome(uint32_t tick_ms) {
+  for (auto leg : legs_) {
+    const uint32_t stamp = leg->feedback_ms_;
+    const float angle = leg->status_.angle;
+    if (!stamp || HAL_GetTick() - stamp > 50u || leg->status_.error ||
+        !d56::Finite(angle) || angle < 89.9f || angle > 150.1f) return false;
+  }
+  if (!servo_writes_ready_) {
+    // Seed with the measured positions instead of stepping directly to 120 deg.
+    for (auto leg : legs_) {
+      leg->target_angle_deg_ = leg->status_.angle;
+      WriteServoRegister(leg->id_, 42, leg->Encode(leg->target_angle_deg_), 2);
+    }
+    for (auto leg : legs_) WriteServoRegister(leg->id_, 40, 1, 1);
+    servo_writes_ready_ = true;
+    home_step_ms_ = tick_ms;
+    return false;
+  }
+  if (tick_ms - home_step_ms_ < 10u) return false;
+  home_step_ms_ = tick_ms;
+  bool done = true;
+  for (auto leg : legs_) {
+    float& target = leg->target_angle_deg_;
+    const float delta = kLegHomeDeg - target;
+    target += d56::Clamp(delta, -d56::kMaxServoStepDeg, d56::kMaxServoStepDeg);
+    done &= fabsf(delta) <= d56::kMaxServoStepDeg &&
+            fabsf(leg->status_.angle - kLegHomeDeg) < 12.f;
+  }
+  return done;
+}
+
 void MiniWheelLegged::Handle(uint32_t tick_ms) {
+  if (!home_ready_) {
+    home_ready_ = MoveToHome(tick_ms);
+    if (!home_ready_) {
+      wheel_l_->targetTorque() = wheel_r_->targetTorque() = 0.f;
+      return;
+    }
+  }
   Observer();
 #ifdef D56_SYSID
   auto& log = d56_capture;
@@ -98,7 +135,7 @@ void MiniWheelLegged::Handle(uint32_t tick_ms) {
   ApplyControlVector();
 #ifdef D56_SYSID
   if (active && state_ == kIdle) {
-    for (auto leg : legs_) leg->target_angle_deg_ = kLegHomeDeg;
+    // Keep the final servo targets on exit. Wheels are already at zero torque.
     log.state = complete && !bad_timing && !bad_motion ? sysid::Complete : sysid::Aborted;
   }
 #endif
@@ -196,6 +233,9 @@ void MiniWheelLegged::RlPolicy(uint32_t tick_ms) {
   }
   if (state_ == kIdle) {
     ctrl_ = ControlVector();
+    // Re-arm from the last command. Resetting to 120 deg could cause a jump.
+    for (int i = 0; i < kLegNum; ++i)
+      ctrl_.leg_angle_deg[i] = legs_[i]->target_angle_deg_;
     allMotorsOn();
     state_ = kRunning;
   }
@@ -249,12 +289,6 @@ void MiniWheelLegged::RlPolicy(uint32_t tick_ms) {
     return;
   }
   sysid::Generate(obs_vec_, index, act_);
-  auto& frame = d56_capture.frames[index];
-  frame.tick_ms = tick_ms;
-  memcpy(frame.obs, obs_vec_, sizeof(frame.obs));
-  memcpy(frame.action, act_, sizeof(frame.action));
-  d56_capture.count = index + 1;
-  d56_capture.state = sysid::Recording;
 #else
   RlPolicyInfer(obs_vec_, act_);
 #endif
@@ -266,6 +300,14 @@ void MiniWheelLegged::RlPolicy(uint32_t tick_ms) {
     }
   }
   ctrl_.Update(act_);
+#ifdef D56_SYSID
+  auto& frame = d56_capture.frames[index];
+  frame.tick_ms = tick_ms;
+  memcpy(frame.obs, obs_vec_, sizeof(frame.obs));
+  ctrl_.Normalized(frame.action);
+  d56_capture.count = index + 1;
+  d56_capture.state = sysid::Recording;
+#endif
 }
 
 void MiniWheelLegged::ApplyControlVector() {

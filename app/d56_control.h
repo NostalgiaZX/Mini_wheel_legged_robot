@@ -27,15 +27,25 @@ inline float WheelTarget(float a) {
 inline void Filter(float& state, float target, float alpha) {
   state += alpha * (target - state);
 }
-// Saturate first, then update exactly once per 100 Hz inference.
+// Apply once at 100 Hz. Keep the velocity loop independent of the servo slew rate.
+constexpr float kMaxServoStepDeg = .95f;
+inline void FilterPosition(float& state, float target) {
+  state += Clamp(.35f * (target - state), -kMaxServoStepDeg, kMaxServoStepDeg);
+}
 struct Targets {
   float leg_angle_deg[4] = {120.f, 120.f, 120.f, 120.f};
   float level_angle_deg = 0.f;
   float wheel_speed[2] = {};
+  // World model v4 consumes normalized setpoints after saturation, EMA and slew.
+  void Normalized(float* out) const {
+    for (int i = 0; i < 4; ++i) out[kRlActLeg + i] = (leg_angle_deg[i] - 120.f) / 30.f;
+    out[kRlActLevel] = level_angle_deg * kRad / .463035850554f;
+    for (int i = 0; i < 2; ++i) out[kRlActWheel + i] = wheel_speed[i] / 20.f;
+  }
   void Update(const float* a) {
     for (int i = 0; i < 4; ++i)
-      Filter(leg_angle_deg[i], LegDeg(a[kRlActLeg + i]), .35f);
-    Filter(level_angle_deg, LevelDeg(a[kRlActLevel]), .35f);
+      FilterPosition(leg_angle_deg[i], LegDeg(a[kRlActLeg + i]));
+    FilterPosition(level_angle_deg, LevelDeg(a[kRlActLevel]));
     for (int i = 0; i < 2; ++i)
       Filter(wheel_speed[i], WheelTarget(a[kRlActWheel + i]), .85f);
   }

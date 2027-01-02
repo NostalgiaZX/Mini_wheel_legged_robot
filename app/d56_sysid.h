@@ -4,7 +4,7 @@
 
 namespace sysid {
 constexpr uint32_t kCount = 400;
-constexpr uint32_t kMagic = 0x33444957;  // WID3, little endian
+constexpr uint32_t kMagic = 0x34444957;  // WID4, little endian
 enum State : uint32_t { Waiting, Recording, Complete, Aborted };
 struct Frame {
   uint32_t tick_ms;
@@ -18,10 +18,10 @@ struct Capture {
   uint32_t period_ms;
   Frame frames[kCount];
 };
-static_assert(sizeof(Frame) == 116 && sizeof(Capture) == 46416, "WID3 layout");
+static_assert(sizeof(Frame) == 116 && sizeof(Capture) == 46416, "WID4 layout");
 
 // Experimental pitch/velocity feedback with two small multisine probes.
-// Same pre-EMA commands as the D56 v3 model. No platform bus writes.
+// Generate before filtering. Log normalized filtered commands. No platform bus writes.
 inline void Generate(const float* obs, uint32_t index, float* a) {
   const float phase = 6.283185307f * .01f * index;
   const float common = 109.f + 2.f * sinf(.85f * phase);
