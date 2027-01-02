@@ -23,10 +23,6 @@
 #include "app/st3215.h"
 #include "app/servo.h"
 #include "app/mini_wheel_legged.h"
-#include "debug_config.h"
-#if SERVO_ID_MODE
-#include "app/servo_ident.h"
-#endif
 
 // 调试 上场建议关掉
 CmsisView cmsis_view;
@@ -119,11 +115,6 @@ void debugTask(void const* argument) {
 
 // Create and config tasks
 void rtosTaskInit(void) {
-#if SERVO_ID_MODE
-  // 系统辨识模式: 只跑舵机测试任务, 不启动控制/电机/CAN/IMU
-  osThreadDef(servo_id_task, servoIdentifyTask, osPriorityAboveNormal, 0, 1024);
-  osThreadCreate(osThread(servo_id_task), NULL);
-#else
   osThreadDef(control_task, controlTask, osPriorityAboveNormal, 0, 1536);
   controlTaskHandle = osThreadCreate(osThread(control_task), NULL);
 
@@ -138,5 +129,4 @@ void rtosTaskInit(void) {
 
   osThreadDef(debugTask, debugTask, osPriorityLow, 0, 512);
   debugTaskHandle = osThreadCreate(osThread(debugTask), NULL);
-#endif
 }

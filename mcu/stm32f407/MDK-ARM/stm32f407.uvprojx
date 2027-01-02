@@ -789,11 +789,6 @@
               <FileType>8</FileType>
               <FilePath>..\..\..\app\st3215.cpp</FilePath>
             </File>
-            <File>
-              <FileName>servo_ident.cpp</FileName>
-              <FileType>8</FileType>
-              <FilePath>..\..\..\app\servo_ident.cpp</FilePath>
-            </File>
           </Files>
         </Group>
         <Group>

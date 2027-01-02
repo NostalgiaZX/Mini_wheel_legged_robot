@@ -32,7 +32,7 @@ python tools/sysid/identify.py tools/sysid/examples/sim_A.wid3 \
 
 本仓库采用 **单独的采集构建**。默认的 RL 构建保持原样。采集构建不链接 `rl_policy.cpp`，不调用神经网络。上位机离线拟合才使用前向 World Model。训练权重来自 PPO 采样分布，新的激励轨迹可能超出其经验范围。
 
-原 PID 分支直接输出轮力矩，更新周期和控制律与 D56 v3 训练环境不同。把 PID 的力矩、电流或轮速反馈填入动作列会改变输入的物理含义。旧的 `servo_id_log.bin`、`wheel_id_log.bin` 和 PID 日志不能直接传给这个工具。
+原 PID 分支直接输出轮力矩，更新周期和控制律与 D56 v3 训练环境不同。把 PID 的力矩、电流或轮速反馈填入动作列会改变输入的物理含义，不能直接传给这个工具。
 
 采集构建使用[独立的非学习控制器](../app/d56_sysid.h)。它以俯仰重力分量、俯仰角速度和平均轮速做反馈，叠加多正弦激励。它与已在实车跑通的原 PID 分支有区别，需要单独验证。
 
@@ -42,7 +42,7 @@ python tools/sysid/identify.py tools/sysid/examples/sim_A.wid3 \
 
 ## 3. 编译采集固件
 
-使用 CMake、Ninja 和 ARM GNU 工具链。单独的目录可以避免误用默认平衡版本。保持 `SERVO_ID_MODE=0`。
+使用 CMake、Ninja 和 ARM GNU 工具链。单独的目录可以避免误用默认平衡版本。
 
 ```bash
 cmake -S . -B build-sysid -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DD56_SYSID=ON

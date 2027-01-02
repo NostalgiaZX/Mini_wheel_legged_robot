@@ -36,5 +36,6 @@ DebugConfig
 
 # Local D56 identification outputs
 __pycache__/
+/.venv/
 /d56_capture.bin
 /sysid_runs/

@@ -1,6 +1,6 @@
 # Mini D56 站立实验固件
 
-STM32F407，基于 `mini_wheel_legged` 的 M3508 直驱、ST3215 标定和 CAN 链路。此分支用 D56 Actor 替代原平衡 PID。仓库内旧轮的辨识日志和拟合脚本仅供历史参考。
+STM32F407，基于 `mini_wheel_legged` 的 M3508 直驱、ST3215 标定和 CAN 链路。此分支用 D56 Actor 替代原平衡 PID。
 
 ## 不依赖 Actor 的实机辨识
 

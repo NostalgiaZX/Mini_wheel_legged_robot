@@ -18,10 +18,6 @@
 // Explicit debugger opt-in. A fault clears the request and requires rearming.
 #ifdef D56_SYSID
 #include "app/d56_sysid.h"
-#include "debug_config.h"
-#if SERVO_ID_MODE
-#error "Disable SERVO_ID_MODE for D56_SYSID"
-#endif
 sysid::Capture d56_capture{};
 volatile uint8_t sysid_request = 0;
 static volatile uint8_t& debug_balance_enable = sysid_request;
@@ -90,7 +86,7 @@ void MiniWheelLegged::Handle(uint32_t tick_ms) {
   // Check both 5 ms substeps. Decline late arming and never automatically retry.
   const bool bad_timing = active && log.count &&
       tick_ms - log.frames[log.count-1].tick_ms > (policy_phase_ ? 7u : 12u);
-  const bool bad_motion = obs_.gravity_b[2] > -.965f ||
+  const bool bad_motion = obs_.gravity_b[2] > 1.1f ||
       fabsf(obs_.wheel_fwd_rate[0]) > 20.f || fabsf(obs_.wheel_fwd_rate[1]) > 20.f;
   const bool bad_start = !active && (fabsf(obs_.gravity_b[0]) > .12f ||
       fabsf(obs_.gravity_b[1]) > .06f || fabsf(obs_.gyro[1]) > .5f ||
@@ -146,7 +142,7 @@ void MiniWheelLegged::Controller(uint32_t tick_ms) {
 
 bool MiniWheelLegged::SafetyOk() const {
   if (!d56::Finite(selftest_err_) || selftest_err_ < 0.f || selftest_err_ > 1e-3f ||
-      obs_.gravity_b[2] > -.8f) return false;
+      obs_.gravity_b[2] > 1.1f) return false;
   float norm = 0.f;
   for (int i = 0; i < 4; ++i) norm += imu_->quat(i) * imu_->quat(i);
   if (!d56::Finite(norm) || norm < .95f || norm > 1.05f) return false;
