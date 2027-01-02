@@ -22,7 +22,8 @@ struct servo_status {
 
 // ST3215位置单位换算: 0.087度/单位, 机械中位2048对应原始角度0deg
 constexpr float kServoDegPerUnit = 0.087f;
-constexpr float kServoSpeedRpmPerUnit = 0.732f;
+// Historical ramp: speed_raw = 500 corresponds to ~43.5 deg/s.
+constexpr float kServoSpeedRpmPerUnit = kServoDegPerUnit / 6.f;
 constexpr int32_t kServoCenterRaw = 2048;
 
 class servo {

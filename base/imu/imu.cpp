@@ -151,6 +151,7 @@ void IMU::update(void) {
     gyro_world_dps_[i] = math::radps2dps(gyro_world_[i]);
   }
 
+  last_update_ms_ = HAL_GetTick();
   if (gyro_bias_autotune_) {
     GyroBiasAutotune();
   }

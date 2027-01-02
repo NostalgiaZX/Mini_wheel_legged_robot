@@ -1,0 +1,32 @@
+{
+  "world_val_dynamics": {
+    "mean_last_100": 0.002367,
+    "iterations": 5000
+  },
+  "world_val_static": {
+    "mean_last_100": 0.008631,
+    "iterations": 5000
+  },
+  "world_val_no_dr": {
+    "mean_last_100": 0.00283,
+    "iterations": 5000
+  },
+  "world_val_inverse": {
+    "mean_last_100": 0.262344,
+    "iterations": 5000
+  },
+  "world_val_midpoint": {
+    "mean_last_100": 0.33109,
+    "iterations": 5000
+  },
+  "world_val_windows": {
+    "mean_last_100": 809.84,
+    "iterations": 5000,
+    "total": 4080410
+  },
+  "world_windows": {
+    "mean_last_100": 7382.16,
+    "iterations": 5000,
+    "total": 36879220
+  }
+}

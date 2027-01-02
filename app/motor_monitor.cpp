@@ -29,15 +29,24 @@ const float motor_stop_rotate_speed_thres = 1200;
 // 3508直驱无减速箱: ratio绝对值=1, 符号=轮子安装正方向(1或-1);
 // 符号同时归一化力矩输出与轮速反馈方向。手拨该轮向车头滚动, 若realSpeed()为负
 // 则把该轮ratio符号取反。
-// 当前实车电调ID: CAN1 ID1=左轮, ID3=右轮; 若更换电调ID请调整下面数组槽位。
+// Wiring belongs to the driver. The policy always uses R,L, positive forward.
+#ifdef D56_PID_2C7D355
+// PID 2c7d355: CAN1 ID1 right +1, ID3 left +1.
+constexpr float kRightRatio = 1.f;
+#else
+// Existing RL wiring: CAN1 ID1 left +1, ID3 right -1.
+constexpr float kRightRatio = -1.f;
+#endif
 Motor wheel_l(Motor::M3508, 1.0f, Motor::TORQUE, PID(), PID(), true,
               TorqueToC620Intensity);
-Motor wheel_r(Motor::M3508, -1.0f, Motor::TORQUE, PID(), PID(), true,
+Motor wheel_r(Motor::M3508, kRightRatio, Motor::TORQUE, PID(), PID(), true,
               TorqueToC620Intensity);
 Motor* can1_dji_motor[11] = {
-    &wheel_l,  // id:1
-    nullptr,  // id:2
-    &wheel_r,   // id:3
+#ifdef D56_PID_2C7D355
+    &wheel_r, nullptr, &wheel_l,
+#else
+    &wheel_l, nullptr, &wheel_r,
+#endif
     nullptr,   // id:4
     nullptr,   // id:5
     nullptr,   // id:6

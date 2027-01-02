@@ -1,0 +1,96 @@
+servo_delay_ms=70 gain_scale=1.0 pitch_rad=±0.1
+C++ self-test max error 3.8743019104003906e-07
+wheel radius 29.3023 mm
+pitch=-0.10 delay=1ms time=10.00s max_displacement=0.356m min_height_after_1s=0.123m final_height=0.123m
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.458m min_height_after_1s=0.122m final_height=0.122m
+pitch=+0.10 delay=1ms time=10.00s max_displacement=0.410m min_height_after_1s=0.122m final_height=0.122m
+pitch=-0.10 delay=2ms time=10.00s max_displacement=0.355m min_height_after_1s=0.123m final_height=0.123m
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.456m min_height_after_1s=0.122m final_height=0.122m
+pitch=+0.10 delay=2ms time=10.00s max_displacement=0.410m min_height_after_1s=0.122m final_height=0.122m
+pitch=-0.10 delay=3ms time=10.00s max_displacement=0.350m min_height_after_1s=0.123m final_height=0.123m
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.453m min_height_after_1s=0.122m final_height=0.122m
+pitch=+0.10 delay=3ms time=10.00s max_displacement=0.412m min_height_after_1s=0.122m final_height=0.122m
+10 s standing trials: 9/9
+wheel radius 28.0000 mm
+pitch=-0.10 delay=1ms time=10.00s max_displacement=0.323m min_height_after_1s=0.122m final_height=0.122m
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.416m min_height_after_1s=0.121m final_height=0.121m
+pitch=+0.10 delay=1ms time=10.00s max_displacement=0.388m min_height_after_1s=0.121m final_height=0.121m
+pitch=-0.10 delay=2ms time=10.00s max_displacement=0.322m min_height_after_1s=0.122m final_height=0.122m
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.415m min_height_after_1s=0.121m final_height=0.121m
+pitch=+0.10 delay=2ms time=10.00s max_displacement=0.387m min_height_after_1s=0.121m final_height=0.121m
+pitch=-0.10 delay=3ms time=10.00s max_displacement=0.319m min_height_after_1s=0.122m final_height=0.122m
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.413m min_height_after_1s=0.121m final_height=0.121m
+pitch=+0.10 delay=3ms time=10.00s max_displacement=0.386m min_height_after_1s=0.121m final_height=0.121m
+10 s standing trials: 9/9
+servo_delay_ms=50 gain_scale=1.2 pitch_rad=±0.1
+C++ self-test max error 3.8743019104003906e-07
+wheel radius 29.3023 mm
+pitch=-0.10 delay=1ms time=10.00s max_displacement=0.318m min_height_after_1s=0.124m final_height=0.124m
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.305m min_height_after_1s=0.124m final_height=0.124m
+pitch=+0.10 delay=1ms time=10.00s max_displacement=0.318m min_height_after_1s=0.123m final_height=0.123m
+pitch=-0.10 delay=2ms time=10.00s max_displacement=0.316m min_height_after_1s=0.124m final_height=0.124m
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.305m min_height_after_1s=0.124m final_height=0.124m
+pitch=+0.10 delay=2ms time=10.00s max_displacement=0.318m min_height_after_1s=0.123m final_height=0.123m
+pitch=-0.10 delay=3ms time=10.00s max_displacement=0.315m min_height_after_1s=0.124m final_height=0.124m
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.304m min_height_after_1s=0.124m final_height=0.124m
+pitch=+0.10 delay=3ms time=10.00s max_displacement=0.318m min_height_after_1s=0.123m final_height=0.123m
+10 s standing trials: 9/9
+wheel radius 28.0000 mm
+pitch=-0.10 delay=1ms time=10.00s max_displacement=0.302m min_height_after_1s=0.122m final_height=0.122m
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.301m min_height_after_1s=0.122m final_height=0.122m
+pitch=+0.10 delay=1ms time=10.00s max_displacement=0.290m min_height_after_1s=0.122m final_height=0.122m
+pitch=-0.10 delay=2ms time=10.00s max_displacement=0.301m min_height_after_1s=0.122m final_height=0.122m
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.300m min_height_after_1s=0.122m final_height=0.122m
+pitch=+0.10 delay=2ms time=10.00s max_displacement=0.288m min_height_after_1s=0.122m final_height=0.122m
+pitch=-0.10 delay=3ms time=10.00s max_displacement=0.302m min_height_after_1s=0.122m final_height=0.122m
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.299m min_height_after_1s=0.122m final_height=0.122m
+pitch=+0.10 delay=3ms time=10.00s max_displacement=0.284m min_height_after_1s=0.122m final_height=0.122m
+10 s standing trials: 9/9
+servo_delay_ms=90 gain_scale=0.8 pitch_rad=±0.1
+C++ self-test max error 3.8743019104003906e-07
+wheel radius 29.3023 mm
+pitch=-0.10 delay=1ms time=10.00s max_displacement=0.552m min_height_after_1s=0.118m final_height=0.119m
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.689m min_height_after_1s=0.117m final_height=0.118m
+pitch=+0.10 delay=1ms time=10.00s max_displacement=0.681m min_height_after_1s=0.117m final_height=0.118m
+pitch=-0.10 delay=2ms time=10.00s max_displacement=0.550m min_height_after_1s=0.118m final_height=0.119m
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.692m min_height_after_1s=0.117m final_height=0.118m
+pitch=+0.10 delay=2ms time=10.00s max_displacement=0.682m min_height_after_1s=0.117m final_height=0.118m
+pitch=-0.10 delay=3ms time=10.00s max_displacement=0.548m min_height_after_1s=0.118m final_height=0.119m
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.691m min_height_after_1s=0.117m final_height=0.118m
+pitch=+0.10 delay=3ms time=10.00s max_displacement=0.682m min_height_after_1s=0.117m final_height=0.118m
+10 s standing trials: 9/9
+wheel radius 28.0000 mm
+pitch=-0.10 delay=1ms time=10.00s max_displacement=0.497m min_height_after_1s=0.116m final_height=0.118m
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.637m min_height_after_1s=0.115m final_height=0.117m
+pitch=+0.10 delay=1ms time=10.00s max_displacement=0.649m min_height_after_1s=0.115m final_height=0.117m
+pitch=-0.10 delay=2ms time=10.00s max_displacement=0.499m min_height_after_1s=0.116m final_height=0.118m
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.638m min_height_after_1s=0.115m final_height=0.117m
+pitch=+0.10 delay=2ms time=10.00s max_displacement=0.650m min_height_after_1s=0.115m final_height=0.117m
+pitch=-0.10 delay=3ms time=10.00s max_displacement=0.495m min_height_after_1s=0.116m final_height=0.118m
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.637m min_height_after_1s=0.115m final_height=0.117m
+pitch=+0.10 delay=3ms time=10.00s max_displacement=0.650m min_height_after_1s=0.115m final_height=0.117m
+10 s standing trials: 9/9
+servo_delay_ms=70 gain_scale=1.0 pitch_rad=±0.174532925
+C++ self-test max error 3.8743019104003906e-07
+wheel radius 29.3023 mm
+pitch=-0.17 delay=1ms time=0.48s max_displacement=0.193m min_height_after_1s=0.000m final_height=0.072m
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.458m min_height_after_1s=0.122m final_height=0.122m
+pitch=+0.17 delay=1ms time=10.00s max_displacement=0.429m min_height_after_1s=0.122m final_height=0.122m
+pitch=-0.17 delay=2ms time=0.48s max_displacement=0.190m min_height_after_1s=0.000m final_height=0.072m
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.456m min_height_after_1s=0.122m final_height=0.122m
+pitch=+0.17 delay=2ms time=10.00s max_displacement=0.430m min_height_after_1s=0.122m final_height=0.122m
+pitch=-0.17 delay=3ms time=0.47s max_displacement=0.187m min_height_after_1s=0.000m final_height=0.071m
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.453m min_height_after_1s=0.122m final_height=0.122m
+pitch=+0.17 delay=3ms time=10.00s max_displacement=0.429m min_height_after_1s=0.122m final_height=0.122m
+10 s standing trials: 6/9
+wheel radius 28.0000 mm
+pitch=-0.17 delay=1ms time=0.43s max_displacement=0.161m min_height_after_1s=0.000m final_height=0.066m
+pitch=+0.00 delay=1ms time=10.00s max_displacement=0.416m min_height_after_1s=0.121m final_height=0.121m
+pitch=+0.17 delay=1ms time=10.00s max_displacement=0.399m min_height_after_1s=0.121m final_height=0.121m
+pitch=-0.17 delay=2ms time=0.43s max_displacement=0.158m min_height_after_1s=0.000m final_height=0.066m
+pitch=+0.00 delay=2ms time=10.00s max_displacement=0.415m min_height_after_1s=0.121m final_height=0.121m
+pitch=+0.17 delay=2ms time=10.00s max_displacement=0.398m min_height_after_1s=0.121m final_height=0.121m
+pitch=-0.17 delay=3ms time=0.42s max_displacement=0.155m min_height_after_1s=0.000m final_height=0.066m
+pitch=+0.00 delay=3ms time=10.00s max_displacement=0.413m min_height_after_1s=0.121m final_height=0.121m
+pitch=+0.17 delay=3ms time=10.00s max_displacement=0.396m min_height_after_1s=0.121m final_height=0.121m
+10 s standing trials: 6/9

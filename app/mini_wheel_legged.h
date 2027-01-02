@@ -33,7 +33,7 @@ class MiniWheelLegged {
     float gravity_b[3];          // 机体系重力方向单位向量, 直立时≈(0,0,-1)
     float gyro[3];            // 机体系三轴角速度, rad/s
     float leg_angle_deg[4];      // 五连杆内角(deg), 顺序 右前/右后/左后/左前
-    float leg_rate[4];           // leg_pos 观测量的导数, rad/s
+    float leg_rate[4];           // 最新反馈的内角速度，rad/s
     float wheel_fwd_rate[2];     // 轮速(前进为正), rad/s, 顺序 右/左
     // 调试用原始量
     float pitch_deg;
@@ -94,8 +94,8 @@ class MiniWheelLegged {
 
   d56::SpeedPD speed_pd_[2]{};
   bool policy_phase_ = false;   // 5ms 调用的二分频标志
-  bool prev_valid_ = false;     // 上一拍腿观测是否有效(用于差分)
-  float prev_leg_pos_[kLegNum]{};
+  uint32_t stable_since_ms_ = 0;
+  uint32_t last_control_ms_ = 0;
 };
 
 #endif  // MINI_WHEEL_LEGGED_H

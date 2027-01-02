@@ -103,6 +103,7 @@ class IMU {
   float& azSensorFiltered(void) { return mahony_.a_s_filtered()[2]; }
   float refOverallAccelNorm(void) { return mahony_.refOverallAccelNorm(); }
   float accelNorm(void);
+  volatile uint32_t last_update_ms_ = 0;  // Updated only after processing a fresh BMI088 sample.
   bool data_ready_=false;
   // euler angle 欧拉角(ZY'X'')
   EulerAngle_t euler_deg_, euler_rad_;

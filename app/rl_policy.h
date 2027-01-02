@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 
-// D56 actor v2, 100 Hz. Angles and rates in radians and rad/s.
+// D56 single-frame actor, ELU 24-64-48-7, 100 Hz. Angles and rates in radians and rad/s.
 // Legs RF, RB, LB, LF. Wheels R, L, positive forward.
 constexpr uint8_t kRlNumObs = 24, kRlNumAct = 7;
 enum RlObsOffset : uint8_t {

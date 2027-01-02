@@ -15,18 +15,18 @@
 #include "app/motor_monitor.h"
 #include "app/st3215.h"
 #include "main.h"
-// Explicit debugger opt-in. A fault clears the request and requires rearming.
+// The identification build always requires an explicit request.
 #ifdef D56_SYSID
 #include "app/d56_sysid.h"
 sysid::Capture d56_capture{};
 volatile uint8_t sysid_request = 0;
 static volatile uint8_t& debug_balance_enable = sysid_request;
 #else
-volatile uint8_t debug_balance_enable = 0;
+// Single automatic start after readiness checks. Zero latches a stop.
+volatile uint8_t debug_balance_enable = 1;
 #endif
 namespace {
 constexpr float kLegHomeDeg = 120.f;
-constexpr float kPolicyDt = .01f;
 constexpr float kDegToRad = d56::kRad;
 
 uint32_t NowUs() {
@@ -86,7 +86,7 @@ void MiniWheelLegged::Handle(uint32_t tick_ms) {
   // Check both 5 ms substeps. Decline late arming and never automatically retry.
   const bool bad_timing = active && log.count &&
       tick_ms - log.frames[log.count-1].tick_ms > (policy_phase_ ? 7u : 12u);
-  const bool bad_motion = obs_.gravity_b[2] > 1.1f ||
+  const bool bad_motion = obs_.gravity_b[2] > -.965f ||
       fabsf(obs_.wheel_fwd_rate[0]) > 20.f || fabsf(obs_.wheel_fwd_rate[1]) > 20.f;
   const bool bad_start = !active && (fabsf(obs_.gravity_b[0]) > .12f ||
       fabsf(obs_.gravity_b[1]) > .06f || fabsf(obs_.gyro[1]) > .5f ||
@@ -126,6 +126,7 @@ void MiniWheelLegged::Observer() {
   // ---- 腿: status_.angle 就是五连杆内角(deg), 机械中位对应 120deg ----
   for (uint8_t i = 0; i < kLegNum; i++) {
     obs_.leg_angle_deg[i] = legs_[i]->status_.angle;
+    obs_.leg_rate[i] = legs_[i]->status_.speed * (6.f * kDegToRad);
   }
 
   // ---- 轮: realSpeed() 已由 PID 分支 ratio 统一方向, 单位 dps, 统一换算成"前进为正"的 rad/s ----
@@ -142,27 +143,55 @@ void MiniWheelLegged::Controller(uint32_t tick_ms) {
 
 bool MiniWheelLegged::SafetyOk() const {
   if (!d56::Finite(selftest_err_) || selftest_err_ < 0.f || selftest_err_ > 1e-3f ||
-      obs_.gravity_b[2] > 1.1f) return false;
+      obs_.gravity_b[2] > -.8f) return false;
+  const uint32_t imu_ms = imu_->last_update_ms_;
+  if (!imu_ms || HAL_GetTick() - imu_ms > 15u) return false;
+  for (float rate : obs_.gyro)
+    if (!d56::Finite(rate)) return false;
   float norm = 0.f;
   for (int i = 0; i < 4; ++i) norm += imu_->quat(i) * imu_->quat(i);
   if (!d56::Finite(norm) || norm < .95f || norm > 1.05f) return false;
   for (auto leg : legs_) {
     const uint32_t stamp = leg->feedback_ms_;
-    if (!stamp || HAL_GetTick() - stamp > 50 || leg->status_.error) return false;
+    if (!stamp || HAL_GetTick() - stamp > 50 || leg->status_.error ||
+        !d56::Finite(leg->status_.angle) || !d56::Finite(leg->status_.speed)) return false;
   }
   for (auto wheel : wheels_) {
     if (!wheel->connect_.check() || wheel->mode_ == Motor::INIT ||
-        !d56::Finite(wheel->realSpeed())) return false;
+        !d56::Finite(wheel->realSpeed()) ||
+        (state_ == kRunning && wheel->mode_ != Motor::WORKING)) return false;
   }
   return true;
 }
 
 void MiniWheelLegged::RlPolicy(uint32_t tick_ms) {
-  (void)tick_ms;
-  if (!debug_balance_enable || !SafetyOk()) {
+  const bool healthy = SafetyOk();
+#ifndef D56_SYSID
+  if (state_ == kIdle) {
+    // The IMU starts with an identity quaternion. Check raw gravity as well.
+    bool ready = debug_balance_enable && healthy && obs_.gravity_b[2] < -.995f &&
+                 fabsf(imu_->axSensor()) < 1.f && fabsf(imu_->aySensor()) < 1.f &&
+                 imu_->azSensor() > 8.f && imu_->azSensor() < 11.f;
+    for (float rate : obs_.gyro) ready &= fabsf(rate) < .35f;
+    for (float speed : obs_.wheel_fwd_rate) ready &= fabsf(speed) < 1.f;
+    for (float angle : obs_.leg_angle_deg) ready &= fabsf(angle - kLegHomeDeg) < 12.f;
+    if (!ready) {
+      stable_since_ms_ = 0;
+      return;
+    }
+    if (!stable_since_ms_ || tick_ms - last_control_ms_ > 15u) stable_since_ms_ = tick_ms;
+    last_control_ms_ = tick_ms;
+    if (tick_ms - stable_since_ms_ < 500u) return;
+    stable_since_ms_ = 0;
+  } else if (tick_ms - last_control_ms_ > 15u) {
+    debug_balance_enable = 0;
+  }
+  last_control_ms_ = tick_ms;
+#endif
+  if (!debug_balance_enable || !healthy) {
     debug_balance_enable = 0;
     state_ = kIdle;
-    prev_valid_ = policy_phase_ = false;
+    policy_phase_ = false;
     return;
   }
   if (state_ == kIdle) {
@@ -186,13 +215,6 @@ void MiniWheelLegged::RlPolicy(uint32_t tick_ms) {
   for (uint8_t i = 0; i < kLegNum; i++) {
     leg_pos[i] = kLegObsSign[i] * (obs_.leg_angle_deg[i] - kLegHomeDeg) * kDegToRad;
   }
-  // 腿速用位置差分(训练时按此注入了 ±0.5rad/s 噪声); 首拍无历史则按 0
-  for (uint8_t i = 0; i < kLegNum; i++) {
-    obs_.leg_rate[i] =
-        prev_valid_ ? (leg_pos[i] - prev_leg_pos_[i]) / kPolicyDt : 0.f;
-    prev_leg_pos_[i] = leg_pos[i];
-  }
-  prev_valid_ = true;
 
   for (uint8_t i = 0; i < 3; i++) {
     obs_vec_[kRlObsGravity + i] = obs_.gravity_b[i];
@@ -205,7 +227,7 @@ void MiniWheelLegged::RlPolicy(uint32_t tick_ms) {
   obs_vec_[kRlObsLevelPos] = obs_vec_[kRlObsLevelVel] = 0.f;
   for (uint8_t i = 0; i < kLegNum; i++) {
     obs_vec_[kRlObsLegPos + i] = leg_pos[i];
-    obs_vec_[kRlObsLegVel + i] = obs_.leg_rate[i];
+    obs_vec_[kRlObsLegVel + i] = kLegObsSign[i] * obs_.leg_rate[i];
   }
   for (uint8_t i = 0; i < kWheelNum; i++) {
     obs_vec_[kRlObsWheelVel + i] = obs_.wheel_fwd_rate[i] * .1f;
@@ -249,7 +271,7 @@ void MiniWheelLegged::RlPolicy(uint32_t tick_ms) {
 void MiniWheelLegged::ApplyControlVector() {
   if (state_ != kRunning || !debug_balance_enable) {
     state_ = kIdle;
-    prev_valid_ = policy_phase_ = false;
+    policy_phase_ = false;
     for (int i = 0; i < kWheelNum; ++i) {
       speed_pd_[i].valid = false;
       wheels_[i]->targetTorque() = 0.f;
